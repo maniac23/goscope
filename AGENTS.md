@@ -17,9 +17,10 @@ Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/d
 ## Checks
 
 Run `./scripts/check.sh` before saying done. It runs the tests, builds and signs
-the app, and asserts the sandbox entitlements. Run `./scripts/qa-ui.sh` when the
-AppKit shell changes; it drives the status item, popover, Settings, focus, and
-paste through System Events. See `README.md` for the underlying commands.
+the app, and asserts the sandbox entitlements and the macOS 26 floor. Run
+`./scripts/qa-ui.sh` when the AppKit shell changes; it drives the status item,
+popover, Settings, focus, and paste through System Events. See `README.md` for
+the underlying commands.
 
 ## macOS shell
 

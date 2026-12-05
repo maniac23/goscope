@@ -72,3 +72,33 @@ extension Font {
     static let gsLabel = Font.system(size: 11, weight: .regular)
     static let gsMicro = Font.system(size: 11, weight: .medium)
 }
+
+// MARK: - Surface
+
+enum SurfaceMetrics {
+    static let panelRadius: CGFloat = 12
+    static let borderWidth: CGFloat = 0.5
+}
+
+private struct PanelSurface: ViewModifier {
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: SurfaceMetrics.panelRadius, style: .continuous)
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .clipShape(shape)
+            .glassEffect(.regular, in: shape)
+            .overlay {
+                shape.strokeBorder(Palette.separator, lineWidth: SurfaceMetrics.borderWidth)
+            }
+    }
+}
+
+extension View {
+    /// The one Liquid Glass plane for the popover shell. Keep data surfaces
+    /// (meter tracks, notices, forecast inset) on this plane, not on glass.
+    func panelSurface() -> some View {
+        modifier(PanelSurface())
+    }
+}

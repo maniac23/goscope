@@ -21,12 +21,7 @@ struct PopoverView: View {
         }
         .padding(16)
         .frame(width: 360)
-        .background(.regularMaterial)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(Palette.separator, lineWidth: 0.5)
-        }
+        .panelSurface()
     }
 
     // MARK: Header

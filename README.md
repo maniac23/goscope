@@ -2,7 +2,8 @@
 
 Read-only OpenCode Go allowance meter for the macOS menu bar. GoScope keeps a
 quiet status item, reads the live meter with a Read only key, and never sends
-inference requests or changes the OpenCode setup.
+inference requests or changes the OpenCode setup. It requires macOS 26 or later;
+the popover shell uses Liquid Glass.
 
 This repository is at the walking-skeleton slice: menu bar shell, read-only key
 connection, meter parsing, and Settings. The dashboard, usage history, and
@@ -12,7 +13,7 @@ forecast arrive in later slices.
 
 ```sh
 swift test                    # deterministic core + SwiftData tests
-./scripts/check.sh            # tests, build, signature, entitlements, LSUIElement
+./scripts/check.sh            # tests, build, signature, entitlements, LSUIElement, macOS 26
 ./scripts/build-app.sh        # build, ad-hoc sign, and open GoScope.app
 ./scripts/build-app.sh --no-open
 ./scripts/qa-ui.sh            # build, relaunch, and drive the AppKit shell

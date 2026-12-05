@@ -21,12 +21,14 @@ colors:
   separator: "rgba(60, 60, 67, 0.13)"
   cell-empty: "rgba(60, 60, 67, 0.14)"
   inset: "rgba(120, 120, 128, 0.10)"
-  surface: "rgba(250, 250, 250, 0.9)"
-  surface-dark: "rgba(38, 38, 40, 0.86)"
   notice-amber-bg: "rgba(255, 149, 0, 0.12)"
   notice-amber-ink: "#8A5300"
   notice-red-bg: "rgba(255, 59, 48, 0.10)"
   notice-red-ink: "#B3261E"
+materials:
+  panel: "regular Liquid Glass"
+  panel-border: "{colors.separator}"
+  panel-border-width: 0.5px
 typography:
   display:
     fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif"
@@ -78,12 +80,16 @@ spacing:
   frame: 16px
 components:
   panel:
-    backgroundColor: "{colors.surface}"
+    material: "{materials.panel}"
+    border: "{materials.panel-border}"
+    borderWidth: "{materials.panel-border-width}"
     textColor: "{colors.ink}"
     rounded: "{rounded.panel}"
     width: 360px
   panel-dark:
-    backgroundColor: "{colors.surface-dark}"
+    material: "{materials.panel}"
+    border: "{materials.panel-border}"
+    borderWidth: "{materials.panel-border-width}"
     textColor: "{colors.ink-dark}"
     rounded: "{rounded.panel}"
     width: 360px
@@ -151,6 +157,7 @@ Don't:
 - Don't show a time-to-limit date; show a range and a confidence word.
 - Don't add a third accent, a gradient, or an illustration.
 - Don't stack cards, add inner shadows, or lift content off the panel.
+- Don't put glass on meter tracks, notices, forecast insets, Settings data cards, or inside another glass surface.
 - Don't animate layout, height, or the panel itself.
 Do:
 - Do present the three windows at equal weight; the reader compares, the design does not rank.
@@ -159,6 +166,22 @@ Do:
 - Do keep Signal Amber for attention and the monthly window only.
 - Do pair every colour with a word; no state is colour-only.
 - Do use system materials, system type, SF Symbols, and stock control shapes.
+- Do use `panelSurface()` for the single popover glass plane; let standard macOS 26 controls adopt Liquid Glass on their own.
 - Do keep every animation to transform and opacity, and honour Reduce Motion.
 - Do keep text at 11 pt or larger.
 Full: .impeccable/design-full.md (read a section when you need its detail)
+
+## Liquid Glass
+
+The popover shell is the one Liquid Glass plane. Apply it with `panelSurface()`
+on the 360 pt shell; the hairline border and window shadow stay. Glass is a
+surface, not an elevation: it does not lift content, rank windows, or add a
+second plane.
+
+Standard macOS 26 controls adopt Liquid Glass automatically. Settings keeps its
+inset data cards tonal; only the window and primary actions may read as system
+glass. Meter tracks, notices, and the forecast inset stay on the plane.
+
+Glass must stay legible under Reduce Transparency, Increase Contrast, and both
+appearances. State is always carried by ink and words, never by translucency
+alone. Never nest glass or use it to separate rows.

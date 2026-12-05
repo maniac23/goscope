@@ -2,9 +2,10 @@
 
 Automated coverage lives in `swift test`, `./scripts/check.sh`, and
 `./scripts/qa-ui.sh`. The scripts cover tests, build, signing, entitlements,
-`LSUIElement`, the status item, popover, Settings, focus, paste, and activation
-policy. This list records the manual run and the remaining human-only checks:
-real OpenCode Go responses, Keychain prompts, and privacy inspection.
+`LSUIElement`, the macOS 26 floor, the status item, popover, Settings, focus,
+paste, and activation policy. This list records the manual run and the remaining
+human-only checks: real OpenCode Go responses, Keychain prompts, privacy
+inspection, and the Liquid Glass appearance checks.
 
 ## Build and identity
 
@@ -15,6 +16,18 @@ real OpenCode Go responses, Keychain prompts, and privacy inspection.
 - [x] `codesign -dvv GoScope.app` reports `Identifier=io.github.maniac23.goscope` and `flags=0x2(adhoc)`.
 - [x] `codesign -d --entitlements - GoScope.app` shows `com.apple.security.app-sandbox` and `com.apple.security.network.client`.
 - [x] `lsappinfo info -app GoScope` reports `type="UIElement"` with GoScope running (no Dock icon).
+
+## Liquid Glass
+
+The popover shell is the single Liquid Glass plane. These checks need a human
+eye on a macOS 26 display.
+
+- [ ] The popover shell samples the desktop and stays legible in light and dark appearance.
+- [ ] Meter tracks, notices, and the forecast inset stay tonal; no nested glass.
+- [ ] Reduce Transparency leaves the popover readable and the hairline border visible.
+- [ ] Increase Contrast strengthens text and borders without washing out the meter.
+- [ ] Settings keeps standard macOS 26 controls and tonal inset cards.
+- [ ] The status item stays a template symbol and does not pick up a glass treatment.
 
 ## Status item and popover
 
@@ -63,5 +76,7 @@ Use a personal OpenCode Go Read only key.
 
 - The AppKit shell is now driven by `./scripts/qa-ui.sh` through System Events;
   screen capture and VoiceOver inspection remain environment-dependent.
+- The Liquid Glass checks are visual and remain manual; `screencapture` needs
+  Screen Recording permission for the terminal or OpenCode.
 - Real 200/403 responses were verified with a personal key. `qa-ui.sh` never
   submits a key: it pastes a sentinel, checks Add enables, and cancels.

@@ -18,4 +18,7 @@ grep -q 'com.apple.security.network.client' <<< "$ENTITLEMENTS"
 LSUIELEMENT="$(plutil -extract LSUIElement raw GoScope.app/Contents/Info.plist)"
 [[ "$LSUIELEMENT" == "true" ]]
 
-echo "check passed: tests, build, ad-hoc signature, sandbox, network client, LSUIElement"
+MINIMUM_SYSTEM="$(plutil -extract LSMinimumSystemVersion raw GoScope.app/Contents/Info.plist)"
+[[ "$MINIMUM_SYSTEM" == "26.0" ]]
+
+echo "check passed: tests, build, ad-hoc signature, sandbox, network client, LSUIElement, macOS 26 minimum"
