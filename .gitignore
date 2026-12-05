@@ -1,2 +1,5 @@
 .DS_Store
 .impeccable/reference/
+.build/
+.swiftpm/
+GoScope.app/

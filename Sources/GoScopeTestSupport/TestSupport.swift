@@ -1,0 +1,183 @@
+import Foundation
+import GoScopeCore
+
+public enum Fixtures {
+    public static func data(named name: String, extension ext: String) throws -> Data {
+        guard let url = Bundle.module.url(forResource: name, withExtension: ext) else {
+            throw FixtureError.missing("\(name).\(ext)")
+        }
+        return try Data(contentsOf: url)
+    }
+
+    public static func meter() throws -> Data {
+        try data(named: "meter", extension: "json")
+    }
+
+    public static func models() throws -> Data {
+        try data(named: "models", extension: "json")
+    }
+
+    public static func usageExport() throws -> Data {
+        try data(named: "usage-export", extension: "csv")
+    }
+}
+
+public enum FixtureError: Error, Equatable {
+    case missing(String)
+}
+
+public final class ManualClock: Clock {
+    public var current: Date
+
+    public init(_ current: Date = Date(timeIntervalSince1970: 1_800_000_000)) {
+        self.current = current
+    }
+
+    public func now() -> Date {
+        current
+    }
+
+    public func advance(by interval: TimeInterval) {
+        current = current.addingTimeInterval(interval)
+    }
+}
+
+public final class FakeCredentialStore: CredentialStore {
+    public var storedKey: String?
+    public var saveCount = 0
+    public var deleteCount = 0
+    public var readError: Error?
+
+    public init(storedKey: String? = nil) {
+        self.storedKey = storedKey
+    }
+
+    public func readKey() throws -> String? {
+        if let readError { throw readError }
+        return storedKey
+    }
+
+    public func saveKey(_ key: String) throws {
+        storedKey = key
+        saveCount += 1
+    }
+
+    public func deleteKey() throws {
+        storedKey = nil
+        deleteCount += 1
+    }
+}
+
+public final class FakePreferenceStore: PreferenceStore {
+    public var lastCheckAt: Date?
+    public var lastCheckOutcome: ConnectionOutcome?
+    public var appearance: AppearancePreference
+
+    public init(
+        lastCheckAt: Date? = nil,
+        lastCheckOutcome: ConnectionOutcome? = nil,
+        appearance: AppearancePreference = .system
+    ) {
+        self.lastCheckAt = lastCheckAt
+        self.lastCheckOutcome = lastCheckOutcome
+        self.appearance = appearance
+    }
+}
+
+public actor InMemoryMeterReadingStore: MeterReadingStore {
+    private var readings: [MeterReading] = []
+
+    public init(_ readings: [MeterReading] = []) {
+        self.readings = readings
+    }
+
+    public func save(_ reading: MeterReading) async throws {
+        if let index = readings.firstIndex(where: { $0.observedAt == reading.observedAt }) {
+            readings[index] = reading
+        } else {
+            readings.append(reading)
+        }
+        readings.sort { $0.observedAt < $1.observedAt }
+    }
+
+    public func latest() async throws -> MeterReading? {
+        readings.last
+    }
+
+    public func readings(since date: Date) async throws -> [MeterReading] {
+        readings.filter { $0.observedAt >= date }
+    }
+
+    public func prune(before date: Date) async throws {
+        readings.removeAll { $0.observedAt < date }
+    }
+
+    public func deleteAll() async throws {
+        readings.removeAll()
+    }
+
+    public func snapshot() -> [MeterReading] {
+        readings
+    }
+}
+
+public actor StubHTTPTransport: HTTPTransport {
+    public typealias Handler = @Sendable (URLRequest) async throws -> (Data, HTTPURLResponse)
+
+    public private(set) var requests: [URLRequest] = []
+    private var handler: Handler
+
+    public init(handler: @escaping Handler) {
+        self.handler = handler
+    }
+
+    public init(status: Int, data: Data, headers: [String: String] = [:]) {
+        self.handler = { request in
+            let response = HTTPURLResponse(
+                url: request.url!,
+                statusCode: status,
+                httpVersion: "HTTP/1.1",
+                headerFields: headers
+            )!
+            return (data, response)
+        }
+    }
+
+    public func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        requests.append(request)
+        return try await handler(request)
+    }
+
+    public func setHandler(_ handler: @escaping Handler) {
+        self.handler = handler
+    }
+}
+
+public enum Builders {
+    public static let defaultDate = Date(timeIntervalSince1970: 1_800_000_000)
+
+    public static func window(
+        percent: Int = 0,
+        status: WindowStatus = .ok,
+        resetsAt: Date = defaultDate.addingTimeInterval(86_400)
+    ) -> WindowUsage {
+        WindowUsage(status: status, percent: percent, resetsAt: resetsAt)
+    }
+
+    public static func payload(
+        rolling: WindowUsage = window(percent: 5),
+        weekly: WindowUsage = window(percent: 13),
+        monthly: WindowUsage = window(percent: 51)
+    ) -> MeterPayload {
+        MeterPayload(rolling: rolling, weekly: weekly, monthly: monthly)
+    }
+
+    public static func reading(
+        observedAt: Date = defaultDate,
+        rolling: WindowUsage = window(percent: 5),
+        weekly: WindowUsage = window(percent: 13),
+        monthly: WindowUsage = window(percent: 51)
+    ) -> MeterReading {
+        MeterReading(observedAt: observedAt, rolling: rolling, weekly: weekly, monthly: monthly)
+    }
+}

@@ -1,0 +1,211 @@
+import Foundation
+
+/// The three allowance windows the OpenCode Go meter reports.
+public enum UsageWindow: String, CaseIterable, Sendable {
+    case rolling
+    case weekly
+    case monthly
+
+    public var label: String {
+        switch self {
+        case .rolling: "5-hour"
+        case .weekly: "Weekly"
+        case .monthly: "Monthly"
+        }
+    }
+
+    public var accessibleLabel: String {
+        switch self {
+        case .rolling: "5-hour window"
+        case .weekly: "Weekly window"
+        case .monthly: "Monthly window"
+        }
+    }
+}
+
+public enum WindowStatus: Equatable, Sendable {
+    case ok
+    case rateLimited
+
+    /// Unknown status strings are treated as `ok` by the parser.
+    public init(apiValue: String) {
+        self = apiValue == "rate-limited" ? .rateLimited : .ok
+    }
+}
+
+/// One window in one meter response.
+public struct WindowUsage: Equatable, Sendable {
+    public let status: WindowStatus
+    public let percent: Int
+    public let resetsAt: Date
+
+    public init(status: WindowStatus, percent: Int, resetsAt: Date) {
+        self.status = status
+        self.percent = percent
+        self.resetsAt = resetsAt
+    }
+
+    /// A rate-limited window is treated as at its limit for display and status.
+    public var displayedPercent: Int {
+        status == .rateLimited ? 100 : percent
+    }
+
+    public var isAtLimit: Bool {
+        status == .rateLimited || percent >= 100
+    }
+}
+
+/// The parsed contents of one successful meter response, before observation time is stamped.
+public struct MeterPayload: Equatable, Sendable {
+    public let rolling: WindowUsage
+    public let weekly: WindowUsage
+    public let monthly: WindowUsage
+
+    public init(rolling: WindowUsage, weekly: WindowUsage, monthly: WindowUsage) {
+        self.rolling = rolling
+        self.weekly = weekly
+        self.monthly = monthly
+    }
+}
+
+/// A timestamped snapshot of all three allowance windows.
+public struct MeterReading: Equatable, Sendable {
+    public let observedAt: Date
+    public let rolling: WindowUsage
+    public let weekly: WindowUsage
+    public let monthly: WindowUsage
+
+    public init(observedAt: Date, payload: MeterPayload) {
+        self.observedAt = observedAt
+        self.rolling = payload.rolling
+        self.weekly = payload.weekly
+        self.monthly = payload.monthly
+    }
+
+    public init(observedAt: Date, rolling: WindowUsage, weekly: WindowUsage, monthly: WindowUsage) {
+        self.observedAt = observedAt
+        self.rolling = rolling
+        self.weekly = weekly
+        self.monthly = monthly
+    }
+
+    public subscript(window: UsageWindow) -> WindowUsage {
+        switch window {
+        case .rolling: rolling
+        case .weekly: weekly
+        case .monthly: monthly
+        }
+    }
+
+    public var windows: [(window: UsageWindow, usage: WindowUsage)] {
+        UsageWindow.allCases.map { ($0, self[$0]) }
+    }
+
+    public var windowAtLimit: UsageWindow? {
+        UsageWindow.allCases.first { self[$0].isAtLimit }
+    }
+
+    public func windowsAtLimit() -> [UsageWindow] {
+        UsageWindow.allCases.filter { self[$0].isAtLimit }
+    }
+}
+
+/// The user-visible connection state for the stored key.
+public enum ConnectionState: Equatable, Sendable {
+    case notConnected
+    case checking
+    case connected
+    case rejected
+    case noUsageAccess
+    case offline
+
+    public var word: String {
+        switch self {
+        case .notConnected: "not connected"
+        case .checking: "checking"
+        case .connected: "up to date"
+        case .rejected: "key rejected"
+        case .noUsageAccess: "no usage access"
+        case .offline: "offline"
+        }
+    }
+}
+
+/// The result of the last completed key check, persisted outside the Keychain.
+public enum ConnectionOutcome: String, Sendable {
+    case connected
+    case rejected
+    case noUsageAccess
+    case offline
+}
+
+public enum AppearancePreference: String, CaseIterable, Sendable {
+    case system
+    case light
+    case dark
+
+    public var label: String {
+        switch self {
+        case .system: "System"
+        case .light: "Light"
+        case .dark: "Dark"
+        }
+    }
+}
+
+/// Freshness of the latest meter reading, using the 15-minute threshold.
+public enum MeterFreshness: Equatable, Sendable {
+    case none
+    case fresh(Date)
+    case stale(Date)
+
+    public var readingDate: Date? {
+        switch self {
+        case .none: nil
+        case .fresh(let date), .stale(let date): date
+        }
+    }
+
+    public var isStale: Bool {
+        if case .stale = self { return true }
+        return false
+    }
+}
+
+public enum WarningTone: Equatable, Sendable {
+    case red
+    case amber
+    case grey
+}
+
+/// What the status item communicates without ever showing a number.
+public enum StatusItemState: Equatable, Sendable {
+    case none
+    case rejected
+    case limit
+    case noUsageAccess
+    case stale
+    case offline
+    case nearLimit
+
+    public var warningTone: WarningTone? {
+        switch self {
+        case .none: nil
+        case .rejected, .limit: .red
+        case .noUsageAccess, .stale, .nearLimit: .amber
+        case .offline: .grey
+        }
+    }
+
+    public var word: String {
+        switch self {
+        case .none: "up to date"
+        case .rejected: "key rejected"
+        case .limit: "at limit"
+        case .noUsageAccess: "no usage access"
+        case .stale: "stale"
+        case .offline: "offline"
+        case .nearLimit: "near limit"
+        }
+    }
+}
