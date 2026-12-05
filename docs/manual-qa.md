@@ -22,12 +22,13 @@ inspection, and the Liquid Glass appearance checks.
 The popover shell is the single Liquid Glass plane. These checks need a human
 eye on a macOS 26 display.
 
-- [ ] The popover shell samples the desktop and stays legible in light and dark appearance.
-- [ ] Meter tracks, notices, and the forecast inset stay tonal; no nested glass.
-- [ ] Reduce Transparency leaves the popover readable and the hairline border visible.
-- [ ] Increase Contrast strengthens text and borders without washing out the meter.
-- [ ] Settings keeps standard macOS 26 controls and tonal inset cards.
-- [ ] The status item stays a template symbol and does not pick up a glass treatment.
+- [x] The popover shell samples the desktop and stays legible in light and dark appearance.
+- [x] Meter tracks, notices, and the forecast inset stay tonal; no nested glass.
+- [x] Reduce Transparency leaves the popover readable and the hairline border visible.
+- [x] Increase Contrast strengthens text and borders without washing out the meter.
+- [ ] Primary actions (Add Key, Open Settings, Try Again, Settings Add Key) read as prominent glass with the meter-blue tint and stay legible in light and dark.
+- [x] Settings keeps standard macOS 26 controls and tonal inset cards.
+- [x] The status item stays a template symbol and does not pick up a glass treatment.
 
 ## Status item and popover
 
@@ -74,9 +75,12 @@ Use a personal OpenCode Go Read only key.
 
 ## Notes
 
-- The AppKit shell is now driven by `./scripts/qa-ui.sh` through System Events;
+- The AppKit shell is driven by `./scripts/qa-ui.sh` through System Events;
   screen capture and VoiceOver inspection remain environment-dependent.
-- The Liquid Glass checks are visual and remain manual; `screencapture` needs
-  Screen Recording permission for the terminal or OpenCode.
+- Screen Recording is granted for OpenCode. Captured the popover in light and
+  dark appearance, Reduce Transparency, and Increase Contrast, plus the Settings
+  window and template status item. The prominent primary-action states (no key,
+  rejected, offline) still need a visual check; the connected state does not
+  show one.
 - Real 200/403 responses were verified with a personal key. `qa-ui.sh` never
   submits a key: it pastes a sentinel, checks Add enables, and cancels.

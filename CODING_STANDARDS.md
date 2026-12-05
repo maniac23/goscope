@@ -40,9 +40,10 @@ Dependencies point inward. Core never imports Data or App.
 - `DESIGN.md` frontmatter tokens are normative. Views use the tokens in
   `Theme.swift`; do not introduce raw colour, font, spacing, or radius literals
   when a token exists.
-- The popover shell uses `panelSurface()`, the one Liquid Glass plane. Keep data
-  surfaces (meter tracks, notices, forecast inset, Settings cards) tonal; do not
-  nest glass.
+- The popover shell uses `panelSurface()`, the one custom Liquid Glass plane.
+  Primary actions use `PrimaryActionButton` (`.glassProminent` with the meter
+  tint). Keep data surfaces (meter tracks, notices, forecast inset, Settings
+  cards) tonal; do not nest custom glass surfaces.
 - User-facing copy follows `GLOSSARY.md`.
 
 ## Privacy and state

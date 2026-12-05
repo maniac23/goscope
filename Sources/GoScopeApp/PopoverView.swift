@@ -312,15 +312,11 @@ struct PrimaryActionButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(.gsBody)
-                .foregroundStyle(.white)
-                .padding(.vertical, 6)
-                .padding(.horizontal, 14)
-                .background(Palette.meterFill, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-        }
-        .buttonStyle(.plain)
+        Button(title, action: action)
+            .font(.gsBody)
+            .buttonStyle(.glassProminent)
+            .buttonBorderShape(.roundedRectangle(radius: 7))
+            .tint(Palette.meterFill)
     }
 }
 

@@ -102,17 +102,17 @@ components:
     rounded: "{rounded.cell}"
     height: 4px
   button-primary:
-    backgroundColor: "{colors.meter-fill}"
+    material: "prominent Liquid Glass"
+    tint: "{colors.meter-fill}"
     textColor: "#FFFFFF"
     typography: "{typography.body}"
     rounded: "{rounded.control}"
-    padding: "6px 14px"
   button-primary-dark:
-    backgroundColor: "{colors.meter-fill-dark}"
+    material: "prominent Liquid Glass"
+    tint: "{colors.meter-fill-dark}"
     textColor: "#FFFFFF"
     typography: "{typography.body}"
     rounded: "{rounded.control}"
-    padding: "6px 14px"
   button-icon:
     textColor: "{colors.ink-secondary}"
     rounded: "{rounded.icon-target}"
@@ -283,12 +283,15 @@ surface, not an elevation: it does not lift content, rank windows, or add a
 second plane.
 
 Standard macOS 26 controls adopt Liquid Glass automatically. Settings keeps its
-inset data cards tonal; only the window and primary actions may read as system
-glass. Meter tracks, notices, and the forecast inset stay on the plane.
+inset data cards tonal; the popover shell and primary actions are the only
+custom glass. Primary actions use `PrimaryActionButton`, which applies the
+prominent glass style with the meter fill as its tint. Meter tracks, notices,
+and the forecast inset stay on the plane.
 
 Glass must stay legible under Reduce Transparency, Increase Contrast, and both
 appearances. State is always carried by ink and words, never by translucency
-alone. Never nest glass or use it to separate rows.
+alone. Never nest custom glass surfaces or use glass to separate rows; system
+glass controls may sit on the popover plane.
 
 ## Shapes
 
@@ -322,9 +325,10 @@ confidence disclosure opposite in 11 pt secondary. The disclosure is a real butt
 with an info glyph and an inline help panel; stale and offline carry their own
 "Low confidence" variant with the reason stated first.
 
-**Primary button.** Fill Blue with white 12 pt text, 7 pt corners, 6 × 14 pt
-padding. Used for one action per state only: Refresh when empty, Open Settings on a
-key error.
+**Primary button.** Prominent Liquid Glass tinted with Blue, white 12 pt text,
+7 pt corners, system control padding. Used for one action per state only:
+Refresh when empty, Open Settings on a key error. Apply it through
+`PrimaryActionButton`; do not hand-roll a solid fill or a nested glass surface.
 
 **Icon button.** A 28 pt hit target with a 13 pt SF Symbol, secondary ink, 5 pt
 corners. Refresh and Settings. No filled or bordered variants.
@@ -346,7 +350,7 @@ gear pushed right. The only navigation in the popover.
 - Do keep meter tracks, notices, forecast insets, and Settings data cards on tonal fills.
 - Do keep every animation to transform and opacity, and honour Reduce Motion.
 - Do keep text at 11 pt or larger.
-- Don't apply glass to meter tracks, notices, forecast insets, Settings data cards, or nest glass.
+- Don't apply custom glass to meter tracks, notices, forecast insets, Settings data cards, or nest custom glass surfaces.
 - Don't put a percentage in the menu bar label.
 - Don't merge meter percentages with export dollars into one claimed number.
 - Don't show a time-to-limit date; show a range and a confidence word.

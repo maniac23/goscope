@@ -102,17 +102,17 @@ components:
     rounded: "{rounded.cell}"
     height: 4px
   button-primary:
-    backgroundColor: "{colors.meter-fill}"
+    material: "prominent Liquid Glass"
+    tint: "{colors.meter-fill}"
     textColor: "#FFFFFF"
     typography: "{typography.body}"
     rounded: "{rounded.control}"
-    padding: "6px 14px"
   button-primary-dark:
-    backgroundColor: "{colors.meter-fill-dark}"
+    material: "prominent Liquid Glass"
+    tint: "{colors.meter-fill-dark}"
     textColor: "#FFFFFF"
     typography: "{typography.body}"
     rounded: "{rounded.control}"
-    padding: "6px 14px"
   button-icon:
     textColor: "{colors.ink-secondary}"
     rounded: "{rounded.icon-target}"
@@ -157,7 +157,7 @@ Don't:
 - Don't show a time-to-limit date; show a range and a confidence word.
 - Don't add a third accent, a gradient, or an illustration.
 - Don't stack cards, add inner shadows, or lift content off the panel.
-- Don't put glass on meter tracks, notices, forecast insets, Settings data cards, or inside another glass surface.
+- Don't put custom glass on meter tracks, notices, forecast insets, Settings data cards, or inside another custom glass surface.
 - Don't animate layout, height, or the panel itself.
 Do:
 - Do present the three windows at equal weight; the reader compares, the design does not rank.
@@ -167,6 +167,7 @@ Do:
 - Do pair every colour with a word; no state is colour-only.
 - Do use system materials, system type, SF Symbols, and stock control shapes.
 - Do use `panelSurface()` for the single popover glass plane; let standard macOS 26 controls adopt Liquid Glass on their own.
+- Do use `PrimaryActionButton` for primary actions; it applies prominent system glass with the meter tint.
 - Do keep every animation to transform and opacity, and honour Reduce Motion.
 - Do keep text at 11 pt or larger.
 Full: .impeccable/design-full.md (read a section when you need its detail)
@@ -179,9 +180,12 @@ surface, not an elevation: it does not lift content, rank windows, or add a
 second plane.
 
 Standard macOS 26 controls adopt Liquid Glass automatically. Settings keeps its
-inset data cards tonal; only the window and primary actions may read as system
-glass. Meter tracks, notices, and the forecast inset stay on the plane.
+inset data cards tonal; the popover shell and primary actions are the only
+custom glass. Primary actions use `PrimaryActionButton`, which applies the
+prominent glass style with the meter fill as its tint. Meter tracks, notices,
+and the forecast inset stay on the plane.
 
 Glass must stay legible under Reduce Transparency, Increase Contrast, and both
 appearances. State is always carried by ink and words, never by translucency
-alone. Never nest glass or use it to separate rows.
+alone. Never nest custom glass surfaces or use glass to separate rows; system
+glass controls may sit on the popover plane.
