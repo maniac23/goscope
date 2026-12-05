@@ -42,9 +42,7 @@ public enum StatusDerivation {
             return .offline
         }
 
-        if let monthly = reading?.monthly,
-           (85...99).contains(monthly.percent),
-           !monthly.isAtLimit {
+        if let monthly = reading?.monthly, monthly.isNearLimit {
             return .nearLimit
         }
 
@@ -55,7 +53,10 @@ public enum StatusDerivation {
         switch connection {
         case .notConnected: return "not connected"
         case .checking: return "checking"
-        case .connected, .noUsageAccess, .offline:
+        case .connected:
+            if reading == nil { return "no readings yet" }
+            return statusItem(connection: connection, reading: reading, now: now).word
+        case .noUsageAccess, .offline:
             return statusItem(connection: connection, reading: reading, now: now).word
         case .rejected:
             return "key rejected"

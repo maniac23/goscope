@@ -150,6 +150,25 @@ struct MeterParserTests {
         #expect(payload.rolling.percent == 4)
     }
 
+    @Test("logs an unknown status without the raw body")
+    func logsUnknownStatus() throws {
+        let log = RecordingLogSink()
+        let parser = MeterParser(log: log)
+        let data = Data("""
+        {"usage":{
+          "rolling":{"status":"paused","percent":4,"resetsAt":"2026-12-04T14:12:57.000Z"},
+          "weekly":{"status":"ok","percent":2,"resetsAt":"2026-12-07T00:00:00.000Z"},
+          "monthly":{"status":"ok","percent":3,"resetsAt":"2026-12-05T16:58:33.000Z"}
+        }}
+        """.utf8)
+
+        _ = try parser.parse(data)
+
+        #expect(log.events.count == 1)
+        #expect(log.events.first?.message == "unknown status treated as ok")
+        #expect(log.events.first?.message.contains("paused") == false)
+    }
+
     @Test("ignores unknown fields")
     func ignoresUnknownFields() throws {
         let data = Data("""

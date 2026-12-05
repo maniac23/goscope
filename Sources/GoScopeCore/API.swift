@@ -27,13 +27,10 @@ public enum OpenCodeEndpoint: String, CaseIterable, Sendable {
         URL(string: rawValue, relativeTo: Self.baseURL)!.absoluteURL
     }
 
-    public var requiresAuthorization: Bool {
-        self != .models
-    }
 }
 
 public protocol GoAPIClient: Sendable {
-    func fetchMeter(key: String) async throws -> MeterPayload
+    func usage(key: String) async throws -> MeterPayload
 }
 
 /// The real OpenCode Go client. It sends only GET requests, over HTTPS, to
@@ -49,7 +46,7 @@ public struct OpenCodeGoClient: GoAPIClient {
         self.parser = parser
     }
 
-    public func fetchMeter(key: String) async throws -> MeterPayload {
+    public func usage(key: String) async throws -> MeterPayload {
         guard !key.isEmpty else { throw APIError.unauthorized }
 
         var request = URLRequest(url: OpenCodeEndpoint.meter.url)
@@ -78,8 +75,10 @@ public struct OpenCodeGoClient: GoAPIClient {
             throw APIError.forbidden
         case 429:
             throw APIError.rateLimited(retryAfter: Self.retryAfter(from: response))
-        case 400, 404:
+        case 400:
             throw APIError.badRequest
+        case 404:
+            throw APIError.serviceUnavailable
         case 500...599:
             throw APIError.serviceUnavailable
         default:

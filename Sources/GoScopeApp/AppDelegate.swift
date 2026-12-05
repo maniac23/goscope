@@ -19,9 +19,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         buildMainMenu()
 
         store = AppEnvironment.makeStore()
-        applyAppearance()
         buildStatusItem()
         buildPanel()
+        applyAppearance()
         observeStore()
         observeWake()
         startMeterTimer()
@@ -125,10 +125,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             self?.openSettings(tab)
         }
         let hosting = NSHostingView(rootView: root)
-        hosting.frame = NSRect(x: 0, y: 0, width: 360, height: 200)
+        hosting.frame = NSRect(x: 0, y: 0, width: PanelMetrics.width, height: 200)
 
         let panel = PopoverPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 360, height: 200),
+            contentRect: NSRect(x: 0, y: 0, width: PanelMetrics.width, height: 200),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -175,8 +175,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         hosting.layoutSubtreeIfNeeded()
         let fitting = hosting.fittingSize
         let height = max(1, ceil(fitting.height))
-        if abs(panel.frame.height - height) > 0.5 || abs(panel.frame.width - 360) > 0.5 {
-            panel.setContentSize(NSSize(width: 360, height: height))
+        if abs(panel.frame.height - height) > 0.5 || abs(panel.frame.width - PanelMetrics.width) > 0.5 {
+            panel.setContentSize(NSSize(width: PanelMetrics.width, height: height))
         }
         positionPanel()
     }
@@ -266,6 +266,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.styleMask = [.titled, .closable, .miniaturizable]
         window.isReleasedWhenClosed = false
         window.delegate = self
+        window.appearance = preferredAppearance
         window.setContentSize(NSSize(width: 580, height: 540))
         window.center()
         settingsWindow = window
@@ -357,18 +358,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func applyAppearance() {
+        panel?.appearance = preferredAppearance
+        settingsWindow?.appearance = preferredAppearance
+    }
+
+    private var preferredAppearance: NSAppearance? {
         switch store.appearance {
-        case .system:
-            NSApp.appearance = nil
-        case .light:
-            NSApp.appearance = NSAppearance(named: .aqua)
-        case .dark:
-            NSApp.appearance = NSAppearance(named: .darkAqua)
+        case .system: nil
+        case .light: NSAppearance(named: .aqua)
+        case .dark: NSAppearance(named: .darkAqua)
         }
     }
 
     private func startMeterTimer() {
-        let timer = Timer(timeInterval: 300, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: MeterCadence.interval, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 guard let self, self.store.shouldAutoRefresh else { return }
                 await self.store.refresh()
@@ -386,7 +389,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             queue: .main
         ) { [weak self] _ in
             Task { @MainActor in
-                guard let self, self.store.shouldAutoRefresh else { return }
+                guard let self, self.store.shouldRefreshOnWake else { return }
                 await self.store.refresh()
             }
         }
@@ -395,6 +398,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
 // MARK: - Panel and status image
 
+enum PanelMetrics {
+    static let width: CGFloat = 360
+}
+
 final class PopoverPanel: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
@@ -402,55 +409,28 @@ final class PopoverPanel: NSPanel {
 
 private enum StatusItemImageFactory {
     static func make(tone: WarningTone?) -> NSImage {
-        let configuration = NSImage.SymbolConfiguration(pointSize: 14, weight: .regular)
-        let symbol = NSImage(
-            systemSymbolName: "gauge.with.dots.needle.67percent",
-            accessibilityDescription: nil
-        )?.withSymbolConfiguration(configuration)
-            ?? NSImage(systemSymbolName: "gauge", accessibilityDescription: nil)?
-                .withSymbolConfiguration(configuration)
-            ?? NSImage(size: NSSize(width: 16, height: 16))
-
         let size = NSSize(width: 20, height: 18)
-        let image = NSImage(size: size)
-        image.lockFocus()
+        let image = NSImage(size: size, flipped: false) { _ in
+            let configuration = NSImage.SymbolConfiguration(pointSize: 14, weight: .regular)
+            let symbol = (NSImage(
+                systemSymbolName: "chart.bar.fill",
+                accessibilityDescription: nil
+            ) ?? NSImage(
+                systemSymbolName: "chart.bar",
+                accessibilityDescription: nil
+            ))?.withSymbolConfiguration(
+                configuration.applying(NSImage.SymbolConfiguration(paletteColors: [.labelColor]))
+            )
 
-        let symbolSize = NSSize(width: 16, height: 16)
-        tinted(symbol, color: .labelColor, size: symbolSize)
-            .draw(in: NSRect(x: 1, y: 1, width: symbolSize.width, height: symbolSize.height))
+            symbol?.draw(in: NSRect(x: 1, y: 1, width: 16, height: 16))
 
-        if let tone {
-            tone.nsColor.setFill()
-            NSBezierPath(ovalIn: NSRect(x: 13, y: 1, width: 5, height: 5)).fill()
+            if let tone {
+                tone.nsColor.setFill()
+                NSBezierPath(ovalIn: NSRect(x: 13, y: 1, width: 5, height: 5)).fill()
+            }
+            return true
         }
-
-        image.unlockFocus()
         image.isTemplate = tone == nil
         return image
-    }
-
-    private static func tinted(_ image: NSImage, color: NSColor, size: NSSize) -> NSImage {
-        let result = NSImage(size: size)
-        result.lockFocus()
-        color.setFill()
-        NSBezierPath(rect: NSRect(origin: .zero, size: size)).fill()
-        image.draw(
-            in: NSRect(origin: .zero, size: size),
-            from: .zero,
-            operation: .destinationIn,
-            fraction: 1
-        )
-        result.unlockFocus()
-        return result
-    }
-}
-
-extension WarningTone {
-    var nsColor: NSColor {
-        switch self {
-        case .red: NSColor(srgbRed: 1.00, green: 0.23, blue: 0.19, alpha: 1)
-        case .amber: NSColor(srgbRed: 1.00, green: 0.58, blue: 0.00, alpha: 1)
-        case .grey: NSColor.systemGray
-        }
     }
 }

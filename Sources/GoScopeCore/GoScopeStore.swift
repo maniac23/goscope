@@ -21,6 +21,7 @@ public final class GoScopeStore {
     private let history: any MeterReadingStore
     private let preferences: any PreferenceStore
     private let clock: any Clock
+    private let log: any LogSink
 
     private var sessionKey: String?
     private var refreshTask: Task<Void, Never>?
@@ -31,13 +32,15 @@ public final class GoScopeStore {
         credentials: any CredentialStore,
         history: any MeterReadingStore,
         preferences: any PreferenceStore,
-        clock: any Clock
+        clock: any Clock,
+        log: any LogSink = NoopLogSink()
     ) {
         self.api = api
         self.credentials = credentials
         self.history = history
         self.preferences = preferences
         self.clock = clock
+        self.log = log
         self.appearance = preferences.appearance
     }
 
@@ -71,6 +74,13 @@ public final class GoScopeStore {
         sessionKey != nil && !isRefreshing && !isPaused
     }
 
+    /// Wake refreshes only when the last check is older than the meter cadence.
+    public var shouldRefreshOnWake: Bool {
+        guard sessionKey != nil, !isPaused else { return false }
+        guard let lastCheckAt else { return true }
+        return clock.now().timeIntervalSince(lastCheckAt) >= MeterCadence.interval
+    }
+
     public var keyEndingText: String? {
         keySuffix.map { "Key ending \($0)" }
     }
@@ -81,6 +91,7 @@ public final class GoScopeStore {
     public func start() async {
         appearance = preferences.appearance
         lastCheckAt = preferences.lastCheckAt
+        try? await history.prune(before: clock.now().addingTimeInterval(-RetentionPolicy.interval))
 
         let key: String?
         do {
@@ -102,7 +113,6 @@ public final class GoScopeStore {
         if let reading = try? await history.latest() {
             currentReading = reading
         }
-        try? await history.prune(before: clock.now().addingTimeInterval(-30 * 86_400))
 
         switch preferences.lastCheckOutcome {
         case .rejected:
@@ -113,6 +123,13 @@ public final class GoScopeStore {
             return
         default:
             break
+        }
+
+        if let lastCheckAt,
+           currentReading != nil,
+           clock.now().timeIntervalSince(lastCheckAt) < MeterCadence.interval {
+            connection = preferences.lastCheckOutcome == .offline ? .offline : .connected
+            return
         }
 
         connection = .checking
@@ -156,53 +173,28 @@ public final class GoScopeStore {
         defer { isValidatingKey = false }
 
         do {
-            let payload = try await api.fetchMeter(key: key)
+            let payload = try await api.usage(key: key)
             guard generation == stateGeneration else { return false }
+            guard saveKeyToKeychain(key) else { return false }
 
-            do {
-                try credentials.saveKey(key)
-            } catch {
-                keyValidationMessage = "GoScope couldn’t save the key to the Keychain. Try again."
-                return false
-            }
-
-            let now = clock.now()
-            let reading = MeterReading(observedAt: now, payload: payload)
-            sessionKey = key
-            keySuffix = String(key.suffix(4))
-            currentReading = reading
-            connection = .connected
-            lastCheckAt = now
+            markKeyStored(key)
             isKeyEntryOpen = false
             keyValidationMessage = nil
-            preferences.lastCheckAt = now
-            preferences.lastCheckOutcome = .connected
-
-            try? await history.save(reading)
-            try? await history.prune(before: now.addingTimeInterval(-30 * 86_400))
+            log.log(.info, source: "key", message: "stored after validation")
+            await applyConnected(payload: payload, at: clock.now())
             return true
         } catch let error as APIError {
             guard generation == stateGeneration else { return false }
+            logFailure(error)
 
             switch error {
             case .forbidden:
-                do {
-                    try credentials.saveKey(key)
-                } catch {
-                    keyValidationMessage = "GoScope couldn’t save the key to the Keychain. Try again."
-                    return false
-                }
+                guard saveKeyToKeychain(key) else { return false }
 
-                let now = clock.now()
-                sessionKey = key
-                keySuffix = String(key.suffix(4))
-                currentReading = nil
-                connection = .noUsageAccess
-                lastCheckAt = now
                 isKeyEntryOpen = false
                 keyValidationMessage = nil
-                preferences.lastCheckAt = now
-                preferences.lastCheckOutcome = .noUsageAccess
+                log.log(.info, source: "key", message: "stored with no usage access")
+                applyNoUsageAccess(key: key, at: clock.now())
                 return true
 
             case .unauthorized:
@@ -215,6 +207,7 @@ public final class GoScopeStore {
             isKeyEntryOpen = true
             return false
         } catch {
+            log.log(.error, source: "key", message: "transport")
             keyValidationMessage = "Couldn’t reach OpenCode Go. Check your connection and try again."
             isKeyEntryOpen = true
             return false
@@ -258,6 +251,41 @@ public final class GoScopeStore {
         preferences.appearance = appearance
     }
 
+    // MARK: Refresh helpers
+
+    private func saveKeyToKeychain(_ key: String) -> Bool {
+        do {
+            try credentials.saveKey(key)
+            return true
+        } catch {
+            log.log(.error, source: "keychain", message: "save failed")
+            keyValidationMessage = "GoScope couldn’t save the key to the Keychain. Try again."
+            return false
+        }
+    }
+
+    private func markKeyStored(_ key: String) {
+        sessionKey = key
+        keySuffix = String(key.suffix(4))
+    }
+
+    private func applyConnected(payload: MeterPayload, at now: Date) async {
+        let reading = MeterReading(observedAt: now, payload: payload)
+        currentReading = reading
+        connection = .connected
+        log.log(.info, source: "meter", message: "200")
+        recordCheck(at: now, outcome: .connected)
+        try? await history.save(reading)
+        try? await history.prune(before: now.addingTimeInterval(-RetentionPolicy.interval))
+    }
+
+    private func applyNoUsageAccess(key: String, at now: Date) {
+        markKeyStored(key)
+        currentReading = nil
+        connection = .noUsageAccess
+        recordCheck(at: now, outcome: .noUsageAccess)
+    }
+
     // MARK: Refresh
 
     private func performRefresh() async {
@@ -267,6 +295,7 @@ public final class GoScopeStore {
         }
 
         let generation = stateGeneration
+        log.log(.info, source: "meter", message: "refresh started")
         if currentReading == nil {
             connection = .checking
         }
@@ -274,19 +303,12 @@ public final class GoScopeStore {
         defer { isRefreshing = false }
 
         do {
-            let payload = try await api.fetchMeter(key: key)
+            let payload = try await api.usage(key: key)
             guard generation == stateGeneration else { return }
-
-            let now = clock.now()
-            let reading = MeterReading(observedAt: now, payload: payload)
-            currentReading = reading
-            connection = .connected
-            recordCheck(at: now, outcome: .connected)
-
-            try? await history.save(reading)
-            try? await history.prune(before: now.addingTimeInterval(-30 * 86_400))
+            await applyConnected(payload: payload, at: clock.now())
         } catch let error as APIError {
             guard generation == stateGeneration else { return }
+            logFailure(error)
             let now = clock.now()
 
             switch error {
@@ -310,6 +332,7 @@ public final class GoScopeStore {
             }
         } catch {
             guard generation == stateGeneration else { return }
+            log.log(.error, source: "meter", message: "transport")
             let now = clock.now()
             if currentReading == nil {
                 connection = .offline
@@ -325,5 +348,19 @@ public final class GoScopeStore {
         lastCheckAt = date
         preferences.lastCheckAt = date
         preferences.lastCheckOutcome = outcome
+    }
+
+    private func logFailure(_ error: APIError) {
+        let message: String
+        switch error {
+        case .unauthorized: message = "401"
+        case .forbidden: message = "403"
+        case .rateLimited: message = "429"
+        case .badRequest: message = "400"
+        case .serviceUnavailable: message = "503"
+        case .transport: message = "transport"
+        case .decoding: message = "decoding"
+        }
+        log.log(.error, source: "meter", message: message)
     }
 }

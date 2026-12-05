@@ -128,5 +128,6 @@ struct StatusDerivationTests {
     @Test("no reading and connected show no dot")
     func noReadingShowsNoDot() {
         #expect(StatusDerivation.statusItem(connection: .connected, reading: nil, now: now) == .none)
+        #expect(StatusDerivation.statusWord(connection: .connected, reading: nil, now: now) == "no readings yet")
     }
 }

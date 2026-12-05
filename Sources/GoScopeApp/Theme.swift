@@ -8,45 +8,40 @@ enum Palette {
     static let inkTertiary = Color(nsColor: .tertiaryLabelColor)
     static let separator = Color(nsColor: .separatorColor)
 
-    static let meterBlue = Color(nsColor: NSColor(srgbRed: 0.04, green: 0.52, blue: 1.00, alpha: 1))
-    static let meterFill = adaptive(
-        light: NSColor(srgbRed: 0.00, green: 0.40, blue: 0.80, alpha: 1),
-        dark: NSColor(srgbRed: 0.04, green: 0.42, blue: 0.84, alpha: 1)
-    )
-    static let link = adaptive(
-        light: NSColor(srgbRed: 0.00, green: 0.40, blue: 0.80, alpha: 1),
-        dark: NSColor(srgbRed: 0.30, green: 0.64, blue: 1.00, alpha: 1)
-    )
-    static let amber = adaptive(
-        light: NSColor(srgbRed: 1.00, green: 0.58, blue: 0.00, alpha: 1),
-        dark: NSColor(srgbRed: 1.00, green: 0.62, blue: 0.04, alpha: 1)
-    )
-    static let green = adaptive(
-        light: NSColor(srgbRed: 0.20, green: 0.78, blue: 0.35, alpha: 1),
-        dark: NSColor(srgbRed: 0.19, green: 0.82, blue: 0.35, alpha: 1)
-    )
-    static let red = adaptive(
-        light: NSColor(srgbRed: 1.00, green: 0.23, blue: 0.19, alpha: 1),
-        dark: NSColor(srgbRed: 1.00, green: 0.27, blue: 0.23, alpha: 1)
-    )
+    static let meterBlue = Color(nsColor: rgb(0x0A84FF))
+    static let meterFill = adaptive(light: 0x0066CC, dark: 0x0A6AD6)
+    static let link = adaptive(light: 0x0066CC, dark: 0x4DA3FF)
+    static let amber = adaptive(light: 0xFF9500, dark: 0xFF9F0A)
+    static let green = adaptive(light: 0x34C759, dark: 0x30D158)
+    static let red = adaptive(light: 0xFF3B30, dark: 0xFF453A)
     static let grey = Color(nsColor: .systemGray)
 
-    static let cellEmpty = adaptive(
-        light: NSColor(srgbRed: 0.235, green: 0.235, blue: 0.263, alpha: 0.14),
-        dark: NSColor(srgbRed: 0.92, green: 0.92, blue: 0.96, alpha: 0.14)
-    )
-    static let inset = adaptive(
-        light: NSColor(srgbRed: 0.47, green: 0.47, blue: 0.50, alpha: 0.10),
-        dark: NSColor(srgbRed: 0.47, green: 0.47, blue: 0.50, alpha: 0.16)
-    )
-    static let noticeAmberBackground = Color(nsColor: NSColor(srgbRed: 1.00, green: 0.58, blue: 0.00, alpha: 0.12))
-    static let noticeAmberInk = Color(nsColor: NSColor(srgbRed: 0.54, green: 0.33, blue: 0.00, alpha: 1))
-    static let noticeRedBackground = Color(nsColor: NSColor(srgbRed: 1.00, green: 0.23, blue: 0.19, alpha: 0.10))
-    static let noticeRedInk = Color(nsColor: NSColor(srgbRed: 0.70, green: 0.15, blue: 0.12, alpha: 1))
+    static let cellEmpty = adaptive(light: 0x3C3C43, dark: 0xEBEBF5, lightAlpha: 0.14, darkAlpha: 0.14)
+    static let inset = Color(nsColor: rgb(0x787880, 0.10))
+    static let noticeAmberBackground = Color(nsColor: rgb(0xFF9500, 0.12))
+    static let noticeAmberInk = Color(nsColor: rgb(0x8A5300))
+    static let noticeRedBackground = Color(nsColor: rgb(0xFF3B30, 0.10))
+    static let noticeRedInk = Color(nsColor: rgb(0xB3261E))
 
-    private static func adaptive(light: NSColor, dark: NSColor) -> Color {
+    private static func rgb(_ hex: UInt32, _ alpha: CGFloat = 1) -> NSColor {
+        NSColor(
+            srgbRed: CGFloat((hex >> 16) & 0xFF) / 255,
+            green: CGFloat((hex >> 8) & 0xFF) / 255,
+            blue: CGFloat(hex & 0xFF) / 255,
+            alpha: alpha
+        )
+    }
+
+    private static func adaptive(
+        light: UInt32,
+        dark: UInt32,
+        lightAlpha: CGFloat = 1,
+        darkAlpha: CGFloat = 1
+    ) -> Color {
         Color(nsColor: NSColor(name: nil) { appearance in
-            appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light
+            appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+                ? rgb(dark, darkAlpha)
+                : rgb(light, lightAlpha)
         })
     }
 }
@@ -57,6 +52,14 @@ extension WarningTone {
         case .red: Palette.red
         case .amber: Palette.amber
         case .grey: Palette.grey
+        }
+    }
+
+    var nsColor: NSColor {
+        switch self {
+        case .red: NSColor(srgbRed: 255 / 255, green: 59 / 255, blue: 48 / 255, alpha: 1)
+        case .amber: NSColor(srgbRed: 255 / 255, green: 149 / 255, blue: 0, alpha: 1)
+        case .grey: NSColor.systemGray
         }
     }
 }

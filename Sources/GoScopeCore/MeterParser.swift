@@ -13,7 +13,11 @@ public enum MeterParseError: Error, Equatable, Sendable {
 /// and reset instants, and deliberately lenient about everything else: unknown
 /// fields are ignored and unknown status values are treated as `ok`.
 public struct MeterParser: Sendable {
-    public init() {}
+    private let log: any LogSink
+
+    public init(log: any LogSink = NoopLogSink()) {
+        self.log = log
+    }
 
     public func parse(_ data: Data) throws -> MeterPayload {
         let object: Any
@@ -54,6 +58,9 @@ public struct MeterParser: Sendable {
         }
 
         let statusValue = raw["status"] as? String ?? "ok"
+        if statusValue != "ok" && statusValue != "rate-limited" {
+            log.log(.info, source: "meter", message: "unknown status treated as ok")
+        }
         return WindowUsage(
             status: WindowStatus(apiValue: statusValue),
             percent: percent,

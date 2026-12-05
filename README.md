@@ -14,7 +14,6 @@ forecast arrive in later slices.
 swift test                    # deterministic core + SwiftData tests
 ./scripts/build-app.sh        # build, ad-hoc sign, and open GoScope.app
 ./scripts/build-app.sh --no-open
-./GoScope.app/Contents/MacOS/GoScope --self-test
 ```
 
 The app is a local Swift package plus a thin AppKit shell. `swift test` never

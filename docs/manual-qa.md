@@ -9,7 +9,6 @@ Keychain prompts, and real OpenCode Go responses, which have no automated seam.
 - [ ] `./scripts/build-app.sh --no-open` succeeds.
 - [ ] `codesign -dvv GoScope.app` reports `Identifier=io.github.maniac23.goscope` and `flags=0x2(adhoc)`.
 - [ ] `codesign -d --entitlements - GoScope.app` shows `com.apple.security.app-sandbox` and `com.apple.security.network.client`.
-- [ ] `./GoScope.app/Contents/MacOS/GoScope --self-test` passes: `LSUIElement`, file-based Keychain write/read/delete, schema v1.
 - [ ] `lsappinfo info -app GoScope` reports `type="UIElement"` (no Dock icon).
 
 ## Status item and popover
@@ -23,9 +22,9 @@ Keychain prompts, and real OpenCode Go responses, which have no automated seam.
 
 Verified in the implementation run: status item, 360 pt popover panel, Settings
 window, Settings opened from the popover footer, accessory/UIElement process,
-signed sandbox entitlements, the self-test results above, and a real 401 against
-OpenCode Go with a deliberately invalid key (field stayed open, plain message
-shown, no Keychain item created).
+signed sandbox entitlements, and a real 401 against OpenCode Go with a
+deliberately invalid key (field stayed open, plain message shown, no Keychain
+item created).
 
 ## Key validation
 

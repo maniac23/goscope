@@ -60,7 +60,7 @@ The OpenCode Go key GoScope uses to read the meter and usage export. It stays on
 An API key OpenCode Go refuses (it answers 401). GoScope keeps the key and history and asks for a new key. Nothing is deleted automatically.
 
 **Sign-out**
-Removes the API key and all history. App preferences stay.
+Removes the API key, all history, and the stored last-check timestamps. App preferences stay.
 
 **Delete all local data**
 A Settings action that removes the API key and all history, the same as sign-out. There is no export in the first release.

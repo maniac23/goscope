@@ -32,12 +32,12 @@ struct PopoverView: View {
     // MARK: Header
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 8) {
+        HStack(alignment: .center, spacing: 9) {
             Text("GoScope")
                 .font(.gsTitle)
                 .foregroundStyle(Palette.ink)
 
-            Spacer(minLength: 8)
+            Spacer(minLength: 9)
 
             HStack(spacing: 4) {
                 Circle()
@@ -115,7 +115,7 @@ struct PopoverView: View {
             }
 
         case .checking:
-            HStack(spacing: 8) {
+            HStack(spacing: 9) {
                 ProgressView()
                     .controlSize(.small)
                 VStack(alignment: .leading, spacing: 2) {
@@ -268,14 +268,14 @@ struct MeterRowView: View {
     private var fillColor: Color {
         guard window == .monthly else { return Palette.meterBlue }
         if usage.isAtLimit { return Palette.red }
-        if usage.percent >= 85 { return Palette.amber }
+        if usage.isNearLimit { return Palette.amber }
         return Palette.meterBlue
     }
 
     private var valueColor: Color {
         guard window == .monthly else { return Palette.ink }
         if usage.isAtLimit { return Palette.red }
-        if usage.percent >= 85 { return Palette.amber }
+        if usage.isNearLimit { return Palette.amber }
         return Palette.ink
     }
 }

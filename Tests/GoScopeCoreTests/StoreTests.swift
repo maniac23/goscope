@@ -353,4 +353,111 @@ struct StoreTests {
         #expect(store.currentReading == nil)
         #expect(credentials.storedKey == "sk-new-2222")
     }
+
+    @Test("launch with a recent check skips the refresh")
+    func launchWithRecentCheckSkipsRefresh() async throws {
+        let clock = ManualClock()
+        let reading = Builders.reading(observedAt: clock.current.addingTimeInterval(-120))
+        let preferences = FakePreferenceStore(
+            lastCheckAt: clock.current.addingTimeInterval(-60),
+            lastCheckOutcome: .connected
+        )
+        let transport = StubHTTPTransport(status: 200, data: try Fixtures.meter())
+        let store = makeStore(
+            transport: transport,
+            credentials: FakeCredentialStore(storedKey: "sk-1234"),
+            preferences: preferences,
+            history: InMemoryMeterReadingStore([reading]),
+            clock: clock
+        )
+
+        await store.start()
+
+        #expect(store.connection == .connected)
+        #expect(store.currentReading == reading)
+        let requests = await transport.requests.count
+        #expect(requests == 0)
+    }
+
+    @Test("launch with a stale check refreshes")
+    func launchWithStaleCheckRefreshes() async throws {
+        let clock = ManualClock()
+        let reading = Builders.reading(observedAt: clock.current.addingTimeInterval(-600))
+        let preferences = FakePreferenceStore(
+            lastCheckAt: clock.current.addingTimeInterval(-MeterCadence.interval - 1),
+            lastCheckOutcome: .connected
+        )
+        let transport = StubHTTPTransport(status: 200, data: try Fixtures.meter())
+        let store = makeStore(
+            transport: transport,
+            credentials: FakeCredentialStore(storedKey: "sk-1234"),
+            preferences: preferences,
+            history: InMemoryMeterReadingStore([reading]),
+            clock: clock
+        )
+
+        await store.start()
+
+        #expect(store.connection == .connected)
+        let requests = await transport.requests.count
+        #expect(requests == 1)
+    }
+
+    @Test("wake refresh only starts once the cadence has passed")
+    func wakeRefreshHonorsCadence() async throws {
+        let clock = ManualClock()
+        let transport = StubHTTPTransport(status: 200, data: try Fixtures.meter())
+        let store = makeStore(
+            transport: transport,
+            credentials: FakeCredentialStore(),
+            clock: clock
+        )
+        _ = await store.addKey("sk-1234")
+
+        #expect(store.shouldRefreshOnWake == false)
+        clock.advance(by: MeterCadence.interval)
+        #expect(store.shouldRefreshOnWake)
+    }
+
+    @Test("launch prunes history even without a key")
+    func launchPrunesWithoutKey() async {
+        let oldReading = Builders.reading(
+            observedAt: Builders.defaultDate.addingTimeInterval(-RetentionPolicy.interval - 60)
+        )
+        let history = InMemoryMeterReadingStore([oldReading])
+        let store = makeStore(
+            transport: StubHTTPTransport(status: 200, data: Data()),
+            credentials: FakeCredentialStore(),
+            history: history
+        )
+
+        await store.start()
+
+        let remaining = await history.snapshot()
+        #expect(remaining.isEmpty)
+        #expect(store.connection == .notConnected)
+    }
+
+    @Test("a refresh reports checking while in flight")
+    func refreshReportsCheckingInFlight() async throws {
+        let transport = StubHTTPTransport { request in
+            try await Task.sleep(nanoseconds: 40_000_000)
+            let response = HTTPURLResponse(
+                url: request.url!,
+                statusCode: 200,
+                httpVersion: "HTTP/1.1",
+                headerFields: [:]
+            )!
+            return (try Fixtures.meter(), response)
+        }
+        let store = makeStore(transport: transport, credentials: FakeCredentialStore())
+        _ = await store.addKey("sk-1234")
+
+        let task = Task { await store.refresh() }
+        try await Task.sleep(nanoseconds: 10_000_000)
+
+        #expect(store.isRefreshing)
+        await task.value
+        #expect(store.isRefreshing == false)
+    }
 }

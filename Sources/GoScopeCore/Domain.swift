@@ -53,6 +53,11 @@ public struct WindowUsage: Equatable, Sendable {
     public var isAtLimit: Bool {
         status == .rateLimited || percent >= 100
     }
+
+    /// Monthly near limit is 85–99% and not already at a limit.
+    public var isNearLimit: Bool {
+        !isAtLimit && (85...99).contains(percent)
+    }
 }
 
 /// The parsed contents of one successful meter response, before observation time is stamped.
@@ -97,16 +102,8 @@ public struct MeterReading: Equatable, Sendable {
         }
     }
 
-    public var windows: [(window: UsageWindow, usage: WindowUsage)] {
-        UsageWindow.allCases.map { ($0, self[$0]) }
-    }
-
     public var windowAtLimit: UsageWindow? {
         UsageWindow.allCases.first { self[$0].isAtLimit }
-    }
-
-    public func windowsAtLimit() -> [UsageWindow] {
-        UsageWindow.allCases.filter { self[$0].isAtLimit }
     }
 }
 
@@ -118,17 +115,17 @@ public enum ConnectionState: Equatable, Sendable {
     case rejected
     case noUsageAccess
     case offline
+}
 
-    public var word: String {
-        switch self {
-        case .notConnected: "not connected"
-        case .checking: "checking"
-        case .connected: "up to date"
-        case .rejected: "key rejected"
-        case .noUsageAccess: "no usage access"
-        case .offline: "offline"
-        }
-    }
+/// Local retention: meter readings and usage records are pruned after thirty days.
+public enum RetentionPolicy {
+    public static let days = 30
+    public static let interval: TimeInterval = TimeInterval(days) * 86_400
+}
+
+/// The meter is refreshed about every five minutes.
+public enum MeterCadence {
+    public static let interval: TimeInterval = 5 * 60
 }
 
 /// The result of the last completed key check, persisted outside the Keychain.

@@ -65,7 +65,7 @@ struct SettingsView: View {
                 subtitle: "Read-only access to your OpenCode Go allowance."
             )
 
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 14) {
                 statusRow
 
                 if store.isKeyEntryOpen {
@@ -97,14 +97,14 @@ struct SettingsView: View {
 
             Spacer()
         }
-        .padding(20)
+        .padding(16)
     }
 
     private var statusRow: some View {
-        HStack(alignment: .center, spacing: 10) {
+        HStack(alignment: .center, spacing: 9) {
             statusIndicator
 
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(statusName)
                     .font(.gsTitle)
                     .foregroundStyle(Palette.ink)
@@ -115,15 +115,19 @@ struct SettingsView: View {
 
             Spacer()
 
-            if !store.isKeyEntryOpen {
+            if !store.isKeyEntryOpen && !isChecking {
                 statusActions
             }
         }
     }
 
+    private var isChecking: Bool {
+        store.isValidatingKey || store.isRefreshing || store.connection == .checking
+    }
+
     @ViewBuilder
     private var statusIndicator: some View {
-        if store.isValidatingKey || store.connection == .checking {
+        if isChecking {
             ProgressView()
                 .controlSize(.small)
                 .frame(width: 10, height: 10)
@@ -135,7 +139,7 @@ struct SettingsView: View {
     }
 
     private var statusName: String {
-        if store.isValidatingKey || store.connection == .checking {
+        if isChecking {
             return "Checking…"
         }
         switch store.connection {
@@ -149,7 +153,10 @@ struct SettingsView: View {
     }
 
     private var statusMeta: String {
-        if store.isValidatingKey || store.connection == .checking {
+        if isChecking {
+            if let lastCheckAt = store.lastCheckAt {
+                return "Trying OpenCode Go · \(Formatting.lastChecked(lastCheckAt))"
+            }
             return "Trying OpenCode Go"
         }
 
@@ -197,7 +204,7 @@ struct SettingsView: View {
             }
             .controlSize(.small)
         case .noUsageAccess:
-            HStack(spacing: 8) {
+            HStack(spacing: 7) {
                 Button("Replace Key…") {
                     store.beginKeyEntry()
                 }
@@ -313,9 +320,9 @@ struct SettingsView: View {
                     }
                     .controlSize(.small)
                 }
-                .padding(.vertical, 10)
+                .padding(.vertical, 9)
             }
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 14)
             .background(Palette.inset, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
 
             VStack(alignment: .leading, spacing: 7) {
@@ -339,7 +346,7 @@ struct SettingsView: View {
 
             Spacer()
         }
-        .padding(20)
+        .padding(16)
     }
 
     private func settingRow(name: String, note: String, value: String) -> some View {
@@ -356,7 +363,7 @@ struct SettingsView: View {
                 .font(.gsLabel)
                 .foregroundStyle(Palette.inkSecondary)
         }
-        .padding(.vertical, 10)
+        .padding(.vertical, 9)
     }
 
     // MARK: Data
@@ -384,10 +391,10 @@ struct SettingsView: View {
                     value: "Not connected yet"
                 )
             }
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 14)
             .background(Palette.inset, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
 
-            VStack(alignment: .leading, spacing: 5) {
+            VStack(alignment: .leading, spacing: 4) {
                 Button(deleteButtonTitle) {
                     showDeleteConfirmation = true
                 }
@@ -404,7 +411,7 @@ struct SettingsView: View {
 
             Spacer()
         }
-        .padding(20)
+        .padding(16)
     }
 
     private var deleteTitle: String {
@@ -421,7 +428,7 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 16) {
             paneHeader("About", subtitle: "Read-only by design.")
 
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 7) {
                 Text("GoScope")
                     .font(.gsHeadline)
                 Text("Version \(AppIdentity.version) (\(AppIdentity.build))")
@@ -429,7 +436,7 @@ struct SettingsView: View {
                     .foregroundStyle(Palette.inkSecondary)
             }
 
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 7) {
                 aboutLine("Read-only key", "GoScope can read your allowance, never change your plan.")
                 aboutLine("No inference", "GoScope never sends prompts or test requests.")
                 aboutLine("Local first", "Meter readings stay in GoScope’s sandbox and are pruned after 30 days.")
@@ -442,11 +449,11 @@ struct SettingsView: View {
 
             Spacer()
         }
-        .padding(20)
+        .padding(16)
     }
 
     private func aboutLine(_ name: String, _ note: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        HStack(alignment: .firstTextBaseline, spacing: 7) {
             Text(name)
                 .font(.gsMicro)
                 .foregroundStyle(Palette.ink)
@@ -461,7 +468,7 @@ struct SettingsView: View {
     // MARK: Shared
 
     private func paneHeader(_ title: String, subtitle: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 4) {
             Text(title)
                 .font(.gsHeadline)
                 .foregroundStyle(Palette.ink)

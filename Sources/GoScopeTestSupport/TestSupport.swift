@@ -84,6 +84,31 @@ public final class FakePreferenceStore: PreferenceStore {
     }
 }
 
+public final class RecordingLogSink: LogSink, @unchecked Sendable {
+    public struct Event: Equatable, Sendable {
+        public let level: LogLevel
+        public let source: String
+        public let message: String
+    }
+
+    private let lock = NSLock()
+    private var stored: [Event] = []
+
+    public init() {}
+
+    public var events: [Event] {
+        lock.lock()
+        defer { lock.unlock() }
+        return stored
+    }
+
+    public func log(_ level: LogLevel, source: String, message: String) {
+        lock.lock()
+        stored.append(Event(level: level, source: source, message: message))
+        lock.unlock()
+    }
+}
+
 public actor InMemoryMeterReadingStore: MeterReadingStore {
     private var readings: [MeterReading] = []
 
