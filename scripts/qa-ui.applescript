@@ -1,0 +1,172 @@
+-- Drives the GoScope AppKit shell through System Events and asserts the
+-- behaviours that unit tests cannot reach. Run it through scripts/qa-ui.sh,
+-- which builds and relaunches the app first.
+
+using terms from application "System Events"
+    on findByIdentifier(root, identifier)
+        try
+            if (value of attribute "AXIdentifier" of root) is identifier then return root
+        end try
+
+        try
+            repeat with child in UI elements of root
+                set found to my findByIdentifier(child, identifier)
+                if found is not missing value then return found
+            end repeat
+        end try
+
+        return missing value
+    end findByIdentifier
+
+    on waitForIdentifier(root, identifier, attempts)
+        repeat attempts times
+            set found to my findByIdentifier(root, identifier)
+            if found is not missing value then return found
+            delay 0.2
+        end repeat
+        return missing value
+    end waitForIdentifier
+end using terms from
+
+set statusItem to missing value
+set popoverWindow to missing value
+set settingsWindow to missing value
+set keyField to missing value
+set trigger to missing value
+set offlineButton to missing value
+set oldClipboard to the clipboard
+
+tell application "System Events"
+    tell process "GoScope"
+        set frontmost to true
+        delay 0.3
+
+        set menuBarCount to 0
+        repeat 40 times
+            set menuBarCount to count of menu bars
+            if menuBarCount >= 2 then exit repeat
+            delay 0.25
+        end repeat
+        if menuBarCount < 2 then error "GoScope status menu bar not found"
+
+        repeat with itemRef in menu bar items of menu bar 2
+            try
+                if (value of attribute "AXIdentifier" of itemRef) is "status-item" then
+                    set statusItem to contents of itemRef
+                    exit repeat
+                end if
+            end try
+        end repeat
+        if statusItem is missing value then error "status item with AXIdentifier status-item not found"
+
+        -- Reuse an open popover, otherwise open it from the status item.
+        repeat with candidate in windows
+            try
+                if (value of attribute "AXIdentifier" of candidate) is "popover" then
+                    set popoverWindow to window 1
+                    exit repeat
+                end if
+            end try
+        end repeat
+
+        if popoverWindow is missing value then
+            click statusItem
+            repeat 20 times
+                delay 0.2
+                repeat with candidate in windows
+                    try
+                        if (value of attribute "AXIdentifier" of candidate) is "popover" then
+                            set popoverWindow to window 1
+                            exit repeat
+                        end if
+                    end try
+                end repeat
+                if popoverWindow is not missing value then exit repeat
+            end repeat
+        end if
+        if popoverWindow is missing value then error "popover window with AXIdentifier popover did not open"
+
+        set popoverSize to value of attribute "AXSize" of popoverWindow
+        set popoverWidth to item 1 of popoverSize
+        if popoverWidth is not 360 then error "popover width is " & popoverWidth & ", expected 360"
+
+        set settingsButton to my findByIdentifier(popoverWindow, "popover-settings")
+        if settingsButton is missing value then error "popover Settings button not found"
+        click settingsButton
+
+        repeat 30 times
+            delay 0.2
+            try
+                if exists window "GoScope Settings" then
+                    set settingsWindow to window "GoScope Settings"
+                    exit repeat
+                end if
+            end try
+        end repeat
+        if settingsWindow is missing value then error "Settings window did not open"
+
+        if (value of attribute "AXMain" of settingsWindow) is not true then error "Settings window is not the main window"
+
+        set menuNames to name of every menu bar item of menu bar 1
+        if menuNames does not contain "Edit" then error "Edit menu missing from menu bar 1"
+
+        set appInfo to do shell script "lsappinfo info -app GoScope"
+        if appInfo does not contain "type=\"UIElement\"" then error "GoScope is not UIElement while Settings is open"
+
+        -- Wait for the connection state to expose key entry, or reuse it if it
+        -- is already open from an earlier failed attempt.
+        repeat 40 times
+            set keyField to my findByIdentifier(settingsWindow, "key-field")
+            if keyField is not missing value then exit repeat
+
+            set trigger to my findByIdentifier(settingsWindow, "replace-key")
+            if trigger is missing value then set trigger to my findByIdentifier(settingsWindow, "add-key")
+            if trigger is not missing value then exit repeat
+
+            delay 0.25
+        end repeat
+
+        if keyField is missing value and trigger is not missing value then
+            click trigger
+            set keyField to my waitForIdentifier(settingsWindow, "key-field", 30)
+        end if
+
+        if keyField is missing value then
+            set offlineButton to my findByIdentifier(settingsWindow, "try-again")
+            if offlineButton is not missing value then
+                return "SKIP key entry: GoScope is offline (Try Again present). Status item, popover width 360, Settings, Edit menu, and UIElement checks passed."
+            end if
+            error "no key field, Add Key, or Replace Key control found"
+        end if
+
+        repeat 20 times
+            if (value of attribute "AXFocused" of keyField) is true then exit repeat
+            delay 0.1
+        end repeat
+        if (value of attribute "AXFocused" of keyField) is not true then error "key field is not focused"
+
+        try
+            set the clipboard to "sk-goscope-qa-paste"
+            delay 0.2
+            keystroke "v" using command down
+            delay 0.7
+
+            set submitButton to my findByIdentifier(settingsWindow, "submit-key")
+            if submitButton is missing value then error "Add button not found"
+            if enabled of submitButton is not true then error "Add button stayed disabled after paste"
+
+            set cancelButton to my findByIdentifier(settingsWindow, "cancel-key")
+            if cancelButton is missing value then error "Cancel button not found"
+            click cancelButton
+            set the clipboard to oldClipboard
+            delay 0.5
+
+            if my findByIdentifier(settingsWindow, "key-field") is not missing value then error "key entry did not close after Cancel"
+        on error errMsg number errNum
+            set the clipboard to oldClipboard
+            error errMsg number errNum
+        end try
+
+        return "PASS status item, popover width 360, Settings main window, Edit menu, UIElement, key field focus, paste enables Add, Cancel closes. No key submitted."
+    end tell
+end tell

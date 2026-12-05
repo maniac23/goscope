@@ -12,9 +12,14 @@ forecast arrive in later slices.
 
 ```sh
 swift test                    # deterministic core + SwiftData tests
+./scripts/check.sh            # tests, build, signature, entitlements, LSUIElement
 ./scripts/build-app.sh        # build, ad-hoc sign, and open GoScope.app
 ./scripts/build-app.sh --no-open
+./scripts/qa-ui.sh            # build, relaunch, and drive the AppKit shell
 ```
+
+`qa-ui.sh` needs Accessibility permission for your terminal or OpenCode in
+System Settings > Privacy & Security > Accessibility.
 
 The app is a local Swift package plus a thin AppKit shell. `swift test` never
 touches the network, Keychain, or SwiftData on disk:
@@ -31,8 +36,11 @@ Captured API fixtures live in `Fixtures/` and are copied into
 
 ## Manual QA
 
-See [`docs/manual-qa.md`](./docs/manual-qa.md) for the shell, Keychain, and
-Settings checklist that has no automated seam.
+`./scripts/check.sh` covers tests, build, signing, entitlements, and
+`LSUIElement`. `./scripts/qa-ui.sh` covers the status item, popover, Settings,
+focus, paste, and activation policy. See
+[`docs/manual-qa.md`](./docs/manual-qa.md) for the remaining human-only checks:
+real OpenCode Go responses, Keychain prompts, and privacy inspection.
 
 ## Identity
 

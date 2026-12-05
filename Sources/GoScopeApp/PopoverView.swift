@@ -212,6 +212,7 @@ struct PopoverView: View {
                 .buttonStyle(.plain)
                 .font(.gsBody)
                 .foregroundStyle(Palette.link)
+                .accessibilityIdentifier("popover-settings")
 
                 Spacer()
 

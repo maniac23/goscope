@@ -201,6 +201,7 @@ struct SettingsView: View {
             PrimaryActionButton(title: "Add Key") {
                 store.beginKeyEntry()
             }
+            .accessibilityIdentifier("add-key")
         case .checking:
             EmptyView()
         case .connected, .rejected:
@@ -208,12 +209,14 @@ struct SettingsView: View {
                 store.beginKeyEntry()
             }
             .controlSize(.small)
+            .accessibilityIdentifier("replace-key")
         case .noUsageAccess:
             HStack(spacing: 7) {
                 Button("Replace Key…") {
                     store.beginKeyEntry()
                 }
                 .controlSize(.small)
+                .accessibilityIdentifier("replace-key")
                 Link("Open Console", destination: AppIdentity.consoleURL)
                     .font(.gsBody)
             }
@@ -222,6 +225,7 @@ struct SettingsView: View {
                 Task { await store.checkAgain() }
             }
             .controlSize(.small)
+            .accessibilityIdentifier("try-again")
         }
     }
 
@@ -255,6 +259,7 @@ struct SettingsView: View {
                     .focused($keyFieldFocused)
                     .onSubmit(submitKey)
                     .disabled(store.isValidatingKey)
+                    .accessibilityIdentifier("key-field")
 
                 Button(action: submitKey) {
                     if store.isValidatingKey {
@@ -266,6 +271,7 @@ struct SettingsView: View {
                 }
                 .disabled(keyDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || store.isValidatingKey)
                 .controlSize(.small)
+                .accessibilityIdentifier("submit-key")
 
                 Button("Cancel") {
                     keyDraft = ""
@@ -273,6 +279,7 @@ struct SettingsView: View {
                 }
                 .controlSize(.small)
                 .disabled(store.isValidatingKey)
+                .accessibilityIdentifier("cancel-key")
             }
 
             if let message = store.keyValidationMessage {

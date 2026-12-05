@@ -1,15 +1,20 @@
 # Manual QA — walking skeleton (#28)
 
-Automated coverage lives in `swift test`. This list covers the AppKit shell,
-Keychain prompts, and real OpenCode Go responses, which have no automated seam.
+Automated coverage lives in `swift test`, `./scripts/check.sh`, and
+`./scripts/qa-ui.sh`. The scripts cover tests, build, signing, entitlements,
+`LSUIElement`, the status item, popover, Settings, focus, paste, and activation
+policy. This list records the manual run and the remaining human-only checks:
+real OpenCode Go responses, Keychain prompts, and privacy inspection.
 
 ## Build and identity
 
 - [x] `swift test` passes.
+- [x] `./scripts/check.sh` passes.
+- [x] `./scripts/qa-ui.sh` passes with Accessibility permission.
 - [x] `./scripts/build-app.sh --no-open` succeeds.
 - [x] `codesign -dvv GoScope.app` reports `Identifier=io.github.maniac23.goscope` and `flags=0x2(adhoc)`.
 - [x] `codesign -d --entitlements - GoScope.app` shows `com.apple.security.app-sandbox` and `com.apple.security.network.client`.
-- [x] `lsappinfo info -app GoScope` reports `type="UIElement"` (no Dock icon).
+- [x] `lsappinfo info -app GoScope` reports `type="UIElement"` with GoScope running (no Dock icon).
 
 ## Status item and popover
 
@@ -56,9 +61,7 @@ Use a personal OpenCode Go Read only key.
 
 ## Notes
 
-- Screen capture and VoiceOver inspection are environment-dependent; the agent
-  run verified the shell through `CGWindowListCopyWindowInfo`, `lsappinfo`, and
-  AppleScript menu-bar queries.
-- Real 200/403 responses require a personal account and are the remaining
-  manual step. The 401 and transport paths, Keychain, shell, and sandbox were
-  exercised in the implementation run.
+- The AppKit shell is now driven by `./scripts/qa-ui.sh` through System Events;
+  screen capture and VoiceOver inspection remain environment-dependent.
+- Real 200/403 responses were verified with a personal key. `qa-ui.sh` never
+  submits a key: it pastes a sentinel, checks Add enables, and cancels.

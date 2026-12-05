@@ -53,6 +53,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         button.target = self
         button.action = #selector(statusItemClicked(_:))
         button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        button.setAccessibilityIdentifier("status-item")
         updateStatusItem()
     }
 
@@ -143,6 +144,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         panel.backgroundColor = .clear
         panel.hasShadow = true
         panel.delegate = self
+        panel.setAccessibilityIdentifier("popover")
         panel.contentView = hosting
         self.panel = panel
 
