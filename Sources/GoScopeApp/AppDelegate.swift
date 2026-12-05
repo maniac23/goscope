@@ -248,7 +248,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func openSettings(_ tab: SettingsTab) {
         hidePanel()
         navigation.tab = tab
-        NSApp.setActivationPolicy(.regular)
 
         if settingsWindow == nil {
             buildSettingsWindow()
@@ -270,13 +269,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.setContentSize(NSSize(width: 580, height: 540))
         window.center()
         settingsWindow = window
-    }
-
-    func windowWillClose(_ notification: Notification) {
-        guard let window = notification.object as? NSWindow, window === settingsWindow else {
-            return
-        }
-        NSApp.setActivationPolicy(.accessory)
     }
 
     // MARK: Menu actions
