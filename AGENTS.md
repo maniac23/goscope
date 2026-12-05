@@ -14,6 +14,24 @@ Five canonical roles; each label string equals its role name. See `docs/agents/t
 
 Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
 
+## Checks
+
+Run `./scripts/check.sh` before saying done. It runs the tests, builds and signs
+the app, and asserts the sandbox entitlements and the macOS 26 floor. Run
+`./scripts/qa-ui.sh` when the AppKit shell changes; it drives the status item,
+popover, Settings, focus, and paste through System Events. See `README.md` for
+the underlying commands.
+
+## macOS shell
+
+For AppKit work — status item, panels, menus, focus, activation policy — load
+the `macos-patterns` skill. For Settings windows, load `macos-settings-ui`.
+
 ## Design
 
 Read `DESIGN.md` before building, changing, or reviewing any UI. Its frontmatter tokens are normative; the prose explains how to apply them.
+
+## Coding standards
+
+Review against `CODING_STANDARDS.md`; it holds the judgement calls that
+`DESIGN.md` and the scripts do not cover.

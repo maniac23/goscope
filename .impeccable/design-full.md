@@ -21,12 +21,14 @@ colors:
   separator: "rgba(60, 60, 67, 0.13)"
   cell-empty: "rgba(60, 60, 67, 0.14)"
   inset: "rgba(120, 120, 128, 0.10)"
-  surface: "rgba(250, 250, 250, 0.9)"
-  surface-dark: "rgba(38, 38, 40, 0.86)"
   notice-amber-bg: "rgba(255, 149, 0, 0.12)"
   notice-amber-ink: "#8A5300"
   notice-red-bg: "rgba(255, 59, 48, 0.10)"
   notice-red-ink: "#B3261E"
+materials:
+  panel: "regular Liquid Glass"
+  panel-border: "{colors.separator}"
+  panel-border-width: 0.5px
 typography:
   display:
     fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif"
@@ -78,12 +80,16 @@ spacing:
   frame: 16px
 components:
   panel:
-    backgroundColor: "{colors.surface}"
+    material: "{materials.panel}"
+    border: "{materials.panel-border}"
+    borderWidth: "{materials.panel-border-width}"
     textColor: "{colors.ink}"
     rounded: "{rounded.panel}"
     width: 360px
   panel-dark:
-    backgroundColor: "{colors.surface-dark}"
+    material: "{materials.panel}"
+    border: "{materials.panel-border}"
+    borderWidth: "{materials.panel-border-width}"
     textColor: "{colors.ink-dark}"
     rounded: "{rounded.panel}"
     width: 360px
@@ -96,17 +102,17 @@ components:
     rounded: "{rounded.cell}"
     height: 4px
   button-primary:
-    backgroundColor: "{colors.meter-fill}"
+    material: "prominent Liquid Glass"
+    tint: "{colors.meter-fill}"
     textColor: "#FFFFFF"
     typography: "{typography.body}"
     rounded: "{rounded.control}"
-    padding: "6px 14px"
   button-primary-dark:
-    backgroundColor: "{colors.meter-fill-dark}"
+    material: "prominent Liquid Glass"
+    tint: "{colors.meter-fill-dark}"
     textColor: "#FFFFFF"
     typography: "{typography.body}"
     rounded: "{rounded.control}"
-    padding: "6px 14px"
   button-icon:
     textColor: "{colors.ink-secondary}"
     rounded: "{rounded.icon-target}"
@@ -189,10 +195,10 @@ rejected. It is never decorative.
 
 ### Neutral — Frosted Graphite
 
-The ground is a translucent near-white (`rgba(250, 250, 250, 0.9)`; dark
-`rgba(38, 38, 40, 0.86)`) over a 34 px blur at 180 % saturation. Ink is
-`#1D1D1F` (dark `#F5F5F7`); secondary ink is `#6E6E73` (dark 60 % white). Separators
-sit at 13 % ink, empty cells at 14 %, and inset fields at a 10 % neutral fill.
+The ground is a regular Liquid Glass plane: the desktop shows through with the
+system's blur, saturation, and edge treatment. Ink is `#1D1D1F` (dark `#F5F5F7`);
+secondary ink is `#6E6E73` (dark 60 % white). Separators sit at 13 % ink, empty
+cells at 14 %, and inset fields at a 10 % neutral fill.
 
 ### Named Rules
 
@@ -250,9 +256,10 @@ has one width, and its height follows content.
 
 ## Elevation & Depth
 
-The panel is one plane. Depth comes from the translucent material, its saturation,
-and a single hairline edge. The window's shadow is the system's — the window server
-draws it for the panel, and the content itself casts nothing.
+The panel is one plane. Depth comes from the Liquid Glass material, its system
+blur and saturation, and a single hairline edge. Glass is surface, not elevation.
+The window's shadow is the system's — the window server draws it for the panel, and
+the content itself casts nothing.
 
 Inset regions (the help panel) use a 10 % neutral fill, never a border and never an
 inner shadow. There are no stacked cards, no raised chips, no hover lift.
@@ -264,8 +271,27 @@ inner shadow. There are no stacked cards, no raised chips, no hover lift.
 
 **Named Rules**
 - **One plane.** Content never rises off the panel.
+- **Glass is surface, not elevation.** One glass plane; never nest it.
 - **Shadow belongs to the window.** Never draw a shadow inside the popover.
 - **Hierarchy is ink and size, not elevation.**
+
+## Liquid Glass
+
+The popover shell is the one Liquid Glass plane. Apply it with `panelSurface()`
+on the 360 pt shell; the hairline border and window shadow stay. Glass is a
+surface, not an elevation: it does not lift content, rank windows, or add a
+second plane.
+
+Standard macOS 26 controls adopt Liquid Glass automatically. Settings keeps its
+inset data cards tonal; the popover shell and primary actions are the only
+custom glass. Primary actions use `PrimaryActionButton`, which applies the
+prominent glass style with the meter fill as its tint. Meter tracks, notices,
+and the forecast inset stay on the plane.
+
+Glass must stay legible under Reduce Transparency, Increase Contrast, and both
+appearances. State is always carried by ink and words, never by translucency
+alone. Never nest custom glass surfaces or use glass to separate rows; system
+glass controls may sit on the popover plane.
 
 ## Shapes
 
@@ -279,9 +305,9 @@ circular or bevelled.
 
 ## Components
 
-**Popover panel.** A 360 pt translucent surface, 12 pt corners, one hairline edge,
-content-sized height. Dark and light are equal citizens. It never scrolls; if the
-content does not fit, the content is wrong.
+**Popover panel.** A 360 pt regular Liquid Glass surface, 12 pt continuous corners,
+one hairline edge, content-sized height. Dark and light are equal citizens. It never
+scrolls; if the content does not fit, the content is wrong.
 
 **Window row.** Name (11 pt secondary) and value (26 pt display) on one baseline,
 track beneath, meta line beneath that. Monthly adds a projection line: "At reset
@@ -299,9 +325,10 @@ confidence disclosure opposite in 11 pt secondary. The disclosure is a real butt
 with an info glyph and an inline help panel; stale and offline carry their own
 "Low confidence" variant with the reason stated first.
 
-**Primary button.** Fill Blue with white 12 pt text, 7 pt corners, 6 × 14 pt
-padding. Used for one action per state only: Refresh when empty, Open Settings on a
-key error.
+**Primary button.** Prominent Liquid Glass tinted with Blue, white 12 pt text,
+7 pt corners, system control padding. Used for one action per state only:
+Refresh when empty, Open Settings on a key error. Apply it through
+`PrimaryActionButton`; do not hand-roll a solid fill or a nested glass surface.
 
 **Icon button.** A 28 pt hit target with a 13 pt SF Symbol, secondary ink, 5 pt
 corners. Refresh and Settings. No filled or bordered variants.
@@ -319,9 +346,11 @@ gear pushed right. The only navigation in the popover.
 - Do draw the forecast on the same 5 % scale as the value, as outlined cells.
 - Do keep Signal Amber for attention and the monthly window only.
 - Do pair every colour with a word; no state is colour-only.
-- Do use system materials, system type, SF Symbols, and stock control shapes.
+- Do use Liquid Glass for the popover shell, system type, SF Symbols, and stock control shapes.
+- Do keep meter tracks, notices, forecast insets, and Settings data cards on tonal fills.
 - Do keep every animation to transform and opacity, and honour Reduce Motion.
 - Do keep text at 11 pt or larger.
+- Don't apply custom glass to meter tracks, notices, forecast insets, Settings data cards, or nest custom glass surfaces.
 - Don't put a percentage in the menu bar label.
 - Don't merge meter percentages with export dollars into one claimed number.
 - Don't show a time-to-limit date; show a range and a confidence word.

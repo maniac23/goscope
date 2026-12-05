@@ -1,0 +1,463 @@
+import Foundation
+import Testing
+import GoScopeTestSupport
+@testable import GoScopeCore
+
+@MainActor
+@Suite("Key validation and store")
+struct StoreTests {
+    private func makeStore(
+        transport: StubHTTPTransport,
+        credentials: FakeCredentialStore,
+        preferences: FakePreferenceStore = FakePreferenceStore(),
+        history: InMemoryMeterReadingStore = InMemoryMeterReadingStore(),
+        clock: ManualClock = ManualClock()
+    ) -> GoScopeStore {
+        GoScopeStore(
+            api: OpenCodeGoClient(transport: transport),
+            credentials: credentials,
+            history: history,
+            preferences: preferences,
+            clock: clock
+        )
+    }
+
+    @Test("a valid key is stored after one meter request and connects")
+    func validKeyValidatesBeforeStoring() async throws {
+        let transport = StubHTTPTransport(status: 200, data: try Fixtures.meter())
+        let credentials = FakeCredentialStore()
+        let preferences = FakePreferenceStore()
+        let history = InMemoryMeterReadingStore()
+        let clock = ManualClock()
+        let store = makeStore(
+            transport: transport,
+            credentials: credentials,
+            preferences: preferences,
+            history: history,
+            clock: clock
+        )
+
+        let stored = await store.addKey("  sk-test-1234  ")
+
+        #expect(stored)
+        #expect(credentials.storedKey == "sk-test-1234")
+        #expect(credentials.saveCount == 1)
+        #expect(store.keySuffix == "1234")
+        #expect(store.connection == .connected)
+        #expect(store.currentReading?.rolling.percent == 5)
+        #expect(store.lastCheckAt == clock.current)
+        #expect(preferences.lastCheckOutcome == .connected)
+        let historyCount = await history.snapshot().count
+        #expect(historyCount == 1)
+
+        let requests = await transport.requests
+        #expect(requests.count == 1)
+        let request = try #require(requests.first)
+        #expect(request.url?.absoluteString == "https://opencode.ai/inference/go/v1/usage")
+        #expect(request.url?.scheme == "https")
+        #expect(request.httpMethod == "GET")
+        #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer sk-test-1234")
+        #expect(request.value(forHTTPHeaderField: "User-Agent") == OpenCodeGoClient.userAgent)
+    }
+
+    @Test("a forbidden key is stored as valid with no usage access")
+    func forbiddenKeyIsStoredAsNoUsageAccess() async {
+        let transport = StubHTTPTransport(status: 403, data: Data())
+        let credentials = FakeCredentialStore()
+        let preferences = FakePreferenceStore()
+        let store = makeStore(transport: transport, credentials: credentials, preferences: preferences)
+
+        let stored = await store.addKey("sk-forbidden-9999")
+
+        #expect(stored)
+        #expect(credentials.storedKey == "sk-forbidden-9999")
+        #expect(store.keySuffix == "9999")
+        #expect(store.connection == .noUsageAccess)
+        #expect(store.currentReading == nil)
+        #expect(store.isKeyEntryOpen == false)
+        #expect(preferences.lastCheckOutcome == .noUsageAccess)
+        #expect(store.isPaused)
+    }
+
+    @Test("a rejected key is not stored and the field stays open")
+    func rejectedKeyIsNotStored() async {
+        let transport = StubHTTPTransport(status: 401, data: Data())
+        let credentials = FakeCredentialStore()
+        let store = makeStore(transport: transport, credentials: credentials)
+        store.beginKeyEntry()
+
+        let stored = await store.addKey("sk-rejected-0000")
+
+        #expect(stored == false)
+        #expect(credentials.storedKey == nil)
+        #expect(credentials.saveCount == 0)
+        #expect(store.connection == .notConnected)
+        #expect(store.isKeyEntryOpen)
+        #expect(store.keyValidationMessage?.contains("didn’t accept") == true)
+    }
+
+    @Test("a transport failure stores nothing and keeps the field open")
+    func transportFailureStoresNothing() async {
+        let transport = StubHTTPTransport { _ in
+            throw URLError(.notConnectedToInternet)
+        }
+        let credentials = FakeCredentialStore()
+        let store = makeStore(transport: transport, credentials: credentials)
+        store.beginKeyEntry()
+
+        let stored = await store.addKey("sk-offline-1111")
+
+        #expect(stored == false)
+        #expect(credentials.storedKey == nil)
+        #expect(store.isKeyEntryOpen)
+        #expect(store.keyValidationMessage?.contains("Couldn’t reach") == true)
+    }
+
+    @Test("launch without a key makes no network call")
+    func launchWithoutKeyMakesNoRequest() async {
+        let transport = StubHTTPTransport(status: 200, data: (try? Fixtures.meter()) ?? Data())
+        let store = makeStore(transport: transport, credentials: FakeCredentialStore())
+
+        await store.start()
+
+        #expect(store.connection == .notConnected)
+        let requestCount = await transport.requests.count
+        #expect(requestCount == 0)
+    }
+
+    @Test("launch with a key loads the latest reading and refreshes")
+    func launchWithKeyLoadsAndRefreshes() async throws {
+        let oldReading = Builders.reading(
+            observedAt: Builders.defaultDate.addingTimeInterval(-600),
+            monthly: Builders.window(percent: 41)
+        )
+        let history = InMemoryMeterReadingStore([oldReading])
+        let credentials = FakeCredentialStore(storedKey: "sk-stored-4444")
+        let transport = StubHTTPTransport(status: 200, data: try Fixtures.meter())
+        let clock = ManualClock()
+        let store = makeStore(
+            transport: transport,
+            credentials: credentials,
+            history: history,
+            clock: clock
+        )
+
+        await store.start()
+
+        #expect(store.connection == .connected)
+        #expect(store.keySuffix == "4444")
+        #expect(store.currentReading?.observedAt == clock.current)
+        #expect(store.currentReading?.monthly.percent == 51)
+        let historyCount = await history.snapshot().count
+        #expect(historyCount == 2)
+    }
+
+    @Test("a rejected outcome is restored on launch without a network call")
+    func rejectedOutcomeSkipsLaunchRefresh() async {
+        let checkedAt = Builders.defaultDate.addingTimeInterval(-300)
+        let preferences = FakePreferenceStore(lastCheckAt: checkedAt, lastCheckOutcome: .rejected)
+        let credentials = FakeCredentialStore(storedKey: "sk-stored-4444")
+        let transport = StubHTTPTransport(status: 200, data: Data())
+        let store = makeStore(
+            transport: transport,
+            credentials: credentials,
+            preferences: preferences
+        )
+
+        await store.start()
+
+        #expect(store.connection == .rejected)
+        #expect(store.lastCheckAt == checkedAt)
+        let requestCount = await transport.requests.count
+        #expect(requestCount == 0)
+    }
+
+    @Test("concurrent refreshes make one request")
+    func concurrentRefreshesMakeOneRequest() async throws {
+        let transport = StubHTTPTransport { request in
+            try await Task.sleep(nanoseconds: 40_000_000)
+            let response = HTTPURLResponse(
+                url: request.url!,
+                statusCode: 200,
+                httpVersion: "HTTP/1.1",
+                headerFields: [:]
+            )!
+            return (try Fixtures.meter(), response)
+        }
+        let store = makeStore(transport: transport, credentials: FakeCredentialStore())
+        _ = await store.addKey("sk-test-1234")
+        let before = await transport.requests.count
+
+        async let first: Void = store.refresh()
+        async let second: Void = store.refresh()
+        _ = await (first, second)
+
+        let after = await transport.requests.count
+        #expect(after == before + 1)
+    }
+
+    @Test("401 keeps the last reading and pauses automatic refresh")
+    func unauthorizedKeepsReadingAndPauses() async throws {
+        let transport = StubHTTPTransport(status: 200, data: try Fixtures.meter())
+        let store = makeStore(transport: transport, credentials: FakeCredentialStore())
+        _ = await store.addKey("sk-test-1234")
+        let lastReading = try #require(store.currentReading)
+
+        await transport.setHandler { request in
+            let response = HTTPURLResponse(
+                url: request.url!,
+                statusCode: 401,
+                httpVersion: "HTTP/1.1",
+                headerFields: [:]
+            )!
+            return (Data(), response)
+        }
+        await store.refresh()
+
+        #expect(store.connection == .rejected)
+        #expect(store.currentReading == lastReading)
+        #expect(store.isPaused)
+        #expect(store.shouldAutoRefresh == false)
+    }
+
+    @Test("Check Again works while automatic refresh is paused")
+    func checkAgainWorksWhilePaused() async throws {
+        let transport = StubHTTPTransport(status: 200, data: try Fixtures.meter())
+        let store = makeStore(transport: transport, credentials: FakeCredentialStore())
+        _ = await store.addKey("sk-test-1234")
+
+        await transport.setHandler { request in
+            let response = HTTPURLResponse(
+                url: request.url!,
+                statusCode: 401,
+                httpVersion: "HTTP/1.1",
+                headerFields: [:]
+            )!
+            return (Data(), response)
+        }
+        await store.refresh()
+        #expect(store.connection == .rejected)
+
+        await transport.setHandler { request in
+            let response = HTTPURLResponse(
+                url: request.url!,
+                statusCode: 200,
+                httpVersion: "HTTP/1.1",
+                headerFields: [:]
+            )!
+            return (try Fixtures.meter(), response)
+        }
+        await store.checkAgain()
+
+        #expect(store.connection == .connected)
+    }
+
+    @Test("sign-out removes the key, readings, and check time but keeps preferences")
+    func signOutKeepsPreferences() async throws {
+        let transport = StubHTTPTransport(status: 200, data: try Fixtures.meter())
+        let credentials = FakeCredentialStore()
+        let preferences = FakePreferenceStore(appearance: .dark)
+        let history = InMemoryMeterReadingStore()
+        let store = makeStore(
+            transport: transport,
+            credentials: credentials,
+            preferences: preferences,
+            history: history
+        )
+        _ = await store.addKey("sk-test-1234")
+        let requestsBefore = await transport.requests.count
+
+        await store.signOutAndDelete()
+
+        #expect(credentials.storedKey == nil)
+        #expect(credentials.deleteCount == 1)
+        let remaining = await history.snapshot()
+        #expect(remaining.isEmpty)
+        #expect(preferences.lastCheckAt == nil)
+        #expect(preferences.lastCheckOutcome == nil)
+        #expect(preferences.appearance == .dark)
+        #expect(store.appearance == .dark)
+        #expect(store.connection == .notConnected)
+        #expect(store.currentReading == nil)
+        #expect(store.keySuffix == nil)
+        let afterSignOut = await transport.requests.count
+        #expect(afterSignOut == requestsBefore)
+
+        await store.refresh()
+        let afterRefresh = await transport.requests.count
+        #expect(afterRefresh == requestsBefore)
+    }
+
+    @Test("a failed replacement keeps the old key and connection")
+    func failedReplacementKeepsOldKey() async throws {
+        let transport = StubHTTPTransport(status: 200, data: try Fixtures.meter())
+        let credentials = FakeCredentialStore()
+        let store = makeStore(transport: transport, credentials: credentials)
+        _ = await store.addKey("sk-old-1111")
+
+        store.beginKeyEntry()
+        await transport.setHandler { request in
+            let response = HTTPURLResponse(
+                url: request.url!,
+                statusCode: 401,
+                httpVersion: "HTTP/1.1",
+                headerFields: [:]
+            )!
+            return (Data(), response)
+        }
+        let replaced = await store.addKey("sk-new-2222")
+
+        #expect(replaced == false)
+        #expect(credentials.storedKey == "sk-old-1111")
+        #expect(store.keySuffix == "1111")
+        #expect(store.connection == .connected)
+        #expect(store.keyValidationMessage != nil)
+    }
+
+    @Test("last check time is restored from preferences")
+    func lastCheckTimeIsRestored() async {
+        let checkedAt = Builders.defaultDate.addingTimeInterval(-120)
+        let preferences = FakePreferenceStore(lastCheckAt: checkedAt)
+        let store = makeStore(
+            transport: StubHTTPTransport(status: 200, data: Data()),
+            credentials: FakeCredentialStore(),
+            preferences: preferences
+        )
+
+        await store.start()
+
+        #expect(store.lastCheckAt == checkedAt)
+    }
+
+    @Test("a forbidden key clears a previous reading")
+    func forbiddenKeyClearsPreviousReading() async throws {
+        let transport = StubHTTPTransport(status: 200, data: try Fixtures.meter())
+        let credentials = FakeCredentialStore()
+        let store = makeStore(transport: transport, credentials: credentials)
+        _ = await store.addKey("sk-old-1111")
+        #expect(store.currentReading != nil)
+
+        store.beginKeyEntry()
+        await transport.setHandler { request in
+            let response = HTTPURLResponse(
+                url: request.url!,
+                statusCode: 403,
+                httpVersion: "HTTP/1.1",
+                headerFields: [:]
+            )!
+            return (Data(), response)
+        }
+        _ = await store.addKey("sk-new-2222")
+
+        #expect(store.connection == .noUsageAccess)
+        #expect(store.currentReading == nil)
+        #expect(credentials.storedKey == "sk-new-2222")
+    }
+
+    @Test("launch with a recent check skips the refresh")
+    func launchWithRecentCheckSkipsRefresh() async throws {
+        let clock = ManualClock()
+        let reading = Builders.reading(observedAt: clock.current.addingTimeInterval(-120))
+        let preferences = FakePreferenceStore(
+            lastCheckAt: clock.current.addingTimeInterval(-60),
+            lastCheckOutcome: .connected
+        )
+        let transport = StubHTTPTransport(status: 200, data: try Fixtures.meter())
+        let store = makeStore(
+            transport: transport,
+            credentials: FakeCredentialStore(storedKey: "sk-1234"),
+            preferences: preferences,
+            history: InMemoryMeterReadingStore([reading]),
+            clock: clock
+        )
+
+        await store.start()
+
+        #expect(store.connection == .connected)
+        #expect(store.currentReading == reading)
+        let requests = await transport.requests.count
+        #expect(requests == 0)
+    }
+
+    @Test("launch with a stale check refreshes")
+    func launchWithStaleCheckRefreshes() async throws {
+        let clock = ManualClock()
+        let reading = Builders.reading(observedAt: clock.current.addingTimeInterval(-600))
+        let preferences = FakePreferenceStore(
+            lastCheckAt: clock.current.addingTimeInterval(-MeterCadence.interval - 1),
+            lastCheckOutcome: .connected
+        )
+        let transport = StubHTTPTransport(status: 200, data: try Fixtures.meter())
+        let store = makeStore(
+            transport: transport,
+            credentials: FakeCredentialStore(storedKey: "sk-1234"),
+            preferences: preferences,
+            history: InMemoryMeterReadingStore([reading]),
+            clock: clock
+        )
+
+        await store.start()
+
+        #expect(store.connection == .connected)
+        let requests = await transport.requests.count
+        #expect(requests == 1)
+    }
+
+    @Test("wake refresh only starts once the cadence has passed")
+    func wakeRefreshHonorsCadence() async throws {
+        let clock = ManualClock()
+        let transport = StubHTTPTransport(status: 200, data: try Fixtures.meter())
+        let store = makeStore(
+            transport: transport,
+            credentials: FakeCredentialStore(),
+            clock: clock
+        )
+        _ = await store.addKey("sk-1234")
+
+        #expect(store.shouldRefreshOnWake == false)
+        clock.advance(by: MeterCadence.interval)
+        #expect(store.shouldRefreshOnWake)
+    }
+
+    @Test("launch prunes history even without a key")
+    func launchPrunesWithoutKey() async {
+        let oldReading = Builders.reading(
+            observedAt: Builders.defaultDate.addingTimeInterval(-RetentionPolicy.interval - 60)
+        )
+        let history = InMemoryMeterReadingStore([oldReading])
+        let store = makeStore(
+            transport: StubHTTPTransport(status: 200, data: Data()),
+            credentials: FakeCredentialStore(),
+            history: history
+        )
+
+        await store.start()
+
+        let remaining = await history.snapshot()
+        #expect(remaining.isEmpty)
+        #expect(store.connection == .notConnected)
+    }
+
+    @Test("a refresh reports checking while in flight")
+    func refreshReportsCheckingInFlight() async throws {
+        let transport = StubHTTPTransport { request in
+            try await Task.sleep(nanoseconds: 40_000_000)
+            let response = HTTPURLResponse(
+                url: request.url!,
+                statusCode: 200,
+                httpVersion: "HTTP/1.1",
+                headerFields: [:]
+            )!
+            return (try Fixtures.meter(), response)
+        }
+        let store = makeStore(transport: transport, credentials: FakeCredentialStore())
+        _ = await store.addKey("sk-1234")
+
+        let task = Task { await store.refresh() }
+        try await Task.sleep(nanoseconds: 10_000_000)
+
+        #expect(store.isRefreshing)
+        await task.value
+        #expect(store.isRefreshing == false)
+    }
+}
