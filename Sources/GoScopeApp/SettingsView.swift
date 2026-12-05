@@ -41,9 +41,14 @@ struct SettingsView: View {
                 .tag(SettingsTab.about)
         }
         .frame(width: 580, height: 540)
+        .onAppear {
+            if store.isKeyEntryOpen {
+                focusKeyField()
+            }
+        }
         .onChange(of: store.isKeyEntryOpen) { _, isOpen in
             if isOpen {
-                keyFieldFocused = true
+                focusKeyField()
             }
         }
         .alert(deleteTitle, isPresented: $showDeleteConfirmation) {
@@ -280,6 +285,12 @@ struct SettingsView: View {
                     .font(.gsLabel)
                     .foregroundStyle(Palette.inkSecondary)
             }
+        }
+    }
+
+    private func focusKeyField() {
+        Task { @MainActor in
+            keyFieldFocused = true
         }
     }
 
