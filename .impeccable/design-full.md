@@ -242,10 +242,11 @@ The popover is a single 360 pt column with 16 pt side padding and a 0.5 pt hairl
 above the footer. Height is content-driven, so a calm state is short and a warning
 state is taller; the footer always sits directly under the last section.
 
-Three rows stack at equal weight. Each row is: name and percentage on one line,
-the twenty-cell track below it, then an 11 pt meta line carrying the reset time
-(and, for the monthly window, the projection). Rows are separated by 14 pt of air,
-not by rules or cards.
+Three rows stack at equal weight. Each row is: an 11 pt meta line carrying the
+window name on the left and the reset time on the right, the large percentage
+left-aligned below it, then the twenty-cell track. For the monthly window, the
+projection line sits under the track. Rows are separated by 14 pt of air, not by
+rules or cards.
 
 The track is always twenty cells, 4 pt tall with 2 pt gaps and 1 pt corners. The
 same scale serves the live value and the projection, so a forecast cell sits exactly

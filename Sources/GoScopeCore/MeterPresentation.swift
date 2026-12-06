@@ -18,7 +18,7 @@ public struct ResetTimeFormat: Equatable, Sendable {
         case .weekly:
             let local = format(resetsAt, in: timeZone, pattern: "EEE HH:mm")
             let anchor = format(resetsAt, in: Self.utc, pattern: "EEE HH:mm")
-            return "Resets \(local) local · weekly anchor \(anchor) UTC"
+            return "Resets \(local) local · anchor \(anchor) UTC"
         case .monthly:
             let local = format(resetsAt, in: timeZone, pattern: "EEE, MMM d, HH:mm")
             return "Resets \(local) local"

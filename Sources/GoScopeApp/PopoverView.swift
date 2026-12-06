@@ -283,29 +283,30 @@ struct MeterRowView: View {
     let row: MeterRowDisplay
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline) {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(row.window.label)
+                    .font(.gsMicro)
+                    .foregroundStyle(Palette.inkSecondary)
+                Spacer(minLength: 8)
+                Text(row.resetText)
                     .font(.gsLabel)
                     .foregroundStyle(Palette.inkSecondary)
-                Spacer()
-                HStack(alignment: .firstTextBaseline, spacing: 1) {
-                    Text("\(row.percent)")
-                        .font(.gsDisplay)
-                        .monospacedDigit()
-                        .foregroundStyle(valueColor)
-                    Text("%")
-                        .font(.gsBody)
-                        .foregroundStyle(Palette.inkSecondary)
-                }
             }
 
-            CellTrack(fractions: row.cells, color: fillColor)
+            HStack(alignment: .firstTextBaseline, spacing: 1) {
+                Text("\(row.percent)")
+                    .font(.gsDisplay)
+                    .monospacedDigit()
+                    .foregroundStyle(valueColor)
+                Text("%")
+                    .font(.gsBody)
+                    .foregroundStyle(Palette.inkSecondary)
+            }
+            .padding(.top, 1)
 
-            Text(row.resetText)
-                .font(.gsLabel)
-                .foregroundStyle(Palette.inkSecondary)
-                .padding(.top, 2)
+            CellTrack(fractions: row.cells, color: fillColor)
+                .padding(.top, 7)
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(row.accessibilityLabel)

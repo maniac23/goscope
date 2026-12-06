@@ -82,11 +82,11 @@ struct MeterPresentationTests {
 
         #expect(
             tokyo.text(for: .weekly, resetsAt: mondayMidnightUTC)
-                == "Resets Mon 09:00 local · weekly anchor Mon 00:00 UTC"
+                == "Resets Mon 09:00 local · anchor Mon 00:00 UTC"
         )
         #expect(
             utc.text(for: .weekly, resetsAt: mondayMidnightUTC)
-                == "Resets Mon 00:00 local · weekly anchor Mon 00:00 UTC"
+                == "Resets Mon 00:00 local · anchor Mon 00:00 UTC"
         )
     }
 
@@ -100,7 +100,7 @@ struct MeterPresentationTests {
 
         #expect(
             row.accessibilityLabel
-                == "Weekly window, 40 percent used. Resets Mon 09:00 local · weekly anchor Mon 00:00 UTC."
+                == "Weekly window, 40 percent used. Resets Mon 09:00 local · anchor Mon 00:00 UTC."
         )
     }
 
