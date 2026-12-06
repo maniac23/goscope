@@ -84,7 +84,7 @@ the display states by eye.
 
 - [x] The popover shows 5-hour, weekly, and monthly at equal weight, each with an integer percentage, twenty 5-percent cells, and a partial final cell.
 - [x] Rolling and monthly resets read in local time; the weekly row calls out its Monday 00:00 UTC anchor.
-- [ ] The panel sizes to content at 360 pt with no clipping in light or dark appearance.
+- [x] The panel sizes to content at 360 pt with no clipping in light or dark appearance.
 - [x] Opening the popover with a key requests a read; the rows replace any checking or placeholder state.
 - [x] **No key** explains the read-only key and **Add Key** opens Settings on Connection.
 - [x] **Checking…** shows its text and offers **Open Settings**.
@@ -107,10 +107,10 @@ Thresholds and copy are covered by deterministic tests in `FreshnessTests` and
 - [x] A failed manual check on a 5xx or a dropped connection keeps all three rows and shows **Couldn’t refresh** with the last reading’s date; **Try Again** retries and clears the notice on success.
 - [x] VoiceOver reads the header as one element that includes the state word and the freshness, so no state depends on colour alone.
 
-## Open findings
+## Findings from the #31 QA run
 
-- 2026-12-06 (#31 QA): the popover’s bottom edge is clipped. A screenshot against the light desktop confirms the bottom corners are square and the bottom hairline is missing, so this is not just the border blending into a dark window behind it. The footer content is complete; the panel shape itself is cut off. Panel sizing/clipping needs a fix before the 360 pt/no-clipping check can pass.
-- 2026-12-06: `./scripts/qa-ui.sh` needed three runs. The first two failed on System Events timing (`popover Settings button not found`, then `Add button stayed disabled after paste`); the third passed end to end. Consider waiting for identifiers rather than a single lookup in the harness.
+- The popover’s bottom edge was clipped: the bottom corners were square and the bottom hairline was missing against both dark and light backgrounds. Fixed by letting the popover stack fill its hosting view and invalidating the panel shadow after a resize; a padded screen capture now shows all four rounded corners and the bottom hairline.
+- `./scripts/qa-ui.sh` failed twice on System Events timing (`popover Settings button not found`, then `Add button stayed disabled after paste`). The harness now waits for the popover Settings identifier and for Add to enable; a clean run passes end to end.
 
 ## Notes
 

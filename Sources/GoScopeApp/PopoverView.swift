@@ -10,6 +10,8 @@ struct PopoverView: View {
             header
             contentSection
             footer
+            // Fill the hosting view so the glass surface rounds the bottom edge too.
+            Spacer(minLength: 0)
         }
         .padding(16)
         .frame(width: 360)

@@ -180,6 +180,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let height = max(1, ceil(fitting.height))
         if abs(panel.frame.height - height) > 0.5 || abs(panel.frame.width - PanelMetrics.width) > 0.5 {
             panel.setContentSize(NSSize(width: PanelMetrics.width, height: height))
+            // The panel resizes to its content; rebuild the shadow for the new shape.
+            panel.invalidateShadow()
         }
         positionPanel()
     }

@@ -111,7 +111,7 @@ tell application "System Events"
         set popoverWidth to item 1 of popoverSize
         if popoverWidth is not 360 then error "popover width is " & popoverWidth & ", expected 360"
 
-        set settingsButton to my findByIdentifier(popoverWindow, "popover-settings")
+        set settingsButton to my waitForIdentifier(popoverWindow, "popover-settings", 30)
         if settingsButton is missing value then error "popover Settings button not found"
         click settingsButton
 
@@ -172,7 +172,12 @@ tell application "System Events"
             keystroke "v" using command down
             delay 0.7
 
-            set submitButton to my findByIdentifier(settingsWindow, "submit-key")
+            set submitButton to missing value
+            repeat 20 times
+                set submitButton to my findByIdentifier(settingsWindow, "submit-key")
+                if submitButton is not missing value and enabled of submitButton is true then exit repeat
+                delay 0.1
+            end repeat
             if submitButton is missing value then error "Add button not found"
             if enabled of submitButton is not true then error "Add button stayed disabled after paste"
 
