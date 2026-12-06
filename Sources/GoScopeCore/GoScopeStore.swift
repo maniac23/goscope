@@ -281,7 +281,12 @@ public final class GoScopeStore {
         connection = .connected
         log.log(.info, source: "meter", message: "200")
         recordCheck(at: now, outcome: .connected)
-        try? await history.save(reading)
+        do {
+            try await history.save(reading)
+        } catch {
+            log.log(.error, source: "history", message: "save failed")
+            return
+        }
         try? await history.prune(before: now.addingTimeInterval(-RetentionPolicy.interval))
     }
 

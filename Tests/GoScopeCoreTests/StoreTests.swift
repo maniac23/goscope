@@ -47,8 +47,10 @@ struct StoreTests {
         #expect(store.currentReading?.rolling.percent == 5)
         #expect(store.lastCheckAt == clock.current)
         #expect(preferences.lastCheckOutcome == .connected)
-        let historyCount = await history.snapshot().count
-        #expect(historyCount == 1)
+        let storedReadings = await history.snapshot()
+        #expect(storedReadings.count == 1)
+        #expect(storedReadings.first == store.currentReading)
+        #expect(storedReadings.first?.observedAt == clock.current)
 
         let requests = await transport.requests
         #expect(requests.count == 1)
@@ -202,6 +204,52 @@ struct StoreTests {
         #expect(store.currentReading?.monthly.percent == 51)
         let historyCount = await history.snapshot().count
         #expect(historyCount == 2)
+    }
+
+    @Test("launch restores the last reading when the refresh fails")
+    func launchRestoresLastReadingWhenRefreshFails() async {
+        let clock = ManualClock()
+        let stored = Builders.reading(
+            observedAt: clock.current.addingTimeInterval(-900),
+            monthly: Builders.window(percent: 40)
+        )
+        let history = InMemoryMeterReadingStore([stored])
+        let transport = StubHTTPTransport { _ in
+            throw URLError(.notConnectedToInternet)
+        }
+        let store = makeStore(
+            transport: transport,
+            credentials: FakeCredentialStore(storedKey: "sk-stored-4444"),
+            history: history,
+            clock: clock
+        )
+
+        await store.start()
+
+        #expect(store.connection == .offline)
+        #expect(store.currentReading == stored)
+        let remaining = await history.snapshot()
+        #expect(remaining == [stored])
+    }
+
+    @Test("launch with an empty store is a clean empty state")
+    func launchWithEmptyHistoryIsClean() async {
+        let history = InMemoryMeterReadingStore()
+        let transport = StubHTTPTransport { _ in
+            throw URLError(.notConnectedToInternet)
+        }
+        let store = makeStore(
+            transport: transport,
+            credentials: FakeCredentialStore(storedKey: "sk-stored-4444"),
+            history: history
+        )
+
+        await store.start()
+
+        #expect(store.connection == .offline)
+        #expect(store.currentReading == nil)
+        let remaining = await history.snapshot()
+        #expect(remaining.isEmpty)
     }
 
     @Test("a rejected outcome is restored on launch without a network call")
@@ -488,6 +536,54 @@ struct StoreTests {
         let remaining = await history.snapshot()
         #expect(remaining.isEmpty)
         #expect(store.connection == .notConnected)
+    }
+
+    @Test("a successful write prunes only readings older than retention")
+    func successfulWritePrunesOutsideRetention() async throws {
+        let clock = ManualClock()
+        let cutoff = clock.current.addingTimeInterval(-RetentionPolicy.interval)
+        let expired = Builders.reading(observedAt: cutoff.addingTimeInterval(-1))
+        let boundary = Builders.reading(observedAt: cutoff)
+        let history = InMemoryMeterReadingStore([expired, boundary])
+        let store = makeStore(
+            transport: StubHTTPTransport(status: 200, data: try Fixtures.meter()),
+            credentials: FakeCredentialStore(),
+            history: history,
+            clock: clock
+        )
+
+        _ = await store.addKey("sk-test-1234")
+
+        let current = try #require(store.currentReading)
+        let remaining = await history.snapshot()
+        #expect(remaining == [boundary, current])
+        let pruneCount = await history.pruneCount
+        #expect(pruneCount == 1)
+    }
+
+    @Test("a failed write neither prunes nor drops old readings")
+    func failedWriteDoesNotPrune() async throws {
+        let clock = ManualClock()
+        let cutoff = clock.current.addingTimeInterval(-RetentionPolicy.interval)
+        let expired = Builders.reading(observedAt: cutoff.addingTimeInterval(-1))
+        let recent = Builders.reading(observedAt: cutoff.addingTimeInterval(60))
+        let history = InMemoryMeterReadingStore([expired, recent])
+        await history.failSaves()
+        let store = makeStore(
+            transport: StubHTTPTransport(status: 200, data: try Fixtures.meter()),
+            credentials: FakeCredentialStore(),
+            history: history,
+            clock: clock
+        )
+
+        _ = await store.addKey("sk-test-1234")
+
+        #expect(store.connection == .connected)
+        #expect(store.currentReading != nil)
+        let remaining = await history.snapshot()
+        #expect(remaining == [expired, recent])
+        let pruneCount = await history.pruneCount
+        #expect(pruneCount == 0)
     }
 
     @Test("a refresh reports checking while in flight")

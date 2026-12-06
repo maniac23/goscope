@@ -109,14 +109,25 @@ public final class RecordingLogSink: LogSink, @unchecked Sendable {
     }
 }
 
+public enum HistoryFailure: Error, Equatable {
+    case write
+}
+
 public actor InMemoryMeterReadingStore: MeterReadingStore {
     private var readings: [MeterReading] = []
+    private var saveFailure: (any Error)?
+    public private(set) var pruneCount = 0
 
     public init(_ readings: [MeterReading] = []) {
         self.readings = readings
     }
 
+    public func failSaves(with error: any Error = HistoryFailure.write) {
+        saveFailure = error
+    }
+
     public func save(_ reading: MeterReading) async throws {
+        if let saveFailure { throw saveFailure }
         if let index = readings.firstIndex(where: { $0.observedAt == reading.observedAt }) {
             readings[index] = reading
         } else {
@@ -134,6 +145,7 @@ public actor InMemoryMeterReadingStore: MeterReadingStore {
     }
 
     public func prune(before date: Date) async throws {
+        pruneCount += 1
         readings.removeAll { $0.observedAt < date }
     }
 

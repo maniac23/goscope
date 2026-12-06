@@ -28,6 +28,60 @@ struct SwiftDataMeterReadingStoreTests {
         #expect(try rowCount(container) == 0)
     }
 
+    @Test("an empty store loads cleanly with no reading")
+    func emptyStoreLoadsCleanly() async throws {
+        let (store, container) = try makeStore()
+
+        #expect(try rowCount(container) == 0)
+        #expect(try await store.latest() == nil)
+        #expect(try await store.readings(since: .distantPast).isEmpty)
+    }
+
+    @Test("insert round-trips the observation time and all three windows")
+    func insertRoundTripsEveryWindow() async throws {
+        let (store, _) = try makeStore()
+        let observedAt = Builders.defaultDate
+        let reading = MeterReading(
+            observedAt: observedAt,
+            rolling: WindowUsage(
+                status: .rateLimited,
+                percent: 97,
+                resetsAt: observedAt.addingTimeInterval(3_600)
+            ),
+            weekly: WindowUsage(
+                status: .ok,
+                percent: 42,
+                resetsAt: observedAt.addingTimeInterval(86_400)
+            ),
+            monthly: WindowUsage(
+                status: .ok,
+                percent: 77,
+                resetsAt: observedAt.addingTimeInterval(2_592_000)
+            )
+        )
+
+        try await store.save(reading)
+
+        #expect(try await store.latest() == reading)
+    }
+
+    @Test("reads since a date are ordered oldest first")
+    func readsAreOrderedOldestFirst() async throws {
+        let (store, _) = try makeStore()
+        let oldest = Builders.reading(observedAt: Builders.defaultDate.addingTimeInterval(-120))
+        let middle = Builders.reading(observedAt: Builders.defaultDate.addingTimeInterval(-60))
+        let newest = Builders.reading(observedAt: Builders.defaultDate)
+
+        // Insert out of order so the result proves the adapter sorts.
+        try await store.save(newest)
+        try await store.save(oldest)
+        try await store.save(middle)
+
+        let readings = try await store.readings(since: .distantPast)
+        #expect(readings.map(\.observedAt) == [oldest.observedAt, middle.observedAt, newest.observedAt])
+        #expect(try await store.latest() == newest)
+    }
+
     @Test("saves and returns the latest reading")
     func saveAndLatest() async throws {
         let (store, _) = try makeStore()
