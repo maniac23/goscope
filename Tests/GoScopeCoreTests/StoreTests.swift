@@ -125,6 +125,32 @@ struct StoreTests {
         #expect(requestCount == 0)
     }
 
+    @Test("opening the popover without a key makes no network call")
+    func popoverOpenedWithoutKeyMakesNoRequest() async {
+        let transport = StubHTTPTransport(status: 200, data: (try? Fixtures.meter()) ?? Data())
+        let store = makeStore(transport: transport, credentials: FakeCredentialStore())
+
+        await store.popoverOpened()
+
+        let requestCount = await transport.requests.count
+        #expect(requestCount == 0)
+    }
+
+    @Test("opening the popover with a key requests a fresh reading")
+    func popoverOpenedRefreshes() async throws {
+        let transport = StubHTTPTransport(status: 200, data: try Fixtures.meter())
+        let store = makeStore(transport: transport, credentials: FakeCredentialStore())
+        _ = await store.addKey("sk-test-1234")
+        let before = await transport.requests.count
+
+        await store.popoverOpened()
+
+        let after = await transport.requests.count
+        #expect(after == before + 1)
+        #expect(store.connection == .connected)
+        #expect(store.currentReading != nil)
+    }
+
     @Test("launch with a key loads the latest reading and refreshes")
     func launchWithKeyLoadsAndRefreshes() async throws {
         let oldReading = Builders.reading(

@@ -156,6 +156,12 @@ public final class GoScopeStore {
         await refresh()
     }
 
+    /// Opening the popover asks for a fresh read when a key is stored.
+    public func popoverOpened() async {
+        guard sessionKey != nil else { return }
+        await refresh()
+    }
+
     /// Validates a pasted key with one meter request before storing it.
     /// Returns true when the key was stored (200 or 403).
     @discardableResult

@@ -1,5 +1,4 @@
 import Foundation
-import GoScopeCore
 
 enum Formatting {
     static func time(_ date: Date) -> String {
@@ -31,14 +30,5 @@ enum Formatting {
             return "Updated \(time(date))"
         }
         return "Updated \(dayAndTime(date))"
-    }
-
-    static func reset(_ date: Date, window: UsageWindow) -> String {
-        switch window {
-        case .rolling, .weekly:
-            return "Resets \(date.formatted(.dateTime.weekday(.abbreviated).hour().minute()))"
-        case .monthly:
-            return "Resets \(date.formatted(.dateTime.month(.abbreviated).day().hour().minute()))"
-        }
     }
 }

@@ -8,15 +8,7 @@ struct PopoverView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             header
-            statusSection
-            if let reading = store.currentReading {
-                VStack(alignment: .leading, spacing: 14) {
-                    ForEach(UsageWindow.allCases, id: \.self) { window in
-                        MeterRowView(window: window, usage: reading[window])
-                    }
-                }
-                forecastPlaceholder
-            }
+            contentSection
             footer
         }
         .padding(16)
@@ -92,75 +84,130 @@ struct PopoverView: View {
     // MARK: State
 
     @ViewBuilder
-    private var statusSection: some View {
+    private var contentSection: some View {
         switch store.connection {
-        case .notConnected:
-            VStack(alignment: .leading, spacing: 7) {
-                Text("No key")
-                    .font(.gsHeadline)
-                    .foregroundStyle(Palette.ink)
-                Text("Add a read-only key to see your allowance. It stays in the macOS Keychain.")
-                    .font(.gsBody)
-                    .foregroundStyle(Palette.inkSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                PrimaryActionButton(title: "Add Key") {
-                    store.beginKeyEntry()
-                    openSettings(.connection)
-                }
-            }
-
-        case .checking:
-            HStack(spacing: 9) {
-                ProgressView()
-                    .controlSize(.small)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Checking…")
-                        .font(.gsTitle)
-                        .foregroundStyle(Palette.ink)
-                    Text("Trying OpenCode Go.")
-                        .font(.gsLabel)
-                        .foregroundStyle(Palette.inkSecondary)
-                }
-            }
-
         case .rejected:
-            VStack(alignment: .leading, spacing: 9) {
-                NoticeView(
-                    tone: .red,
-                    title: "Key rejected",
-                    text: "OpenCode Go didn’t accept the stored key. Your history is still here."
-                )
-                PrimaryActionButton(title: "Open Settings") {
-                    openSettings(.connection)
-                }
-            }
-
+            rejectedSection
+            meterRows
         case .noUsageAccess:
-            VStack(alignment: .leading, spacing: 7) {
-                NoticeView(
-                    tone: .amber,
-                    title: "Can’t read Go usage",
-                    text: "The key is valid, but it doesn’t have access to Go usage."
-                )
-                Link("Open Console", destination: AppIdentity.consoleURL)
-                    .font(.gsBody)
-                    .foregroundStyle(Palette.link)
-            }
-
+            noUsageAccessSection
+            meterRows
         case .offline:
-            VStack(alignment: .leading, spacing: 7) {
-                NoticeView(
-                    tone: .grey,
-                    title: "Offline",
-                    text: offlineDetail
-                )
-                PrimaryActionButton(title: "Try Again") {
-                    Task { await store.checkAgain() }
+            offlineSection
+            meterRows
+        case .notConnected, .checking, .connected:
+            switch PopoverMeterContent.derive(
+                connection: store.connection,
+                reading: store.currentReading
+            ) {
+            case .noKey(let message), .noReadings(let message):
+                messageSection(message)
+            case .checking(let message):
+                checkingSection(message)
+            case .rows(let rows):
+                meterRows(rows)
+                forecastPlaceholder
+            case .unavailable:
+                EmptyView()
+            }
+        }
+    }
+
+    private var rejectedSection: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            NoticeView(
+                tone: .red,
+                title: "Key rejected",
+                text: "OpenCode Go didn’t accept the stored key. Your history is still here."
+            )
+            PrimaryActionButton(title: "Open Settings") {
+                openSettings(.connection)
+            }
+        }
+    }
+
+    private var noUsageAccessSection: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            NoticeView(
+                tone: .amber,
+                title: "Can’t read Go usage",
+                text: "The key is valid, but it doesn’t have access to Go usage."
+            )
+            Link("Open Console", destination: AppIdentity.consoleURL)
+                .font(.gsBody)
+                .foregroundStyle(Palette.link)
+        }
+    }
+
+    private var offlineSection: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            NoticeView(
+                tone: .grey,
+                title: "Offline",
+                text: offlineDetail
+            )
+            PrimaryActionButton(title: "Try Again") {
+                Task { await store.checkAgain() }
+            }
+        }
+    }
+
+    private func messageSection(_ message: MeterMessage) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text(message.title)
+                .font(.gsHeadline)
+                .foregroundStyle(Palette.ink)
+            Text(message.detail)
+                .font(.gsBody)
+                .foregroundStyle(Palette.inkSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if let action = message.action {
+                PrimaryActionButton(title: action.title) {
+                    perform(action)
                 }
             }
+        }
+    }
 
-        case .connected:
-            EmptyView()
+    private func checkingSection(_ message: MeterMessage) -> some View {
+        HStack(spacing: 9) {
+            ProgressView()
+                .controlSize(.small)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(message.title)
+                    .font(.gsTitle)
+                    .foregroundStyle(Palette.ink)
+                Text(message.detail)
+                    .font(.gsLabel)
+                    .foregroundStyle(Palette.inkSecondary)
+            }
+        }
+    }
+
+    private func perform(_ action: PopoverAction) {
+        switch action {
+        case .addKey:
+            store.beginKeyEntry()
+            openSettings(.connection)
+        case .refresh:
+            Task { await store.refresh() }
+        }
+    }
+
+    @ViewBuilder
+    private var meterRows: some View {
+        if let reading = store.currentReading {
+            let rows = MeterRowDisplay.rows(for: reading)
+            meterRows(rows)
+            forecastPlaceholder
+        }
+    }
+
+    private func meterRows(_ rows: [MeterRowDisplay]) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            ForEach(rows, id: \.window) { row in
+                MeterRowView(row: row)
+            }
         }
     }
 
@@ -229,18 +276,17 @@ struct PopoverView: View {
 // MARK: - Meter row
 
 struct MeterRowView: View {
-    let window: UsageWindow
-    let usage: WindowUsage
+    let row: MeterRowDisplay
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline) {
-                Text(window.label)
+                Text(row.window.label)
                     .font(.gsLabel)
                     .foregroundStyle(Palette.inkSecondary)
                 Spacer()
                 HStack(alignment: .firstTextBaseline, spacing: 1) {
-                    Text("\(usage.displayedPercent)")
+                    Text("\(row.percent)")
                         .font(.gsDisplay)
                         .monospacedDigit()
                         .foregroundStyle(valueColor)
@@ -250,58 +296,52 @@ struct MeterRowView: View {
                 }
             }
 
-            CellTrack(percent: usage.displayedPercent, color: fillColor)
+            CellTrack(fractions: row.cells, color: fillColor)
 
-            Text(Formatting.reset(usage.resetsAt, window: window))
+            Text(row.resetText)
                 .font(.gsLabel)
                 .foregroundStyle(Palette.inkSecondary)
                 .padding(.top, 2)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(window.accessibleLabel), \(usage.displayedPercent) percent used. \(Formatting.reset(usage.resetsAt, window: window)).")
+        .accessibilityLabel(row.accessibilityLabel)
     }
 
     private var fillColor: Color {
-        guard window == .monthly else { return Palette.meterBlue }
-        if usage.isAtLimit { return Palette.red }
-        if usage.isNearLimit { return Palette.amber }
+        guard row.window == .monthly else { return Palette.meterBlue }
+        if row.isAtLimit { return Palette.red }
+        if row.isNearLimit { return Palette.amber }
         return Palette.meterBlue
     }
 
     private var valueColor: Color {
-        guard window == .monthly else { return Palette.ink }
-        if usage.isAtLimit { return Palette.red }
-        if usage.isNearLimit { return Palette.amber }
+        guard row.window == .monthly else { return Palette.ink }
+        if row.isAtLimit { return Palette.red }
+        if row.isNearLimit { return Palette.amber }
         return Palette.ink
     }
 }
 
 struct CellTrack: View {
-    let percent: Int
+    let fractions: [Double]
     let color: Color
 
     var body: some View {
         HStack(spacing: 2) {
-            ForEach(0..<20, id: \.self) { index in
+            ForEach(Array(fractions.enumerated()), id: \.offset) { _, fraction in
                 GeometryReader { geometry in
                     ZStack(alignment: .leading) {
                         RoundedRectangle(cornerRadius: 1, style: .continuous)
                             .fill(Palette.cellEmpty)
                         RoundedRectangle(cornerRadius: 1, style: .continuous)
                             .fill(color)
-                            .frame(width: geometry.size.width * fillFraction(index))
+                            .frame(width: geometry.size.width * fraction)
                     }
                 }
                 .frame(maxWidth: .infinity)
             }
         }
         .frame(height: 4)
-    }
-
-    private func fillFraction(_ index: Int) -> CGFloat {
-        let lower = CGFloat(index * 5)
-        let filled = CGFloat(percent) - lower
-        return min(max(filled / 5, 0), 1)
     }
 }
 
