@@ -8,6 +8,7 @@ import Observation
 public final class GoScopeStore {
     public private(set) var connection: ConnectionState = .notConnected
     public private(set) var currentReading: MeterReading?
+    public private(set) var recentReadings: [MeterReading] = []
     public private(set) var keySuffix: String?
     public private(set) var lastCheckAt: Date?
     public private(set) var isRefreshing = false
@@ -91,7 +92,9 @@ public final class GoScopeStore {
     public func start() async {
         appearance = preferences.appearance
         lastCheckAt = preferences.lastCheckAt
-        try? await history.prune(before: clock.now().addingTimeInterval(-RetentionPolicy.interval))
+        let cutoff = clock.now().addingTimeInterval(-RetentionPolicy.interval)
+        try? await history.prune(before: cutoff)
+        recentReadings = (try? await history.readings(since: cutoff)) ?? []
 
         let key: String?
         do {
@@ -245,6 +248,7 @@ public final class GoScopeStore {
         sessionKey = nil
         keySuffix = nil
         currentReading = nil
+        recentReadings = []
         lastCheckAt = nil
         connection = .notConnected
         isKeyEntryOpen = false
@@ -281,13 +285,25 @@ public final class GoScopeStore {
         connection = .connected
         log.log(.info, source: "meter", message: "200")
         recordCheck(at: now, outcome: .connected)
+        await persist(reading, at: now)
+    }
+
+    private func persist(_ reading: MeterReading, at now: Date) async {
         do {
             try await history.save(reading)
         } catch {
             log.log(.error, source: "history", message: "save failed")
             return
         }
-        try? await history.prune(before: now.addingTimeInterval(-RetentionPolicy.interval))
+
+        let cutoff = now.addingTimeInterval(-RetentionPolicy.interval)
+        do {
+            try await history.prune(before: cutoff)
+        } catch {
+            log.log(.error, source: "history", message: "prune failed")
+        }
+
+        recentReadings = (try? await history.readings(since: cutoff)) ?? recentReadings
     }
 
     private func applyNoUsageAccess(key: String, at now: Date) {

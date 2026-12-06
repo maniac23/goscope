@@ -204,6 +204,7 @@ struct StoreTests {
         #expect(store.currentReading?.monthly.percent == 51)
         let historyCount = await history.snapshot().count
         #expect(historyCount == 2)
+        #expect(store.recentReadings.map(\.observedAt) == [oldReading.observedAt, clock.current])
     }
 
     @Test("launch restores the last reading when the refresh fails")
@@ -248,6 +249,7 @@ struct StoreTests {
 
         #expect(store.connection == .offline)
         #expect(store.currentReading == nil)
+        #expect(store.recentReadings.isEmpty)
         let remaining = await history.snapshot()
         #expect(remaining.isEmpty)
     }
@@ -380,6 +382,7 @@ struct StoreTests {
         #expect(store.connection == .notConnected)
         #expect(store.currentReading == nil)
         #expect(store.keySuffix == nil)
+        #expect(store.recentReadings.isEmpty)
         let afterSignOut = await transport.requests.count
         #expect(afterSignOut == requestsBefore)
 
@@ -457,6 +460,12 @@ struct StoreTests {
     @Test("launch with a recent check skips the refresh")
     func launchWithRecentCheckSkipsRefresh() async throws {
         let clock = ManualClock()
+        let expired = Builders.reading(
+            observedAt: clock.current.addingTimeInterval(-RetentionPolicy.interval - 1)
+        )
+        let boundary = Builders.reading(
+            observedAt: clock.current.addingTimeInterval(-RetentionPolicy.interval)
+        )
         let reading = Builders.reading(observedAt: clock.current.addingTimeInterval(-120))
         let preferences = FakePreferenceStore(
             lastCheckAt: clock.current.addingTimeInterval(-60),
@@ -467,7 +476,7 @@ struct StoreTests {
             transport: transport,
             credentials: FakeCredentialStore(storedKey: "sk-1234"),
             preferences: preferences,
-            history: InMemoryMeterReadingStore([reading]),
+            history: InMemoryMeterReadingStore([expired, boundary, reading]),
             clock: clock
         )
 
@@ -475,6 +484,7 @@ struct StoreTests {
 
         #expect(store.connection == .connected)
         #expect(store.currentReading == reading)
+        #expect(store.recentReadings == [boundary, reading])
         let requests = await transport.requests.count
         #expect(requests == 0)
     }
@@ -557,6 +567,7 @@ struct StoreTests {
         let current = try #require(store.currentReading)
         let remaining = await history.snapshot()
         #expect(remaining == [boundary, current])
+        #expect(store.recentReadings == [boundary, current])
         let pruneCount = await history.pruneCount
         #expect(pruneCount == 1)
     }

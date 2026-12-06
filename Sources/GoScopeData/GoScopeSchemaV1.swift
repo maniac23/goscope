@@ -12,6 +12,8 @@ public enum GoScopeSchemaV1: VersionedSchema {
 
     @Model
     public final class MeterReadingEntity {
+        #Index<MeterReadingEntity>([\.observedAt])
+
         @Attribute(.unique) public var observedAt: Date
 
         public var rollingStatus: String
@@ -84,6 +86,9 @@ public enum GoScopeSchemaV1: VersionedSchema {
 
     @Model
     public final class UsageRecordEntity {
+        #Unique<UsageRecordEntity>([\.utcDay, \.userID, \.provider, \.model])
+        #Index<UsageRecordEntity>([\.utcDay])
+
         public var utcDay: Date
         public var userID: String
         public var provider: String

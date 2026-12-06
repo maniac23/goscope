@@ -109,8 +109,8 @@ public final class RecordingLogSink: LogSink, @unchecked Sendable {
     }
 }
 
-public enum HistoryFailure: Error, Equatable {
-    case write
+public enum HistoryFailure: Error {
+    case save
 }
 
 public actor InMemoryMeterReadingStore: MeterReadingStore {
@@ -122,8 +122,8 @@ public actor InMemoryMeterReadingStore: MeterReadingStore {
         self.readings = readings
     }
 
-    public func failSaves(with error: any Error = HistoryFailure.write) {
-        saveFailure = error
+    public func failSaves() {
+        saveFailure = HistoryFailure.save
     }
 
     public func save(_ reading: MeterReading) async throws {

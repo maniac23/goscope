@@ -30,9 +30,8 @@ struct SwiftDataMeterReadingStoreTests {
 
     @Test("an empty store loads cleanly with no reading")
     func emptyStoreLoadsCleanly() async throws {
-        let (store, container) = try makeStore()
+        let (store, _) = try makeStore()
 
-        #expect(try rowCount(container) == 0)
         #expect(try await store.latest() == nil)
         #expect(try await store.readings(since: .distantPast).isEmpty)
     }
@@ -41,20 +40,18 @@ struct SwiftDataMeterReadingStoreTests {
     func insertRoundTripsEveryWindow() async throws {
         let (store, _) = try makeStore()
         let observedAt = Builders.defaultDate
-        let reading = MeterReading(
+        let reading = Builders.reading(
             observedAt: observedAt,
-            rolling: WindowUsage(
-                status: .rateLimited,
+            rolling: Builders.window(
                 percent: 97,
+                status: .rateLimited,
                 resetsAt: observedAt.addingTimeInterval(3_600)
             ),
-            weekly: WindowUsage(
-                status: .ok,
+            weekly: Builders.window(
                 percent: 42,
                 resetsAt: observedAt.addingTimeInterval(86_400)
             ),
-            monthly: WindowUsage(
-                status: .ok,
+            monthly: Builders.window(
                 percent: 77,
                 resetsAt: observedAt.addingTimeInterval(2_592_000)
             )
