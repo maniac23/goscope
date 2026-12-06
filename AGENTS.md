@@ -17,11 +17,17 @@ Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/d
 ## Checks
 
 Run `./scripts/check.sh` before saying done. It runs the tests, builds and signs
-the app, and asserts the sandbox entitlements and the macOS 26 floor. Run
-`./scripts/qa-ui.sh` when the AppKit shell changes; it drives the status item,
-popover, Settings, focus, and paste through System Events. Record new
+the app, and asserts the sandbox entitlements and the macOS 26 floor. For
+routine test runs use `swift test -q`; `./scripts/check.sh` is the final gate.
+Run `./scripts/qa-ui.sh` when the AppKit shell changes; it drives the status
+item, popover, Settings, focus, and paste through System Events. Record new
 human-only checks in `docs/manual-qa.md`. See `README.md` for the underlying
 commands.
+
+## Git
+
+Agent work commits directly to `main`; open a PR only when the user asks. CI
+runs on every push.
 
 ## macOS shell
 

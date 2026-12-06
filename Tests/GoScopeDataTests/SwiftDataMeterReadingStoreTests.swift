@@ -28,6 +28,23 @@ struct SwiftDataMeterReadingStoreTests {
         #expect(try rowCount(container) == 0)
     }
 
+    @Test("schema v1 declares the documented indexes and unique constraints")
+    func schemaConstraints() throws {
+        let (_, container) = try makeStore()
+
+        let meter = try #require(
+            container.schema.entities.first { $0.name == "MeterReadingEntity" }
+        )
+        #expect(meter.uniquenessConstraints == [["observedAt"]])
+        #expect(meter.indices == [["binary", "observedAt"]])
+
+        let usage = try #require(
+            container.schema.entities.first { $0.name == "UsageRecordEntity" }
+        )
+        #expect(usage.uniquenessConstraints == [["utcDay", "userID", "provider", "model"]])
+        #expect(usage.indices == [["binary", "utcDay"]])
+    }
+
     @Test("an empty store loads cleanly with no reading")
     func emptyStoreLoadsCleanly() async throws {
         let (store, _) = try makeStore()

@@ -1,12 +1,12 @@
-# Manual QA — walking skeleton (#28) and three-window popover (#29)
+# Manual QA — walking skeleton (#28), three-window popover (#29), durable history (#30)
 
 Automated coverage lives in `swift test`, `./scripts/check.sh`, and
 `./scripts/qa-ui.sh` (on an unlocked interactive desktop). The scripts cover
 tests, build, signing, entitlements, `LSUIElement`, the macOS 26 floor, the
 status item, popover, Settings, focus, paste, and activation policy. This list
-records the #28 run and the #29 follow-up, plus the remaining human-only checks:
-real OpenCode Go responses, Keychain prompts, privacy inspection, and the Liquid
-Glass appearance checks.
+records the #28 run, the #29 follow-up, and the #30 durable-history check, plus
+the remaining human-only checks: real OpenCode Go responses, Keychain prompts,
+privacy inspection, and the Liquid Glass appearance checks.
 
 ## Build and identity
 
@@ -69,6 +69,7 @@ Use a personal OpenCode Go Read only key.
 
 - [x] Settings shows **Checking…** while a launch or manual check is in flight.
 - [x] **Offline** keeps the last reading, shows the last-check time, and offers Try Again.
+- [ ] Quit and relaunch with a connected key: the popover shows the last reading and its observation time immediately, before the refresh completes. With the network off, the same reading remains under the offline notice.
 - [x] **Key rejected** keeps history and offers Replace Key.
 - [x] **Can’t read Go usage** is amber, not red, and links to the OpenCode Console.
 - [x] Sign Out and Delete removes the Keychain item and meter readings, keeps appearance, and makes no further network calls.
