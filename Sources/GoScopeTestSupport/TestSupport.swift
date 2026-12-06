@@ -193,6 +193,27 @@ public actor StubHTTPTransport: HTTPTransport {
     }
 }
 
+@MainActor
+public enum StoreFactory {
+    public static func make(
+        transport: StubHTTPTransport,
+        credentials: FakeCredentialStore = FakeCredentialStore(),
+        preferences: FakePreferenceStore = FakePreferenceStore(),
+        history: InMemoryMeterReadingStore = InMemoryMeterReadingStore(),
+        clock: ManualClock = ManualClock(),
+        log: any LogSink = NoopLogSink()
+    ) -> GoScopeStore {
+        GoScopeStore(
+            api: OpenCodeGoClient(transport: transport),
+            credentials: credentials,
+            history: history,
+            preferences: preferences,
+            clock: clock,
+            log: log
+        )
+    }
+}
+
 public enum Builders {
     public static let defaultDate = Date(timeIntervalSince1970: 1_800_000_000)
 

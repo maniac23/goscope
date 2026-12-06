@@ -74,21 +74,25 @@ public final class GoScopeStore {
         connection == .rejected || connection == .noUsageAccess
     }
 
-    /// True when the meter has no fresh success inside the target cadence.
+    /// True once the last success is old enough to refresh. The tolerance lets a tick
+    /// that fires a fraction early still count as due after the previous response latency.
     public var isMeterDue: Bool {
         guard let lastSuccessAt else { return true }
-        return clock.now().timeIntervalSince(lastSuccessAt) >= MeterCadence.interval
+        return clock.now().timeIntervalSince(lastSuccessAt) >= MeterCadence.interval - MeterCadence.tolerance
     }
 
     /// A cadence tick refreshes only with a key, while awake and unpaused, and only when due.
     public var shouldAutoRefresh: Bool {
-        sessionKey != nil && !isRefreshing && !isPaused && !isAsleep && isMeterDue
+        canRefresh && !isRefreshing && !isAsleep && isMeterDue
     }
 
     /// Wake refreshes only when the last success is older than the meter cadence.
     public var shouldRefreshOnWake: Bool {
-        guard sessionKey != nil, !isPaused else { return false }
-        return isMeterDue
+        canRefresh && isMeterDue
+    }
+
+    private var canRefresh: Bool {
+        sessionKey != nil && !isPaused
     }
 
     public var keyEndingText: String? {
@@ -126,6 +130,8 @@ public final class GoScopeStore {
 
         if let reading = try? await history.latest() {
             currentReading = reading
+            // Preferences are authoritative; a newer stored reading repairs a missed write
+            // and gives installations from before the timestamp a migration value.
             if lastSuccessAt == nil || reading.observedAt > (lastSuccessAt ?? .distantPast) {
                 lastSuccessAt = reading.observedAt
                 preferences.lastSuccessAt = reading.observedAt
@@ -143,9 +149,7 @@ public final class GoScopeStore {
             break
         }
 
-        if let lastSuccessAt,
-           currentReading != nil,
-           clock.now().timeIntervalSince(lastSuccessAt) < MeterCadence.interval {
+        if currentReading != nil, !isMeterDue {
             connection = preferences.lastCheckOutcome == .offline ? .offline : .connected
             return
         }
@@ -187,12 +191,12 @@ public final class GoScopeStore {
     }
 
     /// Stops automatic cadence work while the Mac is asleep.
-    public func sleep() {
+    public func systemWillSleep() {
         isAsleep = true
     }
 
     /// Resumes automatic cadence work and catches up once when the meter is due.
-    public func wake() async {
+    public func systemDidWake() async {
         isAsleep = false
         guard shouldRefreshOnWake else { return }
         await refresh()

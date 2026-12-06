@@ -441,7 +441,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             Task { @MainActor in
                 guard let self else { return }
                 self.stopMeterTimer()
-                self.store.sleep()
+                self.store.systemWillSleep()
             }
         }
 
@@ -452,7 +452,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         ) { [weak self] _ in
             Task { @MainActor in
                 guard let self else { return }
-                await self.store.wake()
+                await self.store.systemDidWake()
                 self.startMeterTimer()
             }
         }
