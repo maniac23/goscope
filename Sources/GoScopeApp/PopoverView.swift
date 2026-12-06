@@ -85,31 +85,35 @@ struct PopoverView: View {
 
     @ViewBuilder
     private var contentSection: some View {
+        connectionNotice
+
+        switch PopoverMeterContent.derive(
+            connection: store.connection,
+            reading: store.currentReading
+        ) {
+        case .noKey(let message), .noReadings(let message):
+            messageSection(message)
+        case .checking(let message):
+            checkingSection(message)
+        case .rows(let rows):
+            meterRows(rows)
+            forecastPlaceholder
+        case .unavailable:
+            EmptyView()
+        }
+    }
+
+    @ViewBuilder
+    private var connectionNotice: some View {
         switch store.connection {
         case .rejected:
             rejectedSection
-            meterRows
         case .noUsageAccess:
             noUsageAccessSection
-            meterRows
         case .offline:
             offlineSection
-            meterRows
         case .notConnected, .checking, .connected:
-            switch PopoverMeterContent.derive(
-                connection: store.connection,
-                reading: store.currentReading
-            ) {
-            case .noKey(let message), .noReadings(let message):
-                messageSection(message)
-            case .checking(let message):
-                checkingSection(message)
-            case .rows(let rows):
-                meterRows(rows)
-                forecastPlaceholder
-            case .unavailable:
-                EmptyView()
-            }
+            EmptyView()
         }
     }
 
@@ -170,16 +174,23 @@ struct PopoverView: View {
     }
 
     private func checkingSection(_ message: MeterMessage) -> some View {
-        HStack(spacing: 9) {
-            ProgressView()
-                .controlSize(.small)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(message.title)
-                    .font(.gsTitle)
-                    .foregroundStyle(Palette.ink)
-                Text(message.detail)
-                    .font(.gsLabel)
-                    .foregroundStyle(Palette.inkSecondary)
+        VStack(alignment: .leading, spacing: 7) {
+            HStack(spacing: 9) {
+                ProgressView()
+                    .controlSize(.small)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(message.title)
+                        .font(.gsTitle)
+                        .foregroundStyle(Palette.ink)
+                    Text(message.detail)
+                        .font(.gsLabel)
+                        .foregroundStyle(Palette.inkSecondary)
+                }
+            }
+            if let action = message.action {
+                PrimaryActionButton(title: action.title) {
+                    perform(action)
+                }
             }
         }
     }
@@ -191,15 +202,8 @@ struct PopoverView: View {
             openSettings(.connection)
         case .refresh:
             Task { await store.refresh() }
-        }
-    }
-
-    @ViewBuilder
-    private var meterRows: some View {
-        if let reading = store.currentReading {
-            let rows = MeterRowDisplay.rows(for: reading)
-            meterRows(rows)
-            forecastPlaceholder
+        case .openSettings:
+            openSettings(.connection)
         }
     }
 
@@ -307,19 +311,16 @@ struct MeterRowView: View {
         .accessibilityLabel(row.accessibilityLabel)
     }
 
-    private var fillColor: Color {
-        guard row.window == .monthly else { return Palette.meterBlue }
+    private var attentionColor: Color? {
+        guard row.window == .monthly else { return nil }
         if row.isAtLimit { return Palette.red }
         if row.isNearLimit { return Palette.amber }
-        return Palette.meterBlue
+        return nil
     }
 
-    private var valueColor: Color {
-        guard row.window == .monthly else { return Palette.ink }
-        if row.isAtLimit { return Palette.red }
-        if row.isNearLimit { return Palette.amber }
-        return Palette.ink
-    }
+    private var fillColor: Color { attentionColor ?? Palette.meterBlue }
+
+    private var valueColor: Color { attentionColor ?? Palette.ink }
 }
 
 struct CellTrack: View {

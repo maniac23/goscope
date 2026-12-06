@@ -82,11 +82,11 @@ struct MeterPresentationTests {
 
         #expect(
             tokyo.text(for: .weekly, resetsAt: mondayMidnightUTC)
-                == "Resets Mon 09:00 local · Mon 00:00 UTC"
+                == "Resets Mon 09:00 local · weekly anchor Mon 00:00 UTC"
         )
         #expect(
             utc.text(for: .weekly, resetsAt: mondayMidnightUTC)
-                == "Resets Mon 00:00 UTC"
+                == "Resets Mon 00:00 local · weekly anchor Mon 00:00 UTC"
         )
     }
 
@@ -100,7 +100,7 @@ struct MeterPresentationTests {
 
         #expect(
             row.accessibilityLabel
-                == "Weekly window, 40 percent used. Resets Mon 09:00 local · Mon 00:00 UTC."
+                == "Weekly window, 40 percent used. Resets Mon 09:00 local · weekly anchor Mon 00:00 UTC."
         )
     }
 
@@ -120,7 +120,7 @@ struct MeterPresentationTests {
         #expect(message.action?.title == "Add Key")
     }
 
-    @Test("checking shows progress copy without an action")
+    @Test("checking shows progress copy with an Open Settings action")
     func checkingState() {
         let content = PopoverMeterContent.derive(connection: .checking, reading: nil)
 
@@ -130,7 +130,8 @@ struct MeterPresentationTests {
         }
         #expect(message.title == "Checking…")
         #expect(message.detail == "Trying OpenCode Go.")
-        #expect(message.action == nil)
+        #expect(message.action == .openSettings)
+        #expect(message.action?.title == "Open Settings")
     }
 
     @Test("connected without a reading offers a Refresh action")
@@ -160,6 +161,24 @@ struct MeterPresentationTests {
         }
         #expect(rows.count == 3)
         #expect(rows.map(\.percent) == [5, 13, 51])
+    }
+
+    @Test("a failed connection keeps its last reading on the meter")
+    func failedConnectionKeepsRows() {
+        let reading = Builders.reading()
+        for connection in [ConnectionState.rejected, .noUsageAccess, .offline] {
+            let content = PopoverMeterContent.derive(
+                connection: connection,
+                reading: reading,
+                resetFormat: utc
+            )
+
+            guard case .rows(let rows) = content else {
+                Issue.record("Expected rows for \(connection), got \(content).")
+                continue
+            }
+            #expect(rows.count == 3)
+        }
     }
 
     @Test("connection failures without a reading leave the notice to the view")

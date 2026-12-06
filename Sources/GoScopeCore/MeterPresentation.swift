@@ -3,8 +3,8 @@ import Foundation
 /// Formats a window reset in the viewer's local time zone. The weekly window
 /// also calls out its Monday 00:00 UTC anchor.
 public struct ResetTimeFormat: Equatable, Sendable {
-    public var timeZone: TimeZone
-    public var locale: Locale
+    public let timeZone: TimeZone
+    public let locale: Locale
 
     public init(timeZone: TimeZone = .current, locale: Locale = .current) {
         self.timeZone = timeZone
@@ -16,12 +16,9 @@ public struct ResetTimeFormat: Equatable, Sendable {
         case .rolling:
             return "Resets \(format(resetsAt, in: timeZone, pattern: "HH:mm"))"
         case .weekly:
-            let utc = format(resetsAt, in: Self.utc, pattern: "EEE HH:mm")
-            if timeZone.secondsFromGMT(for: resetsAt) == 0 {
-                return "Resets \(utc) UTC"
-            }
             let local = format(resetsAt, in: timeZone, pattern: "EEE HH:mm")
-            return "Resets \(local) local · \(utc) UTC"
+            let anchor = format(resetsAt, in: Self.utc, pattern: "EEE HH:mm")
+            return "Resets \(local) local · weekly anchor \(anchor) UTC"
         case .monthly:
             let local = format(resetsAt, in: timeZone, pattern: "EEE, MMM d, HH:mm")
             return "Resets \(local) local"
@@ -95,11 +92,13 @@ public struct MeterRowDisplay: Equatable, Sendable {
 public enum PopoverAction: Equatable, Sendable {
     case addKey
     case refresh
+    case openSettings
 
     public var title: String {
         switch self {
         case .addKey: "Add Key"
         case .refresh: "Refresh"
+        case .openSettings: "Open Settings"
         }
     }
 }
@@ -118,7 +117,7 @@ public struct MeterMessage: Equatable, Sendable {
     public static let checking = MeterMessage(
         title: "Checking…",
         detail: "Trying OpenCode Go.",
-        action: nil
+        action: .openSettings
     )
 
     public static let noReadings = MeterMessage(

@@ -126,29 +126,55 @@ struct StoreTests {
     }
 
     @Test("opening the popover without a key makes no network call")
-    func popoverOpenedWithoutKeyMakesNoRequest() async {
-        let transport = StubHTTPTransport(status: 200, data: (try? Fixtures.meter()) ?? Data())
+    func openWithoutKeyMakesNoRequest() async throws {
+        let transport = StubHTTPTransport(status: 200, data: try Fixtures.meter())
         let store = makeStore(transport: transport, credentials: FakeCredentialStore())
 
-        await store.popoverOpened()
+        await store.refreshUnlessPaused()
 
+        #expect(store.connection == .notConnected)
         let requestCount = await transport.requests.count
         #expect(requestCount == 0)
     }
 
     @Test("opening the popover with a key requests a fresh reading")
-    func popoverOpenedRefreshes() async throws {
+    func openWithKeyRefreshes() async throws {
         let transport = StubHTTPTransport(status: 200, data: try Fixtures.meter())
         let store = makeStore(transport: transport, credentials: FakeCredentialStore())
         _ = await store.addKey("sk-test-1234")
         let before = await transport.requests.count
 
-        await store.popoverOpened()
+        await store.refreshUnlessPaused()
 
         let after = await transport.requests.count
         #expect(after == before + 1)
         #expect(store.connection == .connected)
         #expect(store.currentReading != nil)
+    }
+
+    @Test("opening the popover while paused makes no request")
+    func openWhilePausedMakesNoRequest() async throws {
+        let transport = StubHTTPTransport(status: 200, data: try Fixtures.meter())
+        let store = makeStore(transport: transport, credentials: FakeCredentialStore())
+        _ = await store.addKey("sk-test-1234")
+
+        await transport.setHandler { request in
+            let response = HTTPURLResponse(
+                url: request.url!,
+                statusCode: 401,
+                httpVersion: "HTTP/1.1",
+                headerFields: [:]
+            )!
+            return (Data(), response)
+        }
+        await store.refresh()
+        #expect(store.connection == .rejected)
+        let before = await transport.requests.count
+
+        await store.refreshUnlessPaused()
+
+        let after = await transport.requests.count
+        #expect(after == before)
     }
 
     @Test("launch with a key loads the latest reading and refreshes")

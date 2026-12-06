@@ -164,7 +164,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         positionPanel()
         panel.makeKeyAndOrderFront(nil)
         installKeyMonitor()
-        Task { @MainActor in await store.popoverOpened() }
+        Task { @MainActor in await store.refreshUnlessPaused() }
     }
 
     private func hidePanel() {

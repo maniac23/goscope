@@ -156,9 +156,9 @@ public final class GoScopeStore {
         await refresh()
     }
 
-    /// Opening the popover asks for a fresh read when a key is stored.
-    public func popoverOpened() async {
-        guard sessionKey != nil else { return }
+    /// Requests a read unless there is no key or automatic refresh is paused.
+    public func refreshUnlessPaused() async {
+        guard sessionKey != nil, !isPaused else { return }
         await refresh()
     }
 
