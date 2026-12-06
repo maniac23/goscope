@@ -110,7 +110,8 @@ struct RefreshCadenceTests {
         _ = await store.addKey("sk-1234")
         let baseline = await transport.requests.count
 
-        clock.advance(by: MeterCadence.interval - MeterCadence.tolerance - 1)
+        // Inside the timer's tolerance, but still short of the exact wake target.
+        clock.advance(by: MeterCadence.interval - MeterCadence.tolerance + 1)
         store.systemWillSleep()
         await store.systemDidWake()
 
@@ -199,11 +200,14 @@ struct RefreshCadenceTests {
             return (try Fixtures.meter(), response)
         }
         _ = await store.addKey("sk-5678")
+        let afterKey = await transport.requests.count
+        #expect(afterKey == whilePaused + 1)
+
         clock.advance(by: MeterCadence.interval)
         await store.handleTick()
 
         let afterResume = await transport.requests.count
-        #expect(afterResume == whilePaused + 2)
+        #expect(afterResume == afterKey + 1)
         #expect(store.connection == .connected)
         #expect(store.isPaused == false)
     }
@@ -235,10 +239,13 @@ struct RefreshCadenceTests {
         #expect(store.lastSuccessAt == clock.current)
     }
 
-    @Test("launch skips catch-up when the last success is recent")
+    @Test("launch skips catch-up when the last success is under five minutes old")
     func launchCatchUpSkipsRecentSuccess() async throws {
         let clock = ManualClock()
-        let lastSuccess = clock.current.addingTimeInterval(-60)
+        // Inside the timer's tolerance, but still short of the exact launch target.
+        let lastSuccess = clock.current.addingTimeInterval(
+            -(MeterCadence.interval - MeterCadence.tolerance + 1)
+        )
         let reading = Builders.reading(observedAt: lastSuccess)
         let preferences = FakePreferenceStore(
             lastCheckAt: clock.current.addingTimeInterval(-MeterCadence.interval - 60),

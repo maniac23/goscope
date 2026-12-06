@@ -74,16 +74,17 @@ public final class GoScopeStore {
         connection == .rejected || connection == .noUsageAccess
     }
 
-    /// True once the last success is old enough to refresh. The tolerance lets a tick
-    /// that fires a fraction early still count as due after the previous response latency.
+    /// True once the last success is older than the target interval. Launch and wake
+    /// catch-up use this exact target so a recent reading is not fetched again.
     public var isMeterDue: Bool {
         guard let lastSuccessAt else { return true }
-        return clock.now().timeIntervalSince(lastSuccessAt) >= MeterCadence.interval - MeterCadence.tolerance
+        return clock.now().timeIntervalSince(lastSuccessAt) >= MeterCadence.interval
     }
 
-    /// A cadence tick refreshes only with a key, while awake and unpaused, and only when due.
+    /// A cadence tick refreshes only with a key, while awake and unpaused, and only when the
+    /// tick's tolerance makes it due. The tolerance absorbs response latency from the prior tick.
     public var shouldAutoRefresh: Bool {
-        canRefresh && !isRefreshing && !isAsleep && isMeterDue
+        canRefresh && !isRefreshing && !isAsleep && isMeterTickDue
     }
 
     /// Wake refreshes only when the last success is older than the meter cadence.
@@ -93,6 +94,11 @@ public final class GoScopeStore {
 
     private var canRefresh: Bool {
         sessionKey != nil && !isPaused
+    }
+
+    private var isMeterTickDue: Bool {
+        guard let lastSuccessAt else { return true }
+        return clock.now().timeIntervalSince(lastSuccessAt) >= MeterCadence.interval - MeterCadence.tolerance
     }
 
     public var keyEndingText: String? {

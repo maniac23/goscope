@@ -126,6 +126,8 @@ public enum RetentionPolicy {
 /// The meter is refreshed about every five minutes, with a little drift allowed.
 public enum MeterCadence {
     public static let interval: TimeInterval = 5 * 60
+    /// Slack for the timer's late fire and for a tick that observes the previous
+    /// response landing just after its target. Launch and wake catch-up stay exact.
     public static let tolerance: TimeInterval = 30
 }
 

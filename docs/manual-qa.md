@@ -111,13 +111,15 @@ Thresholds and copy are covered by deterministic tests in `FreshnessTests` and
 
 Cadence, launch catch-up, pause/resume, and single-flight decisions are covered
 by deterministic tests in `RefreshCadenceTests` and `StoreTests`. These checks
-confirm the live app and the real sleep/wake notifications.
+confirm the live app and the real sleep/wake notifications. The meter is the only
+scheduled source today; the export and models targets from the parent spec join
+this catch-up as those sources land.
 
 - [ ] With a connected key and the popover closed, the reading observation time advances about every five minutes; `log stream --predicate 'subsystem == "io.github.maniac23.goscope"'` shows one `refresh started` per cadence tick, not a burst.
 - [ ] A manual Refresh Now just before a cadence tick causes no second request when the tick fires.
 - [ ] Put the Mac to sleep for more than five minutes, then wake it: no request is sent while asleep and exactly one `refresh started` appears on wake, with a new reading time.
-- [ ] Wake the Mac after less than five minutes: no catch-up request appears.
-- [ ] Quit and relaunch with a reading less than five minutes old: the last reading appears and no `refresh started` is logged. Relaunch with a reading older than five minutes: exactly one refresh runs.
+- [ ] Wake the Mac after less than five minutes, for example four and a half: no catch-up request appears even though that is inside the timer's tolerance.
+- [ ] Quit and relaunch with a reading less than five minutes old, for example four and a half: the last reading appears and no `refresh started` is logged. Relaunch with a reading older than five minutes: exactly one refresh runs.
 - [ ] `defaults read io.github.maniac23.goscope goscope.lastSuccessAt` returns a timestamp; the same domain contains no key or usage values.
 - [ ] Reject the key (401): automatic ticks stop and history stays. Save a valid key: cadence ticks resume.
 - [ ] Replace the key while the popover is open during an in-flight automatic check: only one `refresh started` appears.

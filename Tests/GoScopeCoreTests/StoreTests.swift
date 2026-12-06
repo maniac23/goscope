@@ -551,7 +551,7 @@ struct StoreTests {
         #expect(requests == 1)
     }
 
-    @Test("wake refresh only starts once the cadence has passed")
+    @Test("wake refresh only starts once the exact cadence has passed")
     func wakeRefreshHonorsCadence() async throws {
         let clock = ManualClock()
         let transport = StubHTTPTransport(status: 200, data: try Fixtures.meter())
@@ -563,7 +563,7 @@ struct StoreTests {
         _ = await store.addKey("sk-1234")
 
         #expect(store.shouldRefreshOnWake == false)
-        clock.advance(by: MeterCadence.interval - MeterCadence.tolerance - 1)
+        clock.advance(by: MeterCadence.interval - 1)
         #expect(store.shouldRefreshOnWake == false)
         clock.advance(by: 1)
         #expect(store.shouldRefreshOnWake)
