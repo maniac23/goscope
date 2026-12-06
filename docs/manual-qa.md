@@ -88,6 +88,7 @@ the display states by eye.
 - [ ] **Checking…** shows its text and offers **Open Settings**.
 - [ ] Connected with no reading shows **No readings yet** and a **Refresh** action.
 - [ ] An error with a last reading keeps the notice above the meter rows and the forecast placeholder.
+- [ ] Newly filled cells rise for 180 ms with a 9 ms stagger after a refresh; Reduce Motion shows them immediately.
 - [ ] Escape and click-outside close the popover; the status item toggles it.
 - [ ] The panel sits under the status item, stays inside the screen, and focus returns sensibly after closing.
 - [ ] The menu bar shows only the template gauge; no percentage or number is visible.

@@ -329,20 +329,53 @@ struct CellTrack: View {
 
     var body: some View {
         HStack(spacing: 2) {
-            ForEach(Array(fractions.enumerated()), id: \.offset) { _, fraction in
-                GeometryReader { geometry in
-                    ZStack(alignment: .leading) {
-                        RoundedRectangle(cornerRadius: 1, style: .continuous)
-                            .fill(Palette.cellEmpty)
-                        RoundedRectangle(cornerRadius: 1, style: .continuous)
-                            .fill(color)
-                            .frame(width: geometry.size.width * fraction)
-                    }
-                }
-                .frame(maxWidth: .infinity)
+            ForEach(Array(fractions.enumerated()), id: \.offset) { index, fraction in
+                MeterCell(fraction: fraction, color: color, index: index)
             }
         }
         .frame(height: 4)
+    }
+}
+
+private struct MeterCell: View {
+    let fraction: Double
+    let color: Color
+    let index: Int
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var fillRise = false
+
+    var body: some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .leading) {
+                RoundedRectangle(cornerRadius: 1, style: .continuous)
+                    .fill(Palette.cellEmpty)
+                RoundedRectangle(cornerRadius: 1, style: .continuous)
+                    .fill(color)
+                    .frame(width: geometry.size.width * fraction)
+                    .scaleEffect(y: isRaised ? 1 : 0.35, anchor: .bottom)
+                    .opacity(isRaised ? 1 : 0.35)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .task(id: fraction) {
+            if fraction == 0 {
+                fillRise = false
+            } else if !fillRise {
+                guard !reduceMotion else {
+                    fillRise = true
+                    return
+                }
+                withAnimation(.easeOut(duration: 0.18).delay(Double(index) * 0.009)) {
+                    fillRise = true
+                }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var isRaised: Bool {
+        reduceMotion || fillRise
     }
 }
 
