@@ -136,6 +136,14 @@ public enum ConnectionOutcome: String, Sendable {
     case offline
 }
 
+/// Why a check finished without a new reading while the last one was kept.
+public enum RefreshFailure: Equatable, Sendable {
+    /// The request never reached OpenCode Go.
+    case unreachable
+    /// OpenCode Go answered, but not with a usable reading.
+    case server
+}
+
 public enum AppearancePreference: String, CaseIterable, Sendable {
     case system
     case light

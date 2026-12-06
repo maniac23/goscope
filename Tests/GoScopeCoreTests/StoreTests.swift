@@ -619,4 +619,108 @@ struct StoreTests {
         await task.value
         #expect(store.isRefreshing == false)
     }
+
+    @Test("a manual refresh updates the rows and the observation time together")
+    func manualRefreshUpdatesRowsAndFreshness() async throws {
+        let clock = ManualClock()
+        let transport = StubHTTPTransport(status: 200, data: try Fixtures.meter())
+        let store = makeStore(
+            transport: transport,
+            credentials: FakeCredentialStore(),
+            clock: clock
+        )
+        _ = await store.addKey("sk-1234")
+        #expect(store.currentReading?.rolling.percent == 5)
+
+        let updated = Data("""
+        {"usage":{
+          "rolling":{"status":"ok","percent":22,"resetsAt":"2026-12-04T14:12:57.000Z"},
+          "weekly":{"status":"ok","percent":33,"resetsAt":"2026-12-07T00:00:00.000Z"},
+          "monthly":{"status":"ok","percent":66,"resetsAt":"2026-12-05T16:58:33.000Z"}
+        }}
+        """.utf8)
+        await transport.setHandler { request in
+            let response = HTTPURLResponse(
+                url: request.url!,
+                statusCode: 200,
+                httpVersion: "HTTP/1.1",
+                headerFields: [:]
+            )!
+            return (updated, response)
+        }
+
+        clock.advance(by: 90)
+        await store.refresh()
+
+        #expect(store.currentReading?.rolling.percent == 22)
+        #expect(store.currentReading?.weekly.percent == 33)
+        #expect(store.currentReading?.monthly.percent == 66)
+        #expect(store.currentReading?.observedAt == clock.current)
+        #expect(store.meterFreshness == .fresh(clock.current))
+        #expect(store.refreshFailure == nil)
+    }
+
+    @Test("a server failure keeps the last reading and records a failed refresh")
+    func serverFailureKeepsReading() async throws {
+        let clock = ManualClock()
+        let transport = StubHTTPTransport(status: 200, data: try Fixtures.meter())
+        let store = makeStore(
+            transport: transport,
+            credentials: FakeCredentialStore(),
+            clock: clock
+        )
+        _ = await store.addKey("sk-1234")
+        let lastReading = try #require(store.currentReading)
+
+        await transport.setHandler { request in
+            let response = HTTPURLResponse(
+                url: request.url!,
+                statusCode: 503,
+                httpVersion: "HTTP/1.1",
+                headerFields: [:]
+            )!
+            return (Data(), response)
+        }
+        clock.advance(by: 60)
+        await store.refresh()
+
+        #expect(store.connection == .connected)
+        #expect(store.currentReading == lastReading)
+        #expect(store.refreshFailure == .server)
+        #expect(store.lastCheckAt == clock.current)
+        #expect(store.isRefreshing == false)
+
+        await transport.setHandler { request in
+            let response = HTTPURLResponse(
+                url: request.url!,
+                statusCode: 200,
+                httpVersion: "HTTP/1.1",
+                headerFields: [:]
+            )!
+            return (try Fixtures.meter(), response)
+        }
+        clock.advance(by: 60)
+        await store.refresh()
+
+        #expect(store.refreshFailure == nil)
+        #expect(store.connection == .connected)
+        #expect(store.currentReading?.observedAt == clock.current)
+    }
+
+    @Test("a transport failure keeps the last reading and marks the check unreachable")
+    func transportFailureKeepsReading() async throws {
+        let transport = StubHTTPTransport(status: 200, data: try Fixtures.meter())
+        let store = makeStore(transport: transport, credentials: FakeCredentialStore())
+        _ = await store.addKey("sk-1234")
+        let lastReading = try #require(store.currentReading)
+
+        await transport.setHandler { _ in
+            throw URLError(.notConnectedToInternet)
+        }
+        await store.refresh()
+
+        #expect(store.connection == .offline)
+        #expect(store.currentReading == lastReading)
+        #expect(store.refreshFailure == .unreachable)
+    }
 }

@@ -62,4 +62,59 @@ public enum StatusDerivation {
             return "key rejected"
         }
     }
+
+    /// The popover header. Offline is shown while the last reading is fresh;
+    /// stale takes over once it is not, matching the status item.
+    public static func header(
+        connection: ConnectionState,
+        reading: MeterReading?,
+        isRefreshing: Bool,
+        now: Date,
+        format: FreshnessFormat = FreshnessFormat()
+    ) -> MeterHeaderDisplay {
+        if connection == .notConnected {
+            return MeterHeaderDisplay(word: "Not connected", freshness: nil, tone: nil)
+        }
+
+        let freshnessText = reading.map { format.text(observedAt: $0.observedAt, now: now) }
+
+        if isRefreshing || connection == .checking {
+            return MeterHeaderDisplay(
+                word: reading == nil ? "Checking…" : "Refreshing…",
+                freshness: freshnessText,
+                tone: nil
+            )
+        }
+
+        switch connection {
+        case .rejected:
+            return MeterHeaderDisplay(word: "Key rejected", freshness: freshnessText, tone: .red)
+        case .noUsageAccess:
+            return MeterHeaderDisplay(word: "No usage access", freshness: freshnessText, tone: .amber)
+        case .notConnected, .checking, .connected, .offline:
+            break
+        }
+
+        guard let reading else {
+            switch connection {
+            case .offline:
+                return MeterHeaderDisplay(word: "Offline", freshness: nil, tone: .grey)
+            default:
+                return MeterHeaderDisplay(word: "No readings yet", freshness: nil, tone: nil)
+            }
+        }
+
+        if freshness(reading: reading, now: now).isStale {
+            return MeterHeaderDisplay(word: "Stale", freshness: freshnessText, tone: .amber)
+        }
+        if connection == .offline {
+            return MeterHeaderDisplay(word: "Offline", freshness: freshnessText, tone: .grey)
+        }
+        return MeterHeaderDisplay(
+            word: nil,
+            freshness: freshnessText,
+            tone: nil,
+            isFresh: true
+        )
+    }
 }

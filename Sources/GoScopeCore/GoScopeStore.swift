@@ -12,6 +12,7 @@ public final class GoScopeStore {
     public private(set) var keySuffix: String?
     public private(set) var lastCheckAt: Date?
     public private(set) var isRefreshing = false
+    public private(set) var refreshFailure: RefreshFailure?
     public private(set) var isValidatingKey = false
     public private(set) var isKeyEntryOpen = false
     public private(set) var keyValidationMessage: String?
@@ -250,6 +251,7 @@ public final class GoScopeStore {
         currentReading = nil
         recentReadings = []
         lastCheckAt = nil
+        refreshFailure = nil
         connection = .notConnected
         isKeyEntryOpen = false
         keyValidationMessage = nil
@@ -283,6 +285,7 @@ public final class GoScopeStore {
         let reading = MeterReading(observedAt: now, payload: payload)
         currentReading = reading
         connection = .connected
+        refreshFailure = nil
         log.log(.info, source: "meter", message: "200")
         recordCheck(at: now, outcome: .connected)
         await persist(reading, at: now)
@@ -310,6 +313,7 @@ public final class GoScopeStore {
         markKeyStored(key)
         currentReading = nil
         connection = .noUsageAccess
+        refreshFailure = nil
         recordCheck(at: now, outcome: .noUsageAccess)
     }
 
@@ -326,6 +330,7 @@ public final class GoScopeStore {
         if currentReading == nil {
             connection = .checking
         }
+        refreshFailure = nil
         isRefreshing = true
         defer { isRefreshing = false }
 
@@ -346,9 +351,11 @@ public final class GoScopeStore {
                 connection = .noUsageAccess
                 recordCheck(at: now, outcome: .noUsageAccess)
             case .transport:
+                refreshFailure = .unreachable
                 connection = .offline
                 recordCheck(at: now, outcome: .offline)
             case .rateLimited, .badRequest, .serviceUnavailable, .decoding:
+                refreshFailure = .server
                 if currentReading == nil {
                     connection = .offline
                     recordCheck(at: now, outcome: .offline)
@@ -360,6 +367,7 @@ public final class GoScopeStore {
         } catch {
             guard generation == stateGeneration else { return }
             log.log(.error, source: "meter", message: "transport")
+            refreshFailure = .unreachable
             let now = clock.now()
             if currentReading == nil {
                 connection = .offline

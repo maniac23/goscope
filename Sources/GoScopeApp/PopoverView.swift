@@ -26,15 +26,36 @@ struct PopoverView: View {
 
             Spacer(minLength: 9)
 
-            HStack(spacing: 4) {
-                Circle()
-                    .fill(freshnessColor)
-                    .frame(width: 6, height: 6)
-                Text(freshnessText)
-                    .font(.gsLabel)
-                    .foregroundStyle(Palette.inkSecondary)
+            TimelineView(.periodic(from: .now, by: 30)) { context in
+                let display = StatusDerivation.header(
+                    connection: store.connection,
+                    reading: store.currentReading,
+                    isRefreshing: store.isRefreshing,
+                    now: context.date
+                )
+
+                HStack(spacing: 4) {
+                    if store.isRefreshing || store.connection == .checking {
+                        ProgressView()
+                            .controlSize(.mini)
+                            .frame(width: 8, height: 8)
+                    } else {
+                        Circle()
+                            .fill(
+                                display.isFresh
+                                    ? Palette.green
+                                    : (display.tone?.color ?? Palette.inkTertiary)
+                            )
+                            .frame(width: 6, height: 6)
+                    }
+                    Text(display.text)
+                        .font(.gsLabel)
+                        .foregroundStyle(Palette.inkSecondary)
+                        .lineLimit(1)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(display.accessibilityLabel)
             }
-            .accessibilityElement(children: .combine)
 
             Button {
                 Task { await store.refresh() }
@@ -46,38 +67,7 @@ struct PopoverView: View {
             }
             .buttonStyle(.plain)
             .disabled(store.connection == .checking || store.isRefreshing)
-            .accessibilityLabel("Refresh now")
-        }
-    }
-
-    private var freshnessColor: Color {
-        switch store.connection {
-        case .notConnected, .checking:
-            Palette.inkTertiary
-        case .connected:
-            store.meterFreshness.isStale ? Palette.amber : Palette.green
-        case .rejected:
-            Palette.red
-        case .noUsageAccess:
-            Palette.amber
-        case .offline:
-            Palette.grey
-        }
-    }
-
-    private var freshnessText: String {
-        switch store.connection {
-        case .notConnected: "Not connected"
-        case .checking: "Checking…"
-        case .rejected: "Key rejected"
-        case .noUsageAccess: "No usage access"
-        case .offline: "Offline"
-        case .connected:
-            if let date = store.currentReading?.observedAt {
-                Formatting.freshness(date)
-            } else {
-                "No readings yet"
-            }
+            .accessibilityLabel(store.isRefreshing ? "Refreshing" : "Refresh now")
         }
     }
 
@@ -85,6 +75,7 @@ struct PopoverView: View {
 
     @ViewBuilder
     private var contentSection: some View {
+        refreshFailureNotice
         connectionNotice
 
         switch PopoverMeterContent.derive(
@@ -101,6 +92,35 @@ struct PopoverView: View {
         case .unavailable:
             EmptyView()
         }
+    }
+
+    /// A transient failure that kept the connection and the last reading.
+    /// Offline, rejected, and no-access states have their own notices.
+    @ViewBuilder
+    private var refreshFailureNotice: some View {
+        if store.connection == .connected, let failure = store.refreshFailure {
+            VStack(alignment: .leading, spacing: 9) {
+                NoticeView(
+                    tone: .grey,
+                    title: "Couldn’t refresh",
+                    text: failureDetail(failure)
+                )
+                PrimaryActionButton(title: "Try Again") {
+                    Task { await store.checkAgain() }
+                }
+            }
+        }
+    }
+
+    private func failureDetail(_ failure: RefreshFailure) -> String {
+        let lead: String = switch failure {
+        case .unreachable: "GoScope couldn’t reach OpenCode Go."
+        case .server: "OpenCode Go didn’t answer this time."
+        }
+        guard let date = store.currentReading?.observedAt else {
+            return "\(lead) Check your connection and try again."
+        }
+        return "\(lead) Showing the last reading from \(Formatting.dayAndTime(date))."
     }
 
     @ViewBuilder
@@ -216,10 +236,14 @@ struct PopoverView: View {
     }
 
     private var offlineDetail: String {
-        guard let date = store.currentReading?.observedAt else {
-            return "Couldn’t reach OpenCode Go. Check your connection and try again."
+        let lead: String = switch store.refreshFailure {
+        case .server: "OpenCode Go didn’t answer this time."
+        case .unreachable, .none: "GoScope couldn’t reach OpenCode Go."
         }
-        return "Showing the last reading from \(Formatting.dayAndTime(date))."
+        guard let date = store.currentReading?.observedAt else {
+            return "\(lead) Check your connection and try again."
+        }
+        return "\(lead) Showing the last reading from \(Formatting.dayAndTime(date))."
     }
 
     // MARK: Forecast

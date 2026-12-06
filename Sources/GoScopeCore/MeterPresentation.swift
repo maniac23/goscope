@@ -36,6 +36,70 @@ public struct ResetTimeFormat: Equatable, Sendable {
     }
 }
 
+/// Formats how old the latest reading is. A reading from an earlier day shows
+/// its date instead of a relative time, even when the clock says it is recent.
+public struct FreshnessFormat: Equatable, Sendable {
+    public let timeZone: TimeZone
+    public let locale: Locale
+
+    public init(timeZone: TimeZone = .current, locale: Locale = .current) {
+        self.timeZone = timeZone
+        self.locale = locale
+    }
+
+    public func text(observedAt: Date, now: Date) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        calendar.locale = locale
+
+        if !calendar.isDate(observedAt, inSameDayAs: now) {
+            return "Updated \(format(observedAt, pattern: "MMM d, HH:mm"))"
+        }
+
+        let seconds = max(0, now.timeIntervalSince(observedAt))
+        if seconds < 60 {
+            return "Updated just now"
+        }
+        let minutes = Int(seconds / 60)
+        if minutes < 60 {
+            return "Updated \(minutes) min ago"
+        }
+        return "Updated \(minutes / 60) hr ago"
+    }
+
+    private func format(_ date: Date, pattern: String) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        formatter.timeZone = timeZone
+        formatter.dateFormat = pattern
+        return formatter.string(from: date)
+    }
+}
+
+/// The header's dot colour and word. Every colour is paired with words so the
+/// state survives without colour, including for VoiceOver.
+public struct MeterHeaderDisplay: Equatable, Sendable {
+    public let word: String?
+    public let freshness: String?
+    public let tone: WarningTone?
+    public let isFresh: Bool
+
+    public init(word: String?, freshness: String?, tone: WarningTone?, isFresh: Bool = false) {
+        self.word = word
+        self.freshness = freshness
+        self.tone = tone
+        self.isFresh = isFresh
+    }
+
+    public var text: String {
+        [word, freshness].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    public var accessibilityLabel: String {
+        text
+    }
+}
+
 /// The twenty-cell, five-percent scale shared by all three windows.
 public enum MeterCells {
     public static let count = 20

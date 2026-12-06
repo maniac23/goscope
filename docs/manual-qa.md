@@ -1,12 +1,13 @@
-# Manual QA — walking skeleton (#28), three-window popover (#29), durable history (#30)
+# Manual QA — walking skeleton (#28), three-window popover (#29), durable history (#30), freshness and refresh (#31)
 
 Automated coverage lives in `swift test`, `./scripts/check.sh`, and
 `./scripts/qa-ui.sh` (on an unlocked interactive desktop). The scripts cover
 tests, build, signing, entitlements, `LSUIElement`, the macOS 26 floor, the
 status item, popover, Settings, focus, paste, and activation policy. This list
-records the #28 run, the #29 follow-up, and the #30 durable-history check, plus
-the remaining human-only checks: real OpenCode Go responses, Keychain prompts,
-privacy inspection, and the Liquid Glass appearance checks.
+records the #28 run, the #29 follow-up, the #30 durable-history check, and the
+#31 freshness checks, plus the remaining human-only checks: real OpenCode Go
+responses, Keychain prompts, privacy inspection, and the Liquid Glass appearance
+checks.
 
 ## Build and identity
 
@@ -93,6 +94,18 @@ the display states by eye.
 - [ ] Escape and click-outside close the popover; the status item toggles it.
 - [ ] The panel sits under the status item, stays inside the screen, and focus returns sensibly after closing.
 - [ ] The menu bar shows only the template gauge; no percentage or number is visible.
+
+## Freshness and refresh (#31)
+
+Thresholds and copy are covered by deterministic tests in `FreshnessTests` and
+`StoreTests`; these checks confirm the live app and VoiceOver.
+
+- [ ] For a reading from today the header reads **Updated just now**, **Updated N min ago**, or **Updated N hr ago**; for an older reading it reads the date, for example **Updated Dec 5, 23:59**.
+- [ ] A reading just under fifteen minutes old keeps the green dot; once it reaches fifteen minutes the header reads **Stale · Updated …** with the amber dot, and the status item shows its amber stale dot.
+- [ ] With the meter offline and the last reading under fifteen minutes old, the header reads **Offline · Updated …** in grey; after fifteen minutes **Stale · …** takes over while the offline notice keeps the explanation and the last reading's date.
+- [ ] Refresh Now from the button, the status menu, or Command-R shows the spinner and **Refreshing…**, keeps the rows visible, and a second trigger while in flight starts no second request (one `refresh started` log line).
+- [ ] A failed manual check on a 5xx or a dropped connection keeps all three rows and shows **Couldn’t refresh** with the last reading's date; **Try Again** retries and clears the notice on success.
+- [ ] VoiceOver reads the header as one element that includes the state word and the freshness, so no state depends on colour alone.
 
 ## Notes
 

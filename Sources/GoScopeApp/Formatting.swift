@@ -16,19 +16,4 @@ enum Formatting {
         }
         return "Last checked \(dayAndTime(date))"
     }
-
-    static func freshness(_ date: Date, now: Date = Date()) -> String {
-        let seconds = max(0, now.timeIntervalSince(date))
-        if seconds < 60 {
-            return "Updated just now"
-        }
-        let minutes = Int(seconds / 60)
-        if minutes < 60 {
-            return "Updated \(minutes) min ago"
-        }
-        if Calendar.current.isDateInToday(date) {
-            return "Updated \(time(date))"
-        }
-        return "Updated \(dayAndTime(date))"
-    }
 }
