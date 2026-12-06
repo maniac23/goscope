@@ -14,26 +14,23 @@ public struct ResetTimeFormat: Equatable, Sendable {
     public func text(for window: UsageWindow, resetsAt: Date) -> String {
         switch window {
         case .rolling:
-            return "Resets \(format(resetsAt, in: timeZone, pattern: "HH:mm"))"
+            return "Resets \(formatDate(resetsAt, pattern: "HH:mm", in: timeZone, locale: locale))"
         case .weekly:
-            let local = format(resetsAt, in: timeZone, pattern: "EEE HH:mm")
-            let anchor = format(resetsAt, in: Self.utc, pattern: "EEE HH:mm")
+            let local = formatDate(resetsAt, pattern: "EEE HH:mm", in: timeZone, locale: locale)
+            let anchor = formatDate(resetsAt, pattern: "EEE HH:mm", in: Self.utc, locale: locale)
             return "Resets \(local) local · anchor \(anchor) UTC"
         case .monthly:
-            let local = format(resetsAt, in: timeZone, pattern: "EEE, MMM d, HH:mm")
+            let local = formatDate(
+                resetsAt,
+                pattern: "EEE, MMM d, HH:mm",
+                in: timeZone,
+                locale: locale
+            )
             return "Resets \(local) local"
         }
     }
 
     private static let utc = TimeZone(secondsFromGMT: 0)!
-
-    private func format(_ date: Date, in zone: TimeZone, pattern: String) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = locale
-        formatter.timeZone = zone
-        formatter.dateFormat = pattern
-        return formatter.string(from: date)
-    }
 }
 
 /// Formats how old the latest reading is. A reading from an earlier day shows
@@ -53,7 +50,7 @@ public struct FreshnessFormat: Equatable, Sendable {
         calendar.locale = locale
 
         if !calendar.isDate(observedAt, inSameDayAs: now) {
-            return "Updated \(format(observedAt, pattern: "MMM d, HH:mm"))"
+            return "Updated \(formatDate(observedAt, pattern: "MMM d, HH:mm", in: timeZone, locale: locale))"
         }
 
         let seconds = max(0, now.timeIntervalSince(observedAt))
@@ -66,14 +63,19 @@ public struct FreshnessFormat: Equatable, Sendable {
         }
         return "Updated \(minutes / 60) hr ago"
     }
+}
 
-    private func format(_ date: Date, pattern: String) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = locale
-        formatter.timeZone = timeZone
-        formatter.dateFormat = pattern
-        return formatter.string(from: date)
-    }
+private func formatDate(
+    _ date: Date,
+    pattern: String,
+    in timeZone: TimeZone,
+    locale: Locale
+) -> String {
+    let formatter = DateFormatter()
+    formatter.locale = locale
+    formatter.timeZone = timeZone
+    formatter.dateFormat = pattern
+    return formatter.string(from: date)
 }
 
 /// The header's dot colour and word. Every colour is paired with words so the

@@ -141,7 +141,7 @@ public enum RefreshFailure: Equatable, Sendable {
     /// The request never reached OpenCode Go.
     case unreachable
     /// OpenCode Go answered, but not with a usable reading.
-    case server
+    case unusableResponse
 }
 
 public enum AppearancePreference: String, CaseIterable, Sendable {

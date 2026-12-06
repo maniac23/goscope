@@ -355,7 +355,7 @@ public final class GoScopeStore {
                 connection = .offline
                 recordCheck(at: now, outcome: .offline)
             case .rateLimited, .badRequest, .serviceUnavailable, .decoding:
-                refreshFailure = .server
+                refreshFailure = .unusableResponse
                 if currentReading == nil {
                     connection = .offline
                     recordCheck(at: now, outcome: .offline)

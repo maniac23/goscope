@@ -4,6 +4,9 @@ public enum StatusDerivation {
     /// A meter reading is stale after fifteen minutes.
     public static let meterStaleAfter: TimeInterval = 15 * 60
 
+    /// How often the popover re-renders relative freshness.
+    public static let headerRefreshInterval: TimeInterval = 30
+
     public static func freshness(reading: MeterReading?, now: Date) -> MeterFreshness {
         guard let reading else { return .none }
         let age = now.timeIntervalSince(reading.observedAt)

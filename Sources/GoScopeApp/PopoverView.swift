@@ -26,7 +26,9 @@ struct PopoverView: View {
 
             Spacer(minLength: 9)
 
-            TimelineView(.periodic(from: .now, by: 30)) { context in
+            TimelineView(
+                .periodic(from: .now, by: StatusDerivation.headerRefreshInterval)
+            ) { context in
                 let display = StatusDerivation.header(
                     connection: store.connection,
                     reading: store.currentReading,
@@ -112,10 +114,10 @@ struct PopoverView: View {
         }
     }
 
-    private func failureDetail(_ failure: RefreshFailure) -> String {
+    private func failureDetail(_ failure: RefreshFailure?) -> String {
         let lead: String = switch failure {
-        case .unreachable: "GoScope couldn’t reach OpenCode Go."
-        case .server: "OpenCode Go didn’t answer this time."
+        case .unusableResponse: "OpenCode Go couldn’t return a reading this time."
+        case .unreachable, .none: "GoScope couldn’t reach OpenCode Go."
         }
         guard let date = store.currentReading?.observedAt else {
             return "\(lead) Check your connection and try again."
@@ -168,7 +170,7 @@ struct PopoverView: View {
             NoticeView(
                 tone: .grey,
                 title: "Offline",
-                text: offlineDetail
+                text: failureDetail(store.refreshFailure)
             )
             PrimaryActionButton(title: "Try Again") {
                 Task { await store.checkAgain() }
@@ -233,17 +235,6 @@ struct PopoverView: View {
                 MeterRowView(row: row)
             }
         }
-    }
-
-    private var offlineDetail: String {
-        let lead: String = switch store.refreshFailure {
-        case .server: "OpenCode Go didn’t answer this time."
-        case .unreachable, .none: "GoScope couldn’t reach OpenCode Go."
-        }
-        guard let date = store.currentReading?.observedAt else {
-            return "\(lead) Check your connection and try again."
-        }
-        return "\(lead) Showing the last reading from \(Formatting.dayAndTime(date))."
     }
 
     // MARK: Forecast

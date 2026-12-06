@@ -298,6 +298,57 @@ struct StoreTests {
         #expect(after == before + 1)
     }
 
+    @Test("a manual refresh joins an in-flight automatic refresh")
+    func manualRefreshJoinsAutomaticRefresh() async throws {
+        let clock = ManualClock()
+        let gate = TransportGate()
+        let transport = StubHTTPTransport(status: 200, data: try Fixtures.meter())
+        let store = makeStore(
+            transport: transport,
+            credentials: FakeCredentialStore(),
+            clock: clock
+        )
+        _ = await store.addKey("sk-1234")
+        let before = await transport.requests.count
+
+        await transport.setHandler { request in
+            await gate.wait()
+            let response = HTTPURLResponse(
+                url: request.url!,
+                statusCode: 200,
+                httpVersion: "HTTP/1.1",
+                headerFields: [:]
+            )!
+            return (try Fixtures.meter(), response)
+        }
+
+        clock.advance(by: 120)
+        let automatic = Task { await store.refresh() }
+        for _ in 0..<100 {
+            if await transport.requests.count > before {
+                break
+            }
+            await Task.yield()
+        }
+        #expect(store.isRefreshing)
+
+        let manual = Task { await store.refresh() }
+        for _ in 0..<5 {
+            await Task.yield()
+        }
+        let during = await transport.requests.count
+        #expect(during == before + 1)
+
+        await gate.open()
+        await automatic.value
+        await manual.value
+
+        let after = await transport.requests.count
+        #expect(after == before + 1)
+        #expect(store.currentReading?.observedAt == clock.current)
+        #expect(store.isRefreshing == false)
+    }
+
     @Test("401 keeps the last reading and pauses automatic refresh")
     func unauthorizedKeepsReadingAndPauses() async throws {
         let transport = StubHTTPTransport(status: 200, data: try Fixtures.meter())
@@ -660,8 +711,8 @@ struct StoreTests {
         #expect(store.refreshFailure == nil)
     }
 
-    @Test("a server failure keeps the last reading and records a failed refresh")
-    func serverFailureKeepsReading() async throws {
+    @Test("an unusable response keeps the last reading and records a failed refresh")
+    func unusableResponseKeepsReading() async throws {
         let clock = ManualClock()
         let transport = StubHTTPTransport(status: 200, data: try Fixtures.meter())
         let store = makeStore(
@@ -686,7 +737,7 @@ struct StoreTests {
 
         #expect(store.connection == .connected)
         #expect(store.currentReading == lastReading)
-        #expect(store.refreshFailure == .server)
+        #expect(store.refreshFailure == .unusableResponse)
         #expect(store.lastCheckAt == clock.current)
         #expect(store.isRefreshing == false)
 
@@ -722,5 +773,25 @@ struct StoreTests {
         #expect(store.connection == .offline)
         #expect(store.currentReading == lastReading)
         #expect(store.refreshFailure == .unreachable)
+    }
+}
+
+private actor TransportGate {
+    private var isOpen = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    func wait() async {
+        if isOpen {
+            return
+        }
+        await withCheckedContinuation { waiters.append($0) }
+    }
+
+    func open() {
+        isOpen = true
+        for waiter in waiters {
+            waiter.resume()
+        }
+        waiters.removeAll()
     }
 }
