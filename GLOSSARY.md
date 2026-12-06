@@ -59,6 +59,15 @@ The OpenCode Go key GoScope uses to read the meter and usage export. It stays on
 **Rejected key**
 An API key OpenCode Go refuses (it answers 401). GoScope keeps the key and history and asks for a new key. Nothing is deleted automatically.
 
+**No usage access**
+The key is valid but its plan cannot read Go usage (the API answers 403). GoScope keeps the key and shows where to check the plan in the OpenCode Console.
+
+**Near limit**
+The monthly window is 85–99% used and not already at a limit. It turns the monthly row and the status item amber.
+
+**At limit**
+A usage window is marked rate-limited by the meter or has reached 100% used. The at-limit state names the blocking window or windows, turns the status item red, and suppresses the monthly forecast placeholder.
+
 **Sign-out**
 Removes the API key, all history, and the stored last-check timestamps. App preferences stay.
 
