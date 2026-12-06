@@ -179,11 +179,12 @@ on the 360 pt shell; the hairline border and window shadow stay. Glass is a
 surface, not an elevation: it does not lift content, rank windows, or add a
 second plane.
 
-Standard macOS 26 controls adopt Liquid Glass automatically. Settings keeps its
-inset data cards tonal; the popover shell and primary actions are the only
-custom glass. Primary actions use `PrimaryActionButton`, which applies the
-prominent glass style with the meter fill as its tint. Meter tracks, notices,
-and the forecast inset stay on the plane.
+Standard macOS 26 controls adopt Liquid Glass automatically. Settings uses the
+standard sidebar and grouped system Form sections; its section surfaces stay
+tonal, and the popover shell and primary actions are the only custom glass.
+Primary actions use `PrimaryActionButton`, which applies the prominent glass
+style with the meter fill as its tint. Meter tracks, notices, and the forecast
+inset stay on the plane.
 
 Glass must stay legible under Reduce Transparency, Increase Contrast, and both
 appearances. State is always carried by ink and words, never by translucency

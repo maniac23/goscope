@@ -117,12 +117,15 @@ tell application "System Events"
 
         repeat 30 times
             delay 0.2
-            try
-                if exists window "GoScope Settings" then
-                    set settingsWindow to window "GoScope Settings"
-                    exit repeat
-                end if
-            end try
+            repeat with candidate in windows
+                try
+                    if (value of attribute "AXIdentifier" of candidate) is "settings-window" then
+                        set settingsWindow to contents of candidate
+                        exit repeat
+                    end if
+                end try
+            end repeat
+            if settingsWindow is not missing value then exit repeat
         end repeat
         if settingsWindow is missing value then error "Settings window did not open"
 

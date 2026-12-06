@@ -9,7 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let navigation = SettingsNavigation()
     private var statusItem: NSStatusItem!
     private var panel: PopoverPanel!
-    private var settingsWindow: NSWindow?
+    private var settingsController: SettingsWindowController?
     private var keyMonitor: Any?
     private var meterTimer: Timer?
     private var sleepObserver: NSObjectProtocol?
@@ -275,28 +275,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     private func openSettings(_ tab: SettingsTab) {
         hidePanel()
-        navigation.tab = tab
 
-        if settingsWindow == nil {
-            buildSettingsWindow()
+        if settingsController == nil {
+            settingsController = SettingsWindowController(store: store, navigation: navigation)
         }
 
-        NSApp.activate(ignoringOtherApps: true)
-        settingsWindow?.makeKeyAndOrderFront(nil)
-    }
-
-    private func buildSettingsWindow() {
-        let root = SettingsView(store: store, navigation: navigation)
-        let hosting = NSHostingController(rootView: root)
-        let window = NSWindow(contentViewController: hosting)
-        window.title = "GoScope Settings"
-        window.styleMask = [.titled, .closable, .miniaturizable]
-        window.isReleasedWhenClosed = false
-        window.delegate = self
-        window.appearance = preferredAppearance
-        window.setContentSize(NSSize(width: 580, height: 540))
-        window.center()
-        settingsWindow = window
+        settingsController?.window?.appearance = preferredAppearance
+        settingsController?.show(tab: tab)
     }
 
     // MARK: Menu actions
@@ -418,7 +403,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     private func applyAppearance() {
         panel?.appearance = preferredAppearance
-        settingsWindow?.appearance = preferredAppearance
+        settingsController?.window?.appearance = preferredAppearance
     }
 
     private var preferredAppearance: NSAppearance? {

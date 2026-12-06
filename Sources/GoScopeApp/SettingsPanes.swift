@@ -1,0 +1,483 @@
+import SwiftUI
+import GoScopeCore
+
+// MARK: - Connection
+
+struct ConnectionSettingsPane: View {
+    let store: GoScopeStore
+
+    @State private var keyDraft = ""
+    @FocusState private var keyFieldFocused: Bool
+
+    var body: some View {
+        Form {
+            Section {
+                statusRow
+
+                if store.isKeyEntryOpen {
+                    keyEntry
+                } else if let note = stateNote {
+                    Text(note)
+                        .font(.gsLabel)
+                        .foregroundStyle(Palette.inkSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } header: {
+                Text("Connection")
+            } footer: {
+                Text("Read-only access to your OpenCode Go allowance.")
+            }
+
+            Section {
+                Link(destination: AppIdentity.consoleURL) {
+                    HStack(spacing: Spacing.micro) {
+                        Image(systemName: "key")
+                        Text("Create a Read only key in the OpenCode Console")
+                        Image(systemName: "arrow.up.right")
+                    }
+                    .font(.gsBody)
+                    .foregroundStyle(Palette.link)
+                }
+            } footer: {
+                Text("GoScope uses the key only to read your allowance. It never changes your plan, sends inference requests, or sees your prompts.")
+            }
+        }
+        .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
+        .contentMargins(.top, 8, for: .scrollContent)
+        .onAppear(perform: focusKeyFieldIfNeeded)
+        .onChange(of: store.isKeyEntryOpen) { _, isOpen in
+            if isOpen {
+                focusKeyField()
+            }
+        }
+    }
+
+    private var statusRow: some View {
+        HStack(alignment: .center, spacing: Spacing.base) {
+            statusIndicator
+
+            VStack(alignment: .leading, spacing: Spacing.micro) {
+                Text(statusName)
+                    .font(.gsTitle)
+                    .foregroundStyle(Palette.ink)
+                Text(statusMeta)
+                    .font(.gsLabel)
+                    .foregroundStyle(Palette.inkSecondary)
+            }
+
+            Spacer(minLength: Spacing.base)
+
+            if !store.isKeyEntryOpen && !isChecking {
+                statusActions
+            }
+        }
+    }
+
+    private var isChecking: Bool {
+        store.isValidatingKey || store.isRefreshing || store.connection == .checking
+    }
+
+    @ViewBuilder
+    private var statusIndicator: some View {
+        if isChecking {
+            ProgressView()
+                .controlSize(.small)
+                .frame(width: 10, height: 10)
+        } else {
+            Circle()
+                .fill(statusColor)
+                .frame(width: 8, height: 8)
+        }
+    }
+
+    private var statusName: String {
+        if isChecking {
+            return "Checking…"
+        }
+        switch store.connection {
+        case .notConnected: return "Not connected"
+        case .checking: return "Checking…"
+        case .connected: return "Connected"
+        case .rejected: return "Key rejected"
+        case .noUsageAccess: return "Can’t read Go usage"
+        case .offline: return "Offline"
+        }
+    }
+
+    private var statusMeta: String {
+        if isChecking {
+            if let lastCheckAt = store.lastCheckAt {
+                return "Trying OpenCode Go · \(Formatting.lastChecked(lastCheckAt))"
+            }
+            return "Trying OpenCode Go"
+        }
+
+        let ending = store.keyEndingText
+        let checked = Formatting.lastChecked(store.lastCheckAt)
+
+        switch store.connection {
+        case .notConnected:
+            return "Add a read-only key to see your allowance."
+        case .checking:
+            return "Trying OpenCode Go"
+        case .connected:
+            return [ending, checked].compactMap { $0 }.joined(separator: " · ")
+        case .rejected:
+            return [ending, checked, "OpenCode Go didn’t accept it"].compactMap { $0 }.joined(separator: " · ")
+        case .noUsageAccess:
+            return [ending, checked, "Valid, but no usage access"].compactMap { $0 }.joined(separator: " · ")
+        case .offline:
+            return [ending, checked, "Showing the last reading"].compactMap { $0 }.joined(separator: " · ")
+        }
+    }
+
+    private var statusColor: Color {
+        switch store.connection {
+        case .notConnected, .checking: Palette.inkTertiary
+        case .connected: Palette.green
+        case .rejected: Palette.red
+        case .noUsageAccess: Palette.amber
+        case .offline: Palette.grey
+        }
+    }
+
+    @ViewBuilder
+    private var statusActions: some View {
+        switch store.connection {
+        case .notConnected:
+            PrimaryActionButton(title: "Add Key") {
+                store.beginKeyEntry()
+            }
+            .accessibilityIdentifier("add-key")
+        case .checking:
+            EmptyView()
+        case .connected, .rejected:
+            Button("Replace Key…") {
+                store.beginKeyEntry()
+            }
+            .controlSize(.small)
+            .accessibilityIdentifier("replace-key")
+        case .noUsageAccess:
+            HStack(spacing: Spacing.tight) {
+                Button("Replace Key…") {
+                    store.beginKeyEntry()
+                }
+                .controlSize(.small)
+                .accessibilityIdentifier("replace-key")
+                Link("Open Console", destination: AppIdentity.consoleURL)
+                    .font(.gsBody)
+            }
+        case .offline:
+            Button("Try Again") {
+                Task { await store.checkAgain() }
+            }
+            .controlSize(.small)
+            .accessibilityIdentifier("try-again")
+        }
+    }
+
+    private var stateNote: String? {
+        switch store.connection {
+        case .notConnected:
+            return "GoScope never sees your prompts or sends requests to a model."
+        case .rejected:
+            return "The key is still on this Mac. Add a new read-only key to reconnect. Your history is kept."
+        case .noUsageAccess:
+            return "This key is valid, but it lacks Go usage access. Use a key with usage access, or check the key’s permissions in the OpenCode Console."
+        case .offline:
+            return "GoScope couldn’t reach OpenCode Go. Last check time is kept, and history stays readable."
+        case .checking:
+            return nil
+        case .connected:
+            return nil
+        }
+    }
+
+    private var keyEntry: some View {
+        VStack(alignment: .leading, spacing: Spacing.tight) {
+            Text(store.keySuffix == nil ? "Read-only key" : "New read-only key")
+                .font(.gsMicro)
+                .foregroundStyle(Palette.inkSecondary)
+
+            HStack(spacing: Spacing.tight) {
+                SecureField("Paste your read-only key", text: $keyDraft)
+                    .textFieldStyle(.roundedBorder)
+                    .font(.gsBody)
+                    .focused($keyFieldFocused)
+                    .onSubmit(submitKey)
+                    .disabled(store.isValidatingKey)
+                    .accessibilityIdentifier("key-field")
+
+                Button(action: submitKey) {
+                    if store.isValidatingKey {
+                        ProgressView()
+                            .controlSize(.small)
+                    } else {
+                        Text("Add")
+                    }
+                }
+                .disabled(keyDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || store.isValidatingKey)
+                .controlSize(.small)
+                .accessibilityIdentifier("submit-key")
+
+                Button("Cancel") {
+                    keyDraft = ""
+                    store.cancelKeyEntry()
+                }
+                .controlSize(.small)
+                .disabled(store.isValidatingKey)
+                .accessibilityIdentifier("cancel-key")
+            }
+
+            if let message = store.keyValidationMessage {
+                Text(message)
+                    .font(.gsLabel)
+                    .foregroundStyle(Palette.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text("Use a Read only key. GoScope never shows it again.")
+                    .font(.gsLabel)
+                    .foregroundStyle(Palette.inkSecondary)
+            }
+        }
+    }
+
+    private func focusKeyFieldIfNeeded() {
+        guard store.isKeyEntryOpen else { return }
+        focusKeyField()
+    }
+
+    private func focusKeyField() {
+        Task { @MainActor in
+            keyFieldFocused = true
+        }
+    }
+
+    private func submitKey() {
+        let key = keyDraft
+        Task { @MainActor in
+            let stored = await store.addKey(key)
+            if stored {
+                keyDraft = ""
+            }
+        }
+    }
+}
+
+// MARK: - General
+
+struct GeneralSettingsPane: View {
+    let store: GoScopeStore
+
+    var body: some View {
+        Form {
+            Section {
+                LabeledContent {
+                    Text("about every 5 minutes")
+                        .font(.gsBody)
+                        .foregroundStyle(Palette.inkSecondary)
+                } label: {
+                    VStack(alignment: .leading, spacing: Spacing.gap) {
+                        Text("Allowance")
+                            .font(.gsBody)
+                        Text("The live meter.")
+                            .font(.gsLabel)
+                            .foregroundStyle(Palette.inkSecondary)
+                    }
+                }
+
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.base) {
+                    VStack(alignment: .leading, spacing: Spacing.gap) {
+                        Text("Refresh now")
+                            .font(.gsBody)
+                        Text("Check the meter immediately.")
+                            .font(.gsLabel)
+                            .foregroundStyle(Palette.inkSecondary)
+                    }
+
+                    Spacer(minLength: Spacing.base)
+
+                    Button("Refresh Now") {
+                        Task { await store.checkAgain() }
+                    }
+                    .controlSize(.small)
+                }
+            } header: {
+                Text("Checking")
+            }
+
+            Section {
+                Picker("Appearance", selection: Binding(
+                    get: { store.appearance },
+                    set: { store.setAppearance($0) }
+                )) {
+                    ForEach(AppearancePreference.allCases, id: \.self) { appearance in
+                        Text(appearance.label).tag(appearance)
+                    }
+                }
+                .pickerStyle(.segmented)
+            } footer: {
+                Text("The menu bar icon always follows the system appearance.")
+            }
+        }
+        .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
+        .contentMargins(.top, 8, for: .scrollContent)
+    }
+}
+
+// MARK: - Data
+
+struct DataSettingsPane: View {
+    let store: GoScopeStore
+
+    @State private var showDeleteConfirmation = false
+
+    var body: some View {
+        Form {
+            Section {
+                dataRow(
+                    name: "Retention",
+                    note: "Meter readings older than this are pruned.",
+                    value: "30 days"
+                )
+                dataRow(
+                    name: "Storage",
+                    note: "The key is in the macOS Keychain; readings are in GoScope’s sandbox.",
+                    value: "This Mac only"
+                )
+                dataRow(
+                    name: "Usage history",
+                    note: "Daily requests, tokens, and list prices.",
+                    value: "Not connected yet"
+                )
+            } header: {
+                Text("On this Mac")
+            }
+
+            Section {
+                Button(role: .destructive) {
+                    showDeleteConfirmation = true
+                } label: {
+                    Text(deleteButtonTitle)
+                        .foregroundStyle(Palette.red)
+                }
+                .accessibilityIdentifier("delete-local-data")
+            } footer: {
+                Text(store.keySuffix == nil
+                     ? "Removes all local history from this Mac. No key is stored."
+                     : "Removes the key and all history from this Mac.")
+            }
+        }
+        .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
+        .contentMargins(.top, 8, for: .scrollContent)
+        .alert(deleteTitle, isPresented: $showDeleteConfirmation) {
+            Button("Cancel", role: .cancel) {}
+            Button("Delete", role: .destructive) {
+                Task { await store.signOutAndDelete() }
+            }
+        } message: {
+            Text("The key and history are removed from this Mac. Your OpenCode account and preferences are unchanged. This can’t be undone.")
+        }
+    }
+
+    private func dataRow(name: String, note: String, value: String) -> some View {
+        LabeledContent {
+            Text(value)
+                .font(.gsBody)
+                .foregroundStyle(Palette.inkSecondary)
+        } label: {
+            VStack(alignment: .leading, spacing: Spacing.gap) {
+                Text(name)
+                    .font(.gsBody)
+                Text(note)
+                    .font(.gsLabel)
+                    .foregroundStyle(Palette.inkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var deleteTitle: String {
+        store.keySuffix == nil ? "Delete all local data?" : "Sign out and delete local data?"
+    }
+
+    private var deleteButtonTitle: String {
+        store.keySuffix == nil ? "Delete All Local Data…" : "Sign Out and Delete Local Data…"
+    }
+}
+
+// MARK: - About
+
+struct AboutSettingsPane: View {
+    var body: some View {
+        Form {
+            Section {
+                HStack(alignment: .center, spacing: Spacing.frame) {
+                    appMark
+
+                    VStack(alignment: .leading, spacing: Spacing.gap) {
+                        Text(AppIdentity.displayName)
+                            .font(.gsHeadline)
+                        Text("Version \(AppIdentity.version) (\(AppIdentity.build))")
+                            .font(.gsLabel)
+                            .foregroundStyle(Palette.inkSecondary)
+                    }
+                }
+                .padding(.vertical, Spacing.micro)
+            }
+
+            Section {
+                aboutRow("Read-only key", "GoScope can read your allowance, never change your plan.")
+                aboutRow("No inference", "GoScope never sends prompts or test requests.")
+                aboutRow("Local first", "Meter readings stay in GoScope’s sandbox and are pruned after 30 days.")
+                aboutRow("No telemetry", "No analytics, crash reporting, or update checks.")
+            } header: {
+                Text("Read-only by design")
+            }
+
+            Section {
+                Link("GoScope documentation", destination: AppIdentity.documentationURL)
+                    .font(.gsBody)
+                    .foregroundStyle(Palette.link)
+            }
+        }
+        .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
+        .contentMargins(.top, 8, for: .scrollContent)
+    }
+
+    private var appMark: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
+                .fill(Palette.inset)
+
+            Image(systemName: "chart.bar.fill")
+                .resizable()
+                .scaledToFit()
+                .foregroundStyle(Palette.meterFill)
+                .padding(Spacing.inset)
+        }
+        .frame(width: 72, height: 72)
+        .overlay {
+            RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
+                .strokeBorder(Palette.separator, lineWidth: SurfaceMetrics.borderWidth)
+        }
+    }
+
+    private func aboutRow(_ name: String, _ note: String) -> some View {
+        LabeledContent {
+            Text(note)
+                .font(.gsLabel)
+                .foregroundStyle(Palette.inkSecondary)
+                .multilineTextAlignment(.trailing)
+                .fixedSize(horizontal: false, vertical: true)
+        } label: {
+            Text(name)
+                .font(.gsMicro)
+                .foregroundStyle(Palette.ink)
+        }
+    }
+}

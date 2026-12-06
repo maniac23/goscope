@@ -55,8 +55,15 @@ eye on a macOS 26 display.
 - [x] Reduce Transparency leaves the popover readable and the hairline border visible.
 - [x] Increase Contrast strengthens text and borders without washing out the meter.
 - [x] Primary actions (Add Key, Open Settings, Try Again, Settings Add Key) read as prominent glass with the meter-blue tint and stay legible in light and dark.
-- [x] Settings keeps standard macOS 26 controls and tonal inset cards.
+- [x] Settings uses the sidebar and grouped system Form layout with tonal section surfaces and standard macOS 26 controls; its content cards are not custom glass.
 - [x] The status item stays a template symbol and does not pick up a glass treatment.
+
+## Settings window
+
+- [x] Settings opens with a 200 pt sidebar (Connection, General, Data, About), grouped pane content, and toolbar back/forward controls.
+- [x] The window is resizable, stops at the 620 pt width and 460 pt content minimum (about 512 pt including the toolbar), and restores its size after relaunch.
+- [x] Each pane scrolls when the window is short; the Connection key field focuses when key entry opens.
+- [x] Back/forward move between visited panes and disable at the ends of the history.
 
 ## Status item and popover
 
