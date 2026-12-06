@@ -10,6 +10,31 @@ freshness checks, and the #32 cadence checks, plus the remaining human-only
 checks: real sleep/wake, real OpenCode Go responses, Keychain prompts, privacy
 inspection, and the Liquid Glass appearance checks.
 
+## Staging limits and errors
+
+The live API returns whatever the account is doing, so a 403, a near-limit or
+at-limit reading, a rate-limited window, and the offline and stale states have
+to be staged. Serve them locally with `scripts/qa-mock-addon.py`:
+
+1. `mkdir -p /tmp/goscope-qa` and write `state.json` there (shape in the addon
+   header; `code`, `body`, `delay`, `mode`).
+2. Start the proxy:
+   `GOSCOPE_QA_MOCK_STATE=/tmp/goscope-qa/state.json mitmdump -q --listen-port 8080 -s scripts/qa-mock-addon.py`.
+3. Trust `~/.mitmproxy/mitmproxy-ca-cert.pem`, then
+   `networksetup -setwebproxy "Wi-Fi" 127.0.0.1 8080` and
+   `networksetup -setsecurewebproxy "Wi-Fi" 127.0.0.1 8080`.
+4. With the popover open, change `state.json` and reread with ⌘R;
+   `requests.log` beside the state file records every `REQ` and `SENT`, which is
+   how in-flight windows and request counts are checked.
+5. Undo: `networksetup -setwebproxystate "Wi-Fi" off` and the same for
+   `-setsecurewebproxystate`, `security delete-certificate -c mitmproxy -t`,
+   `brew uninstall --cask mitmproxy`, then delete `/tmp/goscope-qa`.
+
+Two traps: `log show --info` evicts within minutes, so count cadence ticks with
+a live `log stream`; and URLSession retries a reset connection, so stop the
+proxy to force the offline state rather than setting `mode: "transport"`. A 401
+pauses refreshes, so save a key again to recover and continue.
+
 ## Build and identity
 
 - [x] `swift test` passes.

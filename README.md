@@ -48,6 +48,13 @@ focus, paste, and activation policy. See
 [`docs/manual-qa.md`](./docs/manual-qa.md) for the remaining human-only checks:
 real OpenCode Go responses, Keychain prompts, and privacy inspection.
 
+The live API cannot produce a 403, a near-limit or at-limit reading, or a
+rate-limited window on demand. Stage those with
+[`scripts/qa-mock-addon.py`](./scripts/qa-mock-addon.py): run it under
+mitmdump, trust the mitmproxy CA for the session, and point the active network
+service at 127.0.0.1:8080. `docs/manual-qa.md` has the state file shape and the
+clean-up steps.
+
 ## Identity
 
 Bundle identifier `io.github.maniac23.goscope`; Keychain service
