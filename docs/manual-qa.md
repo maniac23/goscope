@@ -60,7 +60,7 @@ eye on a macOS 26 display.
 
 ## Settings window
 
-- [x] Settings opens with a 200 pt sidebar (Connection, General, Data, About), grouped pane content, and toolbar back/forward controls.
+- [x] Settings opens with a resizable 220–260 pt sidebar (220 pt default; Connection, General, Data, About), grouped pane content, and toolbar back/forward controls.
 - [x] The window is resizable, stops at the 620 pt width and 460 pt content minimum (about 512 pt including the toolbar), and restores its size after relaunch.
 - [x] Each pane scrolls when the window is short; the Connection key field focuses when key entry opens.
 - [x] Back/forward move between visited panes and disable at the ends of the history.

@@ -56,7 +56,8 @@ struct SettingsView: View {
     var body: some View {
         NavigationSplitView(columnVisibility: .constant(.all)) {
             SettingsSidebarView(selectedTab: selectedTab)
-                .navigationSplitViewColumnWidth(min: 200, ideal: 200, max: 200)
+                .frame(minWidth: 220, idealWidth: 220, maxWidth: 260)
+                .navigationSplitViewColumnWidth(min: 220, ideal: 220, max: 260)
                 .toolbar(removing: .sidebarToggle)
         } detail: {
             SettingsDetailView(tab: navigation.tab, store: store)
@@ -142,6 +143,7 @@ private struct SettingsSidebarView: View {
             List(selection: $selectedTab) {
                 ForEach(SettingsTab.allCases) { tab in
                     Label(tab.title, systemImage: tab.systemImage)
+                        .padding(.vertical, Spacing.micro)
                         .tag(tab)
                         .accessibilityIdentifier("settings-tab-\(tab.rawValue)")
                 }
