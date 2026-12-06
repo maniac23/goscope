@@ -23,6 +23,11 @@ Dependencies point inward. Core never imports Data or App.
   `GoScopeTestSupport`.
 - Deterministic tests use `ManualClock` and stub transports; they do not touch
   the network, Keychain, or SwiftData on disk.
+- Time-based tests advance `ManualClock` across the request, not only between
+  ticks. A schedule measured from a completion timestamp must budget for
+  request latency; assert just inside and just outside the boundary.
+- Reuse `StoreFactory` and `Builders` from `GoScopeTestSupport`; put shared
+  setup there instead of copying it between suites.
 - Every bug fix gets a regression test at the lowest layer that can express it.
 
 ## AppKit shell

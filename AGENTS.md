@@ -33,6 +33,7 @@ runs on every push.
 
 For AppKit work — status item, panels, menus, focus, activation policy — load
 the `macos-patterns` skill. For Settings windows, load `macos-settings-ui`.
+Sleep/wake, timers, and menu bar lifecycle: `docs/research/macos-menubar-lifecycle.md`.
 
 ## Design
 

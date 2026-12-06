@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-swift test
+swift test -q
 ./scripts/build-app.sh --no-open
 
 codesign --verify --strict --verbose=2 GoScope.app
