@@ -473,6 +473,7 @@ struct StoreTests {
         #expect(store.connection == .rejected)
         #expect(store.statusItemState == .rejected)
         #expect(store.statusWord == "key rejected")
+        #expect(store.statusItemAccessibilityLabel == "GoScope, key rejected. Opens GoScope.")
 
         store.beginKeyEntry()
         let replaced = await store.addKey("sk-new-2222")
@@ -484,6 +485,7 @@ struct StoreTests {
         #expect(store.currentReading != nil)
         #expect(store.statusItemState == .none)
         #expect(store.statusWord == "up to date")
+        #expect(store.statusItemAccessibilityLabel == "GoScope, up to date. Opens GoScope.")
         #expect(store.isPaused == false)
         #expect(store.isKeyEntryOpen == false)
     }

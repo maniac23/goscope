@@ -201,16 +201,16 @@ struct StatusDerivationTests {
     @Test("the status item's label combines GoScope with the state word")
     func statusItemAccessibilityLabel() {
         let cases: [(ConnectionState, MeterReading?, String)] = [
-            (.connected, reading(monthly: 51), "GoScope, up to date"),
-            (.rejected, reading(monthly: 100), "GoScope, key rejected"),
-            (.connected, reading(monthly: 100), "GoScope, at limit"),
-            (.noUsageAccess, reading(monthly: 51), "GoScope, no usage access"),
-            (.connected, reading(age: 20 * 60), "GoScope, stale"),
-            (.offline, reading(monthly: 51), "GoScope, offline"),
-            (.connected, reading(monthly: 90), "GoScope, near limit"),
-            (.checking, nil, "GoScope, checking"),
-            (.notConnected, nil, "GoScope, not connected"),
-            (.connected, nil, "GoScope, no readings yet")
+            (.connected, reading(monthly: 51), "GoScope, up to date. Opens GoScope."),
+            (.rejected, reading(monthly: 100), "GoScope, key rejected. Opens GoScope."),
+            (.connected, reading(monthly: 100), "GoScope, at limit. Opens GoScope."),
+            (.noUsageAccess, reading(monthly: 51), "GoScope, no usage access. Opens GoScope."),
+            (.connected, reading(age: 20 * 60), "GoScope, stale. Opens GoScope."),
+            (.offline, reading(monthly: 51), "GoScope, offline. Opens GoScope."),
+            (.connected, reading(monthly: 90), "GoScope, near limit. Opens GoScope."),
+            (.checking, nil, "GoScope, checking. Opens GoScope."),
+            (.notConnected, nil, "GoScope, not connected. Opens GoScope."),
+            (.connected, nil, "GoScope, no readings yet. Opens GoScope.")
         ]
 
         for (connection, reading, expected) in cases {
@@ -233,5 +233,108 @@ struct StatusDerivationTests {
                 now: now
             ) == .limit)
         }
+    }
+
+    @Test("near limit applies only to the monthly window")
+    func nearLimitIsMonthlyOnly() {
+        #expect(StatusDerivation.statusItem(
+            connection: .connected,
+            reading: reading(rolling: 90),
+            now: now
+        ) == .none)
+        #expect(StatusDerivation.statusItem(
+            connection: .connected,
+            reading: reading(weekly: 90),
+            now: now
+        ) == .none)
+        #expect(StatusDerivation.statusItem(
+            connection: .connected,
+            reading: reading(monthly: 90),
+            now: now
+        ) == .nearLimit)
+    }
+
+    @Test("the status item, header, notices, and rows share one vocabulary")
+    func stateCopyIsConsistent() {
+        let cases: [(ConnectionState, MeterReading, String, String)] = [
+            (.rejected, reading(monthly: 51), "key rejected", "Key rejected"),
+            (.connected, reading(monthly: 100), "at limit", "At limit"),
+            (.noUsageAccess, reading(monthly: 51), "no usage access", "No usage access"),
+            (.connected, reading(age: 20 * 60), "stale", "Stale"),
+            (.offline, reading(monthly: 51), "offline", "Offline"),
+            (.connected, reading(monthly: 90), "near limit", "Near limit")
+        ]
+
+        for (connection, reading, word, title) in cases {
+            let presentation = StatusDerivation.statusItemPresentation(
+                connection: connection,
+                reading: reading,
+                now: now
+            )
+            #expect(presentation.word == word)
+            #expect(
+                presentation.accessibilityLabel
+                    == "GoScope, \(word). Opens GoScope."
+            )
+            #expect(
+                StatusDerivation.header(
+                    connection: connection,
+                    reading: reading,
+                    isRefreshing: false,
+                    now: now
+                ).word == title
+            )
+        }
+
+        let rejected = ConnectionNotice.derive(connection: .rejected, keySuffix: "1234")
+        #expect(rejected?.title == "Key rejected")
+        #expect(
+            rejected?.title
+                == StatusDerivation.header(
+                    connection: .rejected,
+                    reading: reading(monthly: 51),
+                    isRefreshing: false,
+                    now: now
+                ).word
+        )
+
+        let noAccess = ConnectionNotice.derive(connection: .noUsageAccess, keySuffix: "1234")
+        #expect(noAccess?.title == "No usage access")
+        #expect(
+            noAccess?.title
+                == StatusDerivation.header(
+                    connection: .noUsageAccess,
+                    reading: reading(monthly: 51),
+                    isRefreshing: false,
+                    now: now
+                ).word
+        )
+
+        let limit = LimitNotice.derive(reading: reading(monthly: 100), now: now)
+        #expect(limit?.title == "At limit")
+        #expect(
+            limit?.title
+                == StatusDerivation.header(
+                    connection: .connected,
+                    reading: reading(monthly: 100),
+                    isRefreshing: false,
+                    now: now
+                ).word
+        )
+
+        let nearRow = MeterRowDisplay(
+            window: .monthly,
+            usage: Builders.window(percent: 90)
+        )
+        #expect(nearRow.attentionWord == "Near limit")
+        #expect(
+            nearRow.attentionWord
+                == StatusDerivation.header(
+                    connection: .connected,
+                    reading: reading(monthly: 90),
+                    isRefreshing: false,
+                    now: now
+                ).word
+        )
     }
 }

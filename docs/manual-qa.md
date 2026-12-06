@@ -1,9 +1,10 @@
 # Manual QA — walking skeleton (#28), three-window popover (#29), durable history (#30), freshness and refresh (#31), automatic cadence (#32), connection and limit states (#33)
 
-Automated coverage lives in `swift test`, `./scripts/check.sh`, and
-`./scripts/qa-ui.sh` (on an unlocked interactive desktop). The scripts cover
-tests, build, signing, entitlements, `LSUIElement`, the macOS 26 floor, the
-status item, popover, Settings, focus, paste, and activation policy. This list
+Automated coverage lives in `swift test`, `./scripts/check.sh` (including the
+UI-token lint), and `./scripts/qa-ui.sh` (on an unlocked interactive desktop).
+The scripts cover tests, build, signing, entitlements, `LSUIElement`, the macOS
+26 floor, the status item, popover, Settings, focus, paste, and activation
+policy. This list
 records the #28 run, the #29 follow-up, the #30 durable-history check, the #31
 freshness checks, and the #32 cadence checks, plus the remaining human-only
 checks: real sleep/wake, real OpenCode Go responses, Keychain prompts, privacy
@@ -13,7 +14,7 @@ inspection, and the Liquid Glass appearance checks.
 
 - [x] `swift test` passes.
 - [x] `./scripts/check.sh` passes.
-- [x] `./scripts/qa-ui.sh` passes with Accessibility permission on an unlocked desktop.
+- [x] `./scripts/qa-ui.sh` passes with Accessibility permission on an unlocked desktop. Exit 2 is a **SKIP (environment)**, not a product failure.
 - [x] `./scripts/build-app.sh --no-open` succeeds.
 - [x] `codesign -dvv GoScope.app` reports `Identifier=io.github.maniac23.goscope` and `flags=0x2(adhoc)`.
 - [x] `codesign -d --entitlements - GoScope.app` shows `com.apple.security.app-sandbox` and `com.apple.security.network.client`.
@@ -132,14 +133,15 @@ labels are covered by deterministic tests in `StatusDerivationTests`,
 VoiceOver, and both appearances.
 
 - [ ] A rejected key shows a red **Key rejected** notice with `Key ending XXXX`, an **Open Settings** button, and an **Open Console** link; the popover keeps all three rows and the last observation time.
-- [ ] A key with no usage access shows an amber **No Go usage access** notice with `Key ending XXXX`, an **Open Settings** button, and an **Open Console** link.
+- [ ] A key with no usage access shows an amber **No usage access** notice with `Key ending XXXX`, an **Open Settings** button, and an **Open Console** link.
 - [ ] From the rejected or no-access notice, **Open Settings** lands on Connection with Replace Key ready, and **Open Console** opens the OpenCode Console in the browser.
 - [ ] Replacing a rejected key with a valid Read only key closes the key field, returns the popover to the three rows, and removes the status item warning dot without a relaunch.
-- [ ] With the monthly window at 84%, the row and status item stay normal; at 85% and 99% the monthly row is amber and the status item shows the amber near-limit dot; at 100% the row is red and the item shows the red at-limit dot.
+- [ ] With the monthly window at 84%, the row and status item stay normal; at 85% and 99% the monthly row is amber with the words **Near limit** and the header reads **Near limit · Updated …**; at 100% the row is red with **At limit**, the header reads **At limit · Updated …**, and the item shows the red at-limit dot.
 - [ ] A rate-limited 5-hour or weekly window shows a red **At limit** notice naming that window, even when its percentage is below 100, and the monthly forecast placeholder is absent.
+- [ ] An at-limit reading older than fifteen minutes qualifies the claim with **As of HH:mm** (or the date) in the notice, while the header still says **At limit · Updated …**.
 - [ ] With more than one window at its limit, the notice names each blocking window (for example **5-hour and monthly**); with all three, it says **All three windows**.
 - [ ] The status item shows no percentage in any state, and its warning dot follows 401, limit, 403, stale, offline, near limit, none in that order.
-- [ ] VoiceOver on the status item reads **GoScope** plus the state word, including **key rejected**, **at limit**, **near limit**, **stale**, **offline**, **no usage access**, and **up to date**; a state change is announced without relying on the dot colour.
+- [ ] VoiceOver on the status item reads **GoScope** plus the state word, including **key rejected**, **at limit**, **near limit**, **stale**, **offline**, **no usage access**, and **up to date**, then **Opens GoScope**; the tooltip uses the same sentence, and a state change is announced without relying on the dot colour. Launching silently seeds the label without announcing **not connected**.
 - [ ] VoiceOver on each notice reads the title, key ending, and detail as one element; the Settings and Console controls remain separately reachable.
 - [ ] Light and Dark appearance: the red rejected/at-limit notice, the amber no-access/near-limit notice, the alert ink, and the meter tones stay legible, and Increase Contrast does not wash them out.
 

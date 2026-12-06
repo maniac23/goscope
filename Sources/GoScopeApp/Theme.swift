@@ -63,13 +63,6 @@ extension WarningTone {
         }
     }
 
-    var noticeTone: NoticeView.Tone {
-        switch self {
-        case .red: .red
-        case .amber: .amber
-        case .grey: .grey
-        }
-    }
 }
 
 extension Font {
@@ -79,18 +72,37 @@ extension Font {
     static let gsBody = Font.system(size: 12, weight: .regular)
     static let gsLabel = Font.system(size: 11, weight: .regular)
     static let gsMicro = Font.system(size: 11, weight: .medium)
+    static let gsIcon = Font.system(size: 12, weight: .medium)
+}
+
+// MARK: - Layout tokens
+
+enum Spacing {
+    /// An intentional zero gap for rows separated by a divider.
+    static let none: CGFloat = 0
+    static let gap: CGFloat = 2
+    static let micro: CGFloat = 4
+    static let tight: CGFloat = 7
+    static let base: CGFloat = 9
+    static let inset: CGFloat = 14
+    static let frame: CGFloat = 16
+}
+
+enum Radius {
+    static let panel: CGFloat = 12
+    static let control: CGFloat = 7
+    static let cell: CGFloat = 1
 }
 
 // MARK: - Surface
 
 enum SurfaceMetrics {
-    static let panelRadius: CGFloat = 12
     static let borderWidth: CGFloat = 0.5
 }
 
 private struct PanelSurface: ViewModifier {
     private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: SurfaceMetrics.panelRadius, style: .continuous)
+        RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
     }
 
     func body(content: Content) -> some View {

@@ -68,6 +68,24 @@ struct MeterPresentationTests {
         #expect(row.attentionTone == tone)
     }
 
+    @Test("the monthly attention word pairs with its tone", arguments: [
+        (84, String?.none),
+        (85, "Near limit"),
+        (99, "Near limit"),
+        (100, "At limit")
+    ])
+    func monthlyAttentionWord(percent: Int, word: String?) {
+        let row = MeterRowDisplay(
+            window: .monthly,
+            usage: Builders.window(percent: percent),
+            resetFormat: utc
+        )
+        #expect(row.attentionWord == word)
+        if let word {
+            #expect(row.accessibilityLabel.contains(word.lowercased()) == true)
+        }
+    }
+
     @Test("a rate-limited non-monthly row stays blue and is named by the notice")
     func rateLimitedNonMonthlyRowHasNoAttentionTone() {
         let row = MeterRowDisplay(
@@ -134,7 +152,11 @@ struct MeterPresentationTests {
 
     @Test("no key shows plain-language copy with an Add Key action")
     func noKeyState() {
-        let content = PopoverMeterContent.derive(connection: .notConnected, reading: nil)
+        let content = PopoverMeterContent.derive(
+            connection: .notConnected,
+            reading: nil,
+            now: Builders.defaultDate
+        )
 
         guard case .noKey(let message) = content else {
             Issue.record("Expected the no-key state, got \(content).")
@@ -148,7 +170,11 @@ struct MeterPresentationTests {
 
     @Test("checking shows progress copy with an Open Settings action")
     func checkingState() {
-        let content = PopoverMeterContent.derive(connection: .checking, reading: nil)
+        let content = PopoverMeterContent.derive(
+            connection: .checking,
+            reading: nil,
+            now: Builders.defaultDate
+        )
 
         guard case .checking(let message) = content else {
             Issue.record("Expected the checking state, got \(content).")
@@ -162,7 +188,11 @@ struct MeterPresentationTests {
 
     @Test("connected without a reading offers a Refresh action")
     func noReadingsState() {
-        let content = PopoverMeterContent.derive(connection: .connected, reading: nil)
+        let content = PopoverMeterContent.derive(
+            connection: .connected,
+            reading: nil,
+            now: Builders.defaultDate
+        )
 
         guard case .noReadings(let message) = content else {
             Issue.record("Expected the no-readings state, got \(content).")
@@ -178,6 +208,7 @@ struct MeterPresentationTests {
         let content = PopoverMeterContent.derive(
             connection: .checking,
             reading: Builders.reading(),
+            now: Builders.defaultDate,
             resetFormat: utc
         )
 
@@ -196,6 +227,7 @@ struct MeterPresentationTests {
             let content = PopoverMeterContent.derive(
                 connection: connection,
                 reading: reading,
+                now: Builders.defaultDate,
                 resetFormat: utc
             )
 
@@ -209,9 +241,13 @@ struct MeterPresentationTests {
 
     @Test("connection failures without a reading leave the notice to the view")
     func unavailableWithoutReading() {
-        #expect(PopoverMeterContent.derive(connection: .rejected, reading: nil) == .unavailable)
-        #expect(PopoverMeterContent.derive(connection: .noUsageAccess, reading: nil) == .unavailable)
-        #expect(PopoverMeterContent.derive(connection: .offline, reading: nil) == .unavailable)
+        for connection in [ConnectionState.rejected, .noUsageAccess, .offline] {
+            #expect(PopoverMeterContent.derive(
+                connection: connection,
+                reading: nil,
+                now: Builders.defaultDate
+            ) == .unavailable)
+        }
     }
 
     // MARK: Connection notices
@@ -233,7 +269,7 @@ struct MeterPresentationTests {
         let notice = ConnectionNotice.derive(connection: .noUsageAccess, keySuffix: "9876")
 
         #expect(notice?.tone == .amber)
-        #expect(notice?.title == "No Go usage access")
+        #expect(notice?.title == "No usage access")
         #expect(notice?.keyEnding == "Key ending 9876")
         #expect(notice?.detail.contains("can’t read Go usage") == true)
         #expect(notice?.links == [.settings, .console])
@@ -251,14 +287,18 @@ struct MeterPresentationTests {
 
     @Test("no limit notice below one hundred percent or without a reading")
     func noLimitNoticeBelowLimit() {
-        #expect(LimitNotice.derive(reading: nil) == nil)
-        #expect(LimitNotice.derive(reading: Builders.reading(monthly: Builders.window(percent: 99))) == nil)
+        #expect(LimitNotice.derive(reading: nil, now: Builders.defaultDate) == nil)
+        #expect(LimitNotice.derive(
+            reading: Builders.reading(monthly: Builders.window(percent: 99)),
+            now: Builders.defaultDate
+        ) == nil)
     }
 
     @Test("the monthly limit names the monthly window")
     func monthlyLimitNotice() {
         let notice = LimitNotice.derive(
-            reading: Builders.reading(monthly: Builders.window(percent: 100))
+            reading: Builders.reading(monthly: Builders.window(percent: 100)),
+            now: Builders.defaultDate
         )
 
         #expect(notice?.title == "At limit")
@@ -273,7 +313,8 @@ struct MeterPresentationTests {
             reading: Builders.reading(
                 rolling: Builders.window(percent: 5, status: .rateLimited),
                 monthly: Builders.window(percent: 40, status: .rateLimited)
-            )
+            ),
+            now: Builders.defaultDate
         )
 
         #expect(notice?.windows == [.rolling, .monthly])
@@ -287,7 +328,8 @@ struct MeterPresentationTests {
                 rolling: Builders.window(percent: 100),
                 weekly: Builders.window(percent: 100),
                 monthly: Builders.window(percent: 100)
-            )
+            ),
+            now: Builders.defaultDate
         )
 
         #expect(notice?.windows == UsageWindow.allCases)
@@ -299,6 +341,7 @@ struct MeterPresentationTests {
         let limited = PopoverMeterContent.derive(
             connection: .connected,
             reading: Builders.reading(monthly: Builders.window(percent: 100)),
+            now: Builders.defaultDate,
             resetFormat: utc
         )
 
@@ -312,11 +355,63 @@ struct MeterPresentationTests {
         let below = PopoverMeterContent.derive(
             connection: .connected,
             reading: Builders.reading(monthly: Builders.window(percent: 99)),
+            now: Builders.defaultDate,
             resetFormat: utc
         )
         guard case .rows = below else {
             Issue.record("Expected rows below the limit, got \(below).")
             return
         }
+    }
+
+    @Test("a rejected key outranks a limit in the popover")
+    func rejectedKeySuppressesLimit() {
+        let content = PopoverMeterContent.derive(
+            connection: .rejected,
+            reading: Builders.reading(monthly: Builders.window(percent: 100)),
+            now: Builders.defaultDate,
+            resetFormat: utc
+        )
+
+        guard case .rows = content else {
+            Issue.record("Expected rows, got \(content).")
+            return
+        }
+    }
+
+    @Test("a limit outranks no access and offline in the popover")
+    func limitOutranksNoAccessAndOffline() {
+        for connection in [ConnectionState.noUsageAccess, .offline] {
+            let content = PopoverMeterContent.derive(
+                connection: connection,
+                reading: Builders.reading(monthly: Builders.window(percent: 100)),
+                now: Builders.defaultDate,
+                resetFormat: utc
+            )
+
+            guard case .atLimit = content else {
+                Issue.record("Expected the at-limit state for \(connection), got \(content).")
+                continue
+            }
+        }
+    }
+
+    @Test("a stale reading qualifies the at-limit claim with its age")
+    func staleLimitNoticeIsQualified() {
+        let observedAt = Builders.defaultDate.addingTimeInterval(-20 * 60)
+        let notice = LimitNotice.derive(
+            reading: Builders.reading(
+                observedAt: observedAt,
+                monthly: Builders.window(percent: 100)
+            ),
+            now: Builders.defaultDate,
+            format: FreshnessFormat(
+                timeZone: TimeZone(identifier: "UTC")!,
+                locale: Locale(identifier: "en_US")
+            )
+        )
+
+        #expect(notice?.freshness?.hasPrefix("As of ") == true)
+        #expect(notice?.detail.hasPrefix("As of ") == true)
     }
 }

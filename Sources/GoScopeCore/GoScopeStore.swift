@@ -54,29 +54,25 @@ public final class GoScopeStore {
         StatusDerivation.freshness(reading: currentReading, now: clock.now())
     }
 
-    public var statusItemState: StatusItemState {
-        StatusDerivation.statusItem(
+    public var statusItemPresentation: StatusItemPresentation {
+        StatusDerivation.statusItemPresentation(
             connection: connection,
             reading: currentReading,
             now: clock.now()
         )
     }
 
+    public var statusItemState: StatusItemState {
+        statusItemPresentation.state
+    }
+
     public var statusWord: String {
-        StatusDerivation.statusWord(
-            connection: connection,
-            reading: currentReading,
-            now: clock.now()
-        )
+        statusItemPresentation.word
     }
 
     /// The status item's VoiceOver label. Every state is a word, never a colour.
     public var statusItemAccessibilityLabel: String {
-        StatusDerivation.statusItemAccessibilityLabel(
-            connection: connection,
-            reading: currentReading,
-            now: clock.now()
-        )
+        statusItemPresentation.accessibilityLabel
     }
 
     public var isPaused: Bool {

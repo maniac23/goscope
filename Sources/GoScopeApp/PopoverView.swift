@@ -6,14 +6,14 @@ struct PopoverView: View {
     let openSettings: (SettingsTab) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: Spacing.inset) {
             header
             contentSection
             footer
             // Fill the hosting view so the glass surface rounds the bottom edge too.
             Spacer(minLength: 0)
         }
-        .padding(16)
+        .padding(Spacing.frame)
         .frame(width: 360)
         .panelSurface()
     }
@@ -21,7 +21,7 @@ struct PopoverView: View {
     // MARK: Header
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 9) {
+        HStack(alignment: .center, spacing: Spacing.base) {
             Text("GoScope")
                 .font(.gsTitle)
                 .foregroundStyle(Palette.ink)
@@ -38,7 +38,7 @@ struct PopoverView: View {
                     now: context.date
                 )
 
-                HStack(spacing: 4) {
+                HStack(spacing: Spacing.micro) {
                     if store.isRefreshing || store.connection == .checking {
                         ProgressView()
                             .controlSize(.mini)
@@ -65,7 +65,7 @@ struct PopoverView: View {
                 Task { await store.refresh() }
             } label: {
                 Image(systemName: "arrow.clockwise")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.gsIcon)
                     .foregroundStyle(Palette.inkSecondary)
                     .frame(width: 28, height: 28)
             }
@@ -77,25 +77,33 @@ struct PopoverView: View {
 
     // MARK: State
 
-    @ViewBuilder
     private var contentSection: some View {
+        TimelineView(
+            .periodic(from: .now, by: StatusDerivation.headerRefreshInterval)
+        ) { context in
+            contentBody(now: context.date)
+        }
+    }
+
+    @ViewBuilder
+    private func contentBody(now: Date) -> some View {
         refreshFailureNotice
         connectionNotice
 
         switch PopoverMeterContent.derive(
             connection: store.connection,
-            reading: store.currentReading
+            reading: store.currentReading,
+            now: now
         ) {
         case .noKey(let message), .noReadings(let message):
             messageSection(message)
         case .checking(let message):
             checkingSection(message)
         case .rows(let rows):
-            meterRows(rows)
-            forecastPlaceholder
+            meterRows(rows, includesForecast: true)
         case .atLimit(let notice, let rows):
             limitSection(notice)
-            meterRows(rows)
+            meterRows(rows, includesForecast: false)
         case .unavailable:
             EmptyView()
         }
@@ -106,7 +114,7 @@ struct PopoverView: View {
     @ViewBuilder
     private var refreshFailureNotice: some View {
         if store.connection == .connected, let failure = store.refreshFailure {
-            VStack(alignment: .leading, spacing: 9) {
+            VStack(alignment: .leading, spacing: Spacing.base) {
                 NoticeView(
                     tone: .grey,
                     title: "Couldn’t refresh",
@@ -143,10 +151,10 @@ struct PopoverView: View {
     }
 
     private func keyNoticeSection(_ notice: ConnectionNotice) -> some View {
-        VStack(alignment: .leading, spacing: 9) {
-            VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: Spacing.base) {
+            VStack(alignment: .leading, spacing: Spacing.micro) {
                 NoticeView(
-                    tone: notice.tone.noticeTone,
+                    tone: notice.tone,
                     title: notice.title,
                     text: notice.detail
                 )
@@ -154,13 +162,13 @@ struct PopoverView: View {
                     Text(ending)
                         .font(.gsLabel)
                         .foregroundStyle(Palette.inkSecondary)
-                        .padding(.leading, 2)
+                        .padding(.leading, Spacing.gap)
                 }
             }
             .accessibilityElement(children: .combine)
             .accessibilityLabel(notice.accessibilityLabel)
 
-            HStack(spacing: 12) {
+            HStack(spacing: Spacing.base) {
                 if notice.links.contains(.settings) {
                     PrimaryActionButton(title: "Open Settings") {
                         openSettings(.connection)
@@ -186,7 +194,7 @@ struct PopoverView: View {
     }
 
     private var offlineSection: some View {
-        VStack(alignment: .leading, spacing: 7) {
+        VStack(alignment: .leading, spacing: Spacing.tight) {
             NoticeView(
                 tone: .grey,
                 title: "Offline",
@@ -199,7 +207,7 @@ struct PopoverView: View {
     }
 
     private func messageSection(_ message: MeterMessage) -> some View {
-        VStack(alignment: .leading, spacing: 7) {
+        VStack(alignment: .leading, spacing: Spacing.tight) {
             Text(message.title)
                 .font(.gsHeadline)
                 .foregroundStyle(Palette.ink)
@@ -216,11 +224,11 @@ struct PopoverView: View {
     }
 
     private func checkingSection(_ message: MeterMessage) -> some View {
-        VStack(alignment: .leading, spacing: 7) {
-            HStack(spacing: 9) {
+        VStack(alignment: .leading, spacing: Spacing.tight) {
+            HStack(spacing: Spacing.base) {
                 ProgressView()
                     .controlSize(.small)
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: Spacing.gap) {
                     Text(message.title)
                         .font(.gsTitle)
                         .foregroundStyle(Palette.ink)
@@ -249,10 +257,13 @@ struct PopoverView: View {
         }
     }
 
-    private func meterRows(_ rows: [MeterRowDisplay]) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+    private func meterRows(_ rows: [MeterRowDisplay], includesForecast: Bool) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.inset) {
             ForEach(rows, id: \.window) { row in
                 MeterRowView(row: row)
+            }
+            if includesForecast {
+                forecastPlaceholder
             }
         }
     }
@@ -260,7 +271,7 @@ struct PopoverView: View {
     // MARK: Forecast
 
     private var forecastPlaceholder: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: Spacing.micro) {
             Text("Monthly forecast")
                 .font(.gsMicro)
                 .foregroundStyle(Palette.inkSecondary)
@@ -275,14 +286,14 @@ struct PopoverView: View {
                 .foregroundStyle(Palette.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(9)
-        .background(Palette.inset, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+        .padding(Spacing.base)
+        .background(Palette.inset, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
     }
 
     // MARK: Footer
 
     private var footer: some View {
-        VStack(alignment: .leading, spacing: 9) {
+        VStack(alignment: .leading, spacing: Spacing.base) {
             Rectangle()
                 .fill(Palette.separator)
                 .frame(height: 0.5)
@@ -301,7 +312,7 @@ struct PopoverView: View {
                     NSApp.terminate(nil)
                 } label: {
                     Image(systemName: "power")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.gsIcon)
                         .foregroundStyle(Palette.inkSecondary)
                         .frame(width: 28, height: 28)
                 }
@@ -318,18 +329,25 @@ struct MeterRowView: View {
     let row: MeterRowDisplay
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(row.window.label)
-                    .font(.gsMicro)
-                    .foregroundStyle(Palette.inkSecondary)
+        VStack(alignment: .leading, spacing: Spacing.none) {
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.base) {
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.tight) {
+                    Text(row.window.label)
+                        .font(.gsMicro)
+                        .foregroundStyle(Palette.inkSecondary)
+                    if let word = row.attentionWord {
+                        Text(word)
+                            .font(.gsMicro)
+                            .foregroundStyle(attentionColor ?? Palette.inkSecondary)
+                    }
+                }
                 Spacer(minLength: 8)
                 Text(row.resetText)
                     .font(.gsLabel)
                     .foregroundStyle(Palette.inkSecondary)
             }
 
-            HStack(alignment: .firstTextBaseline, spacing: 1) {
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.gap) {
                 Text("\(row.percent)")
                     .font(.gsDisplay)
                     .monospacedDigit()
@@ -338,10 +356,10 @@ struct MeterRowView: View {
                     .font(.gsBody)
                     .foregroundStyle(Palette.inkSecondary)
             }
-            .padding(.top, 1)
+            .padding(.top, Spacing.gap)
 
             CellTrack(fractions: row.cells, color: fillColor)
-                .padding(.top, 7)
+                .padding(.top, Spacing.tight)
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(row.accessibilityLabel)
@@ -361,7 +379,7 @@ struct CellTrack: View {
     let color: Color
 
     var body: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: Spacing.gap) {
             ForEach(Array(fractions.enumerated()), id: \.offset) { index, fraction in
                 MeterCell(fraction: fraction, color: color, index: index)
             }
@@ -381,9 +399,9 @@ private struct MeterCell: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 1, style: .continuous)
+                RoundedRectangle(cornerRadius: Radius.cell, style: .continuous)
                     .fill(Palette.cellEmpty)
-                RoundedRectangle(cornerRadius: 1, style: .continuous)
+                RoundedRectangle(cornerRadius: Radius.cell, style: .continuous)
                     .fill(color)
                     .frame(width: geometry.size.width * fraction)
                     .scaleEffect(y: isRaised ? 1 : 0.35, anchor: .bottom)
@@ -422,24 +440,23 @@ struct PrimaryActionButton: View {
         Button(title, action: action)
             .font(.gsBody)
             .buttonStyle(.glassProminent)
-            .buttonBorderShape(.roundedRectangle(radius: 7))
+            .buttonBorderShape(.roundedRectangle(radius: Radius.control))
             .tint(Palette.meterFill)
     }
 }
 
-struct NoticeView: View {
-    enum Tone {
-        case amber
-        case red
-        case grey
-    }
+private enum NoticeMetrics {
+    /// The notice component's vertical padding in `DESIGN.md`.
+    static let verticalPadding: CGFloat = 6
+}
 
-    let tone: Tone
+struct NoticeView: View {
+    let tone: WarningTone
     let title: String
     let text: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: Spacing.gap) {
             Text(title)
                 .font(.gsMicro)
             Text(text)
@@ -447,10 +464,10 @@ struct NoticeView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .foregroundStyle(inkColor)
-        .padding(.vertical, 6)
-        .padding(.horizontal, 9)
+        .padding(.vertical, NoticeMetrics.verticalPadding)
+        .padding(.horizontal, Spacing.base)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(backgroundColor, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+        .background(backgroundColor, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
     }
 
     private var backgroundColor: Color {

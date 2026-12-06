@@ -102,8 +102,12 @@ public struct MeterReading: Equatable, Sendable {
         }
     }
 
+    public var windowsAtLimit: [UsageWindow] {
+        UsageWindow.allCases.filter { self[$0].isAtLimit }
+    }
+
     public var windowAtLimit: UsageWindow? {
-        UsageWindow.allCases.first { self[$0].isAtLimit }
+        windowsAtLimit.first
     }
 }
 

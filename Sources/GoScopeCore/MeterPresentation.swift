@@ -63,6 +63,18 @@ public struct FreshnessFormat: Equatable, Sendable {
         }
         return "Updated \(minutes / 60) hr ago"
     }
+
+    /// An absolute qualifier for a claim made from a stale reading.
+    public func asOfText(observedAt: Date, now: Date) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        calendar.locale = locale
+
+        if !calendar.isDate(observedAt, inSameDayAs: now) {
+            return "As of \(formatDate(observedAt, pattern: "MMM d, HH:mm", in: timeZone, locale: locale))"
+        }
+        return "As of \(formatDate(observedAt, pattern: "HH:mm", in: timeZone, locale: locale))"
+    }
 }
 
 private func formatDate(
@@ -142,7 +154,8 @@ public struct MeterRowDisplay: Equatable, Sendable {
     }
 
     public var accessibilityLabel: String {
-        "\(window.accessibleLabel), \(percent) percent used. \(resetText)."
+        let state = attentionWord.map { ", \($0.lowercased())" } ?? ""
+        return "\(window.accessibleLabel), \(percent) percent used\(state). \(resetText)."
     }
 
     /// Only the monthly window uses the attention colours: amber near the
@@ -152,6 +165,14 @@ public struct MeterRowDisplay: Equatable, Sendable {
         guard window == .monthly else { return nil }
         if isAtLimit { return .red }
         if isNearLimit { return .amber }
+        return nil
+    }
+
+    /// The word that keeps the monthly attention colour from standing alone.
+    public var attentionWord: String? {
+        guard window == .monthly else { return nil }
+        if isAtLimit { return "At limit" }
+        if isNearLimit { return "Near limit" }
         return nil
     }
 
@@ -196,8 +217,8 @@ public struct ConnectionNotice: Equatable, Sendable {
         case .noUsageAccess:
             return ConnectionNotice(
                 tone: .amber,
-                title: "No Go usage access",
-                detail: "The key is valid, but it can’t read Go usage. Your account may have no active Go plan, or the key may lack usage access. Check the plan and the key in the OpenCode Console.",
+                title: "No usage access",
+                detail: "The key is valid, but the plan can’t read Go usage. Check that the account has an active Go plan and that the key has usage access in the OpenCode Console.",
                 keyEnding: keyEnding,
                 links: [.settings, .console]
             )
@@ -217,10 +238,15 @@ public struct LimitNotice: Equatable, Sendable {
     public let title: String
     public let detail: String
     public let windows: [UsageWindow]
+    public let freshness: String?
 
-    public static func derive(reading: MeterReading?) -> LimitNotice? {
+    public static func derive(
+        reading: MeterReading?,
+        now: Date,
+        format: FreshnessFormat = FreshnessFormat()
+    ) -> LimitNotice? {
         guard let reading else { return nil }
-        let windows = UsageWindow.allCases.filter { reading[$0].isAtLimit }
+        let windows = reading.windowsAtLimit
         guard !windows.isEmpty else { return nil }
 
         let detail: String
@@ -232,7 +258,17 @@ public struct LimitNotice: Equatable, Sendable {
             detail = "The \(windowList(windows)) windows are at their limits. New requests that need them are refused until they reset."
         }
 
-        return LimitNotice(title: "At limit", detail: detail, windows: windows)
+        let freshness = StatusDerivation.freshness(reading: reading, now: now).isStale
+            ? format.asOfText(observedAt: reading.observedAt, now: now)
+            : nil
+        let qualifiedDetail = freshness.map { "\($0). \(detail)" } ?? detail
+
+        return LimitNotice(
+            title: "At limit",
+            detail: qualifiedDetail,
+            windows: windows,
+            freshness: freshness
+        )
     }
 
     public var accessibilityLabel: String {
@@ -297,14 +333,26 @@ public enum PopoverMeterContent: Equatable, Sendable {
     public static func derive(
         connection: ConnectionState,
         reading: MeterReading?,
-        resetFormat: ResetTimeFormat = ResetTimeFormat()
+        now: Date,
+        resetFormat: ResetTimeFormat = ResetTimeFormat(),
+        freshnessFormat: FreshnessFormat = FreshnessFormat()
     ) -> PopoverMeterContent {
         if connection == .notConnected {
             return .noKey(.noKey)
         }
         if let reading {
             let rows = MeterRowDisplay.rows(for: reading, resetFormat: resetFormat)
-            if let limit = LimitNotice.derive(reading: reading) {
+            // Rejected wins over limit, while limit wins over no access and
+            // offline, the same order as the status item.
+            let connectionShowsLimit = connection == .connected
+                || connection == .noUsageAccess
+                || connection == .offline
+            if connectionShowsLimit,
+               let limit = LimitNotice.derive(
+                   reading: reading,
+                   now: now,
+                   format: freshnessFormat
+               ) {
                 return .atLimit(limit, rows)
             }
             return .rows(rows)

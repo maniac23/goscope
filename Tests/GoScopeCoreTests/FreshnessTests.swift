@@ -15,8 +15,11 @@ struct FreshnessTests {
         ISO8601DateFormatter().date(from: value)!
     }
 
-    private func reading(age: TimeInterval) -> MeterReading {
-        Builders.reading(observedAt: now.addingTimeInterval(-age))
+    private func reading(age: TimeInterval, monthly: Int = 51) -> MeterReading {
+        Builders.reading(
+            observedAt: now.addingTimeInterval(-age),
+            monthly: Builders.window(percent: monthly)
+        )
     }
 
     private func header(
@@ -127,6 +130,34 @@ struct FreshnessTests {
         #expect(header(connection: .connected, reading: nil).word == "No readings yet")
         #expect(header(connection: .offline, reading: nil).word == "Offline")
         #expect(header(connection: .offline, reading: nil).tone == .grey)
+    }
+
+    @Test("a limit outranks stale, offline, and no access in the header")
+    func limitHeaderPrecedence() {
+        let staleLimit = header(reading: reading(age: 20 * 60, monthly: 100))
+        #expect(staleLimit.word == "At limit")
+        #expect(staleLimit.tone == .red)
+
+        #expect(
+            header(connection: .offline, reading: reading(age: 5 * 60, monthly: 100)).word
+                == "At limit"
+        )
+        #expect(
+            header(connection: .noUsageAccess, reading: reading(age: 5 * 60, monthly: 100)).word
+                == "At limit"
+        )
+        #expect(
+            header(connection: .rejected, reading: reading(age: 5 * 60, monthly: 100)).word
+                == "Key rejected"
+        )
+    }
+
+    @Test("near limit gets an amber word in the header")
+    func nearLimitHeader() {
+        let display = header(reading: reading(age: 120, monthly: 90))
+        #expect(display.word == "Near limit")
+        #expect(display.tone == .amber)
+        #expect(display.text == "Near limit · Updated 2 min ago")
     }
 
     @Test("key states keep the last reading's age beside the state word")

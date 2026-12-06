@@ -8,20 +8,31 @@ frontmost_process() {
   osascript -e 'tell application "System Events" to get name of first process whose frontmost is true' 2>/dev/null || true
 }
 
+skip_environment() {
+  echo "qa-ui: SKIP (environment): $1" >&2
+  shift
+  for line in "$@"; do
+    echo "qa-ui: $line" >&2
+  done
+  echo "qa-ui: this is not a product failure." >&2
+  echo "qa-ui: record the skipped check in docs/manual-qa.md and continue." >&2
+  exit 2
+}
+
 require_interactive_desktop() {
   local frontmost
   frontmost="$(frontmost_process)"
   if [[ "$frontmost" == "SecurityAgent" || "$frontmost" == "loginwindow" ]]; then
-    echo "qa-ui: the desktop is locked or a security prompt is in front ($frontmost)." >&2
-    echo "qa-ui: unlock the Mac, approve or dismiss the prompt, then rerun." >&2
-    exit 2
+    skip_environment \
+      "the desktop is locked or a security prompt is in front ($frontmost)." \
+      "unlock the Mac, approve or dismiss the prompt, then rerun."
   fi
 }
 
 if ! osascript -e 'tell application "System Events" to get UI elements enabled' 2>/dev/null | grep -q true; then
-  echo "UI scripting is not enabled." >&2
-  echo "Enable Accessibility for your terminal/OpenCode in System Settings > Privacy & Security > Accessibility." >&2
-  exit 1
+  skip_environment \
+    "UI scripting is not enabled for this session." \
+    "Enable Accessibility for your terminal/OpenCode in System Settings > Privacy & Security > Accessibility."
 fi
 
 require_interactive_desktop
@@ -77,10 +88,10 @@ for _ in {1..40}; do
   sleep 0.25
 done
 if (( menu_bar_count < 2 )); then
-  echo "qa-ui: GoScope exposes $menu_bar_count menu bar(s) to System Events." >&2
-  echo "qa-ui: the LSUIElement status item is not reachable in this session." >&2
-  echo "qa-ui: run on an unlocked interactive desktop, or use docs/manual-qa.md." >&2
-  exit 2
+  skip_environment \
+    "GoScope exposes $menu_bar_count menu bar(s) to System Events." \
+    "the LSUIElement status item is not reachable in this session." \
+    "run on an unlocked interactive desktop, or use docs/manual-qa.md."
 fi
 
 osascript scripts/qa-ui.applescript

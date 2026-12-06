@@ -64,13 +64,13 @@ struct SettingsView: View {
     // MARK: Connection
 
     private var connectionPane: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: Spacing.frame) {
             paneHeader(
                 "Connection",
                 subtitle: "Read-only access to your OpenCode Go allowance."
             )
 
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: Spacing.inset) {
                 statusRow
 
                 if store.isKeyEntryOpen {
@@ -82,11 +82,11 @@ struct SettingsView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(14)
-            .background(Palette.inset, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .padding(Spacing.inset)
+            .background(Palette.inset, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
 
             Link(destination: AppIdentity.consoleURL) {
-                HStack(spacing: 4) {
+                HStack(spacing: Spacing.micro) {
                     Image(systemName: "key")
                     Text("Create a Read only key in the OpenCode Console")
                     Image(systemName: "arrow.up.right")
@@ -102,14 +102,14 @@ struct SettingsView: View {
 
             Spacer()
         }
-        .padding(16)
+        .padding(Spacing.frame)
     }
 
     private var statusRow: some View {
-        HStack(alignment: .center, spacing: 9) {
+        HStack(alignment: .center, spacing: Spacing.base) {
             statusIndicator
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: Spacing.micro) {
                 Text(statusName)
                     .font(.gsTitle)
                     .foregroundStyle(Palette.ink)
@@ -211,7 +211,7 @@ struct SettingsView: View {
             .controlSize(.small)
             .accessibilityIdentifier("replace-key")
         case .noUsageAccess:
-            HStack(spacing: 7) {
+            HStack(spacing: Spacing.tight) {
                 Button("Replace Key…") {
                     store.beginKeyEntry()
                 }
@@ -247,12 +247,12 @@ struct SettingsView: View {
     }
 
     private var keyEntry: some View {
-        VStack(alignment: .leading, spacing: 7) {
+        VStack(alignment: .leading, spacing: Spacing.tight) {
             Text(store.keySuffix == nil ? "Read-only key" : "New read-only key")
                 .font(.gsMicro)
                 .foregroundStyle(Palette.inkSecondary)
 
-            HStack(spacing: 7) {
+            HStack(spacing: Spacing.tight) {
                 SecureField("Paste your read-only key", text: $keyDraft)
                     .textFieldStyle(.roundedBorder)
                     .font(.gsBody)
@@ -314,10 +314,10 @@ struct SettingsView: View {
     // MARK: General
 
     private var generalPane: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: Spacing.frame) {
             paneHeader("General", subtitle: "How often GoScope checks, and how it looks.")
 
-            VStack(spacing: 0) {
+            VStack(spacing: Spacing.none) {
                 settingRow(
                     name: "Allowance",
                     note: "The live meter.",
@@ -325,7 +325,7 @@ struct SettingsView: View {
                 )
                 Divider().overlay(Palette.separator)
                 HStack {
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: Spacing.gap) {
                         Text("Refresh now")
                             .font(.gsBody)
                         Text("Check the meter immediately.")
@@ -338,12 +338,12 @@ struct SettingsView: View {
                     }
                     .controlSize(.small)
                 }
-                .padding(.vertical, 9)
+                .padding(.vertical, Spacing.base)
             }
-            .padding(.horizontal, 14)
-            .background(Palette.inset, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .padding(.horizontal, Spacing.inset)
+            .background(Palette.inset, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
 
-            VStack(alignment: .leading, spacing: 7) {
+            VStack(alignment: .leading, spacing: Spacing.tight) {
                 Text("Appearance")
                     .font(.gsMicro)
                     .foregroundStyle(Palette.inkSecondary)
@@ -364,12 +364,12 @@ struct SettingsView: View {
 
             Spacer()
         }
-        .padding(16)
+        .padding(Spacing.frame)
     }
 
     private func settingRow(name: String, note: String, value: String) -> some View {
         HStack {
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: Spacing.gap) {
                 Text(name)
                     .font(.gsBody)
                 Text(note)
@@ -381,16 +381,16 @@ struct SettingsView: View {
                 .font(.gsLabel)
                 .foregroundStyle(Palette.inkSecondary)
         }
-        .padding(.vertical, 9)
+        .padding(.vertical, Spacing.base)
     }
 
     // MARK: Data
 
     private var dataPane: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: Spacing.frame) {
             paneHeader("Data", subtitle: "What stays on this Mac.")
 
-            VStack(spacing: 0) {
+            VStack(spacing: Spacing.none) {
                 settingRow(
                     name: "Retention",
                     note: "Meter readings older than this are pruned.",
@@ -409,10 +409,10 @@ struct SettingsView: View {
                     value: "Not connected yet"
                 )
             }
-            .padding(.horizontal, 14)
-            .background(Palette.inset, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .padding(.horizontal, Spacing.inset)
+            .background(Palette.inset, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: Spacing.micro) {
                 Button(deleteButtonTitle) {
                     showDeleteConfirmation = true
                 }
@@ -429,7 +429,7 @@ struct SettingsView: View {
 
             Spacer()
         }
-        .padding(16)
+        .padding(Spacing.frame)
     }
 
     private var deleteTitle: String {
@@ -443,10 +443,10 @@ struct SettingsView: View {
     // MARK: About
 
     private var aboutPane: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: Spacing.frame) {
             paneHeader("About", subtitle: "Read-only by design.")
 
-            VStack(alignment: .leading, spacing: 7) {
+            VStack(alignment: .leading, spacing: Spacing.tight) {
                 Text("GoScope")
                     .font(.gsHeadline)
                 Text("Version \(AppIdentity.version) (\(AppIdentity.build))")
@@ -454,7 +454,7 @@ struct SettingsView: View {
                     .foregroundStyle(Palette.inkSecondary)
             }
 
-            VStack(alignment: .leading, spacing: 7) {
+            VStack(alignment: .leading, spacing: Spacing.tight) {
                 aboutLine("Read-only key", "GoScope can read your allowance, never change your plan.")
                 aboutLine("No inference", "GoScope never sends prompts or test requests.")
                 aboutLine("Local first", "Meter readings stay in GoScope’s sandbox and are pruned after 30 days.")
@@ -467,11 +467,11 @@ struct SettingsView: View {
 
             Spacer()
         }
-        .padding(16)
+        .padding(Spacing.frame)
     }
 
     private func aboutLine(_ name: String, _ note: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 7) {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.tight) {
             Text(name)
                 .font(.gsMicro)
                 .foregroundStyle(Palette.ink)
@@ -486,7 +486,7 @@ struct SettingsView: View {
     // MARK: Shared
 
     private func paneHeader(_ title: String, subtitle: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: Spacing.micro) {
             Text(title)
                 .font(.gsHeadline)
                 .foregroundStyle(Palette.ink)

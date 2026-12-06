@@ -14,7 +14,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var meterTimer: Timer?
     private var sleepObserver: NSObjectProtocol?
     private var wakeObserver: NSObjectProtocol?
-    private var announcedStatusWord: String?
+    private var announcedStatusLabel: String?
+    private var hasStarted = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -30,6 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         Task { @MainActor in
             await store.start()
+            hasStarted = true
             updateStatusItem()
             if panel.isVisible {
                 layoutPanel()
@@ -63,22 +65,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         updateStatusItem()
     }
 
-    private func updateStatusItem() {
+    private func updateStatusItem(announceChanges: Bool = false) {
         guard let button = statusItem?.button else { return }
-        let state = store.statusItemState
-        let word = store.statusWord
-        let label = store.statusItemAccessibilityLabel
+        let presentation = store.statusItemPresentation
+        let label = presentation.accessibilityLabel
 
         button.title = ""
-        button.image = StatusItemImageFactory.make(tone: state.warningTone)
+        button.image = StatusItemImageFactory.make(tone: presentation.state.warningTone)
         button.toolTip = label
         button.setAccessibilityLabel(label)
 
         // A state change is a spoken change, not only a dot changing colour.
-        // Skip the first assignment so launch does not announce a stale state.
-        if let announcedStatusWord, announcedStatusWord != word {
+        // Launch seeds the label silently so it does not announce a stale state.
+        if announceChanges, let announcedStatusLabel, announcedStatusLabel != label,
+           let app = NSApp {
             NSAccessibility.post(
-                element: NSApp,
+                element: app,
                 notification: .announcementRequested,
                 userInfo: [
                     .announcement: label,
@@ -86,7 +88,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 ]
             )
         }
-        announcedStatusWord = word
+        announcedStatusLabel = label
     }
 
     @objc private func statusItemClicked(_ sender: Any?) {
@@ -395,9 +397,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     private func observeStore() {
         withObservationTracking {
-            _ = self.store.statusItemState
-            _ = self.store.statusWord
-            _ = self.store.statusItemAccessibilityLabel
+            _ = self.store.statusItemPresentation
             _ = self.store.connection
             _ = self.store.currentReading
             _ = self.store.isRefreshing
@@ -406,7 +406,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in
                 guard let self else { return }
-                self.updateStatusItem()
+                self.updateStatusItem(announceChanges: self.hasStarted)
                 self.applyAppearance()
                 if self.panel.isVisible {
                     self.layoutPanel()
@@ -485,32 +485,4 @@ enum PanelMetrics {
 final class PopoverPanel: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
-}
-
-private enum StatusItemImageFactory {
-    static func make(tone: WarningTone?) -> NSImage {
-        let size = NSSize(width: 20, height: 18)
-        let image = NSImage(size: size, flipped: false) { _ in
-            let configuration = NSImage.SymbolConfiguration(pointSize: 14, weight: .regular)
-            let symbol = (NSImage(
-                systemSymbolName: "chart.bar.fill",
-                accessibilityDescription: nil
-            ) ?? NSImage(
-                systemSymbolName: "chart.bar",
-                accessibilityDescription: nil
-            ))?.withSymbolConfiguration(
-                configuration.applying(NSImage.SymbolConfiguration(paletteColors: [.labelColor]))
-            )
-
-            symbol?.draw(in: NSRect(x: 1, y: 1, width: 16, height: 16))
-
-            if let tone {
-                tone.nsColor.setFill()
-                NSBezierPath(ovalIn: NSRect(x: 13, y: 1, width: 5, height: 5)).fill()
-            }
-            return true
-        }
-        image.isTemplate = tone == nil
-        return image
-    }
 }

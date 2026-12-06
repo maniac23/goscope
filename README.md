@@ -14,7 +14,7 @@ later slices.
 
 ```sh
 swift test                    # deterministic core + SwiftData tests
-./scripts/check.sh            # tests, build, signature, entitlements, LSUIElement, macOS 26
+./scripts/check.sh            # tests, UI tokens, build, signature, entitlements, LSUIElement, macOS 26
 ./scripts/build-app.sh        # build, ad-hoc sign, and open GoScope.app
 ./scripts/build-app.sh --no-open
 ./scripts/qa-ui.sh            # build, relaunch, and drive the AppKit shell

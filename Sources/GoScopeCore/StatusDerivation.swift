@@ -1,5 +1,15 @@
 import Foundation
 
+/// The status item's visible state, its spoken word, and its accessibility label.
+public struct StatusItemPresentation: Equatable, Sendable {
+    public let state: StatusItemState
+    public let word: String
+
+    public var accessibilityLabel: String {
+        "GoScope, \(word). Opens GoScope."
+    }
+}
+
 public enum StatusDerivation {
     /// A meter reading is stale after fifteen minutes.
     public static let meterStaleAfter: TimeInterval = 15 * 60
@@ -52,28 +62,38 @@ public enum StatusDerivation {
         return .none
     }
 
-    public static func statusWord(connection: ConnectionState, reading: MeterReading?, now: Date) -> String {
-        switch connection {
-        case .notConnected: return "not connected"
-        case .checking: return "checking"
-        case .connected:
-            if reading == nil { return "no readings yet" }
-            return statusItem(connection: connection, reading: reading, now: now).word
-        case .noUsageAccess, .offline:
-            return statusItem(connection: connection, reading: reading, now: now).word
-        case .rejected:
-            return "key rejected"
+    /// Everything the status item needs, derived once from the same inputs.
+    public static func statusItemPresentation(
+        connection: ConnectionState,
+        reading: MeterReading?,
+        now: Date
+    ) -> StatusItemPresentation {
+        let state = statusItem(connection: connection, reading: reading, now: now)
+        let word: String = switch connection {
+        case .notConnected: "not connected"
+        case .checking: "checking"
+        case .connected where reading == nil: "no readings yet"
+        case .connected, .noUsageAccess, .offline: state.word
+        case .rejected: "key rejected"
         }
+
+        return StatusItemPresentation(state: state, word: word)
+    }
+
+    public static func statusWord(connection: ConnectionState, reading: MeterReading?, now: Date) -> String {
+        statusItemPresentation(connection: connection, reading: reading, now: now).word
     }
 
     /// The status item's accessibility label combines the product name with the
-    /// state word, so a screen reader never depends on the warning dot's colour.
+    /// state word and the control's purpose, so a screen reader never depends on
+    /// the warning dot's colour.
     public static func statusItemAccessibilityLabel(
         connection: ConnectionState,
         reading: MeterReading?,
         now: Date
     ) -> String {
-        "GoScope, \(statusWord(connection: connection, reading: reading, now: now))"
+        statusItemPresentation(connection: connection, reading: reading, now: now)
+            .accessibilityLabel
     }
 
     /// The popover header. Offline is shown while the last reading is fresh;
@@ -99,13 +119,14 @@ public enum StatusDerivation {
             )
         }
 
-        switch connection {
-        case .rejected:
+        if connection == .rejected {
             return MeterHeaderDisplay(word: "Key rejected", freshness: freshnessText, tone: .red)
-        case .noUsageAccess:
+        }
+        if reading?.windowAtLimit != nil {
+            return MeterHeaderDisplay(word: "At limit", freshness: freshnessText, tone: .red)
+        }
+        if connection == .noUsageAccess {
             return MeterHeaderDisplay(word: "No usage access", freshness: freshnessText, tone: .amber)
-        case .notConnected, .checking, .connected, .offline:
-            break
         }
 
         guard let reading else {
@@ -122,6 +143,9 @@ public enum StatusDerivation {
         }
         if connection == .offline {
             return MeterHeaderDisplay(word: "Offline", freshness: freshnessText, tone: .grey)
+        }
+        if reading.monthly.isNearLimit {
+            return MeterHeaderDisplay(word: "Near limit", freshness: freshnessText, tone: .amber)
         }
         return MeterHeaderDisplay(
             word: nil,
