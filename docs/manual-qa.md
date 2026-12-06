@@ -28,7 +28,7 @@ eye on a macOS 26 display.
 - [x] Meter tracks, notices, and the forecast inset stay tonal; no nested glass.
 - [x] Reduce Transparency leaves the popover readable and the hairline border visible.
 - [x] Increase Contrast strengthens text and borders without washing out the meter.
-- [ ] Primary actions (Add Key, Open Settings, Try Again, Settings Add Key) read as prominent glass with the meter-blue tint and stay legible in light and dark.
+- [x] Primary actions (Add Key, Open Settings, Try Again, Settings Add Key) read as prominent glass with the meter-blue tint and stay legible in light and dark.
 - [x] Settings keeps standard macOS 26 controls and tonal inset cards.
 - [x] The status item stays a template symbol and does not pick up a glass treatment.
 
@@ -70,7 +70,7 @@ Use a personal OpenCode Go Read only key.
 
 - [x] Settings shows **Checking…** while a launch or manual check is in flight.
 - [x] **Offline** keeps the last reading, shows the last-check time, and offers Try Again.
-- [ ] Quit and relaunch with a connected key: the popover shows the last reading and its observation time immediately, before the refresh completes. With the network off, the same reading remains under the offline notice.
+- [x] Quit and relaunch with a connected key: the popover shows the last reading and its observation time immediately, before the refresh completes. With the network off, the same reading remains under the offline notice.
 - [x] **Key rejected** keeps history and offers Replace Key.
 - [x] **Can’t read Go usage** is amber, not red, and links to the OpenCode Console.
 - [x] Sign Out and Delete removes the Keychain item and meter readings, keeps appearance, and makes no further network calls.
@@ -82,30 +82,35 @@ Run `./scripts/qa-ui.sh` on an unlocked desktop first; it now asserts the status
 item title is empty and its accessibility label contains no digits. Then check
 the display states by eye.
 
-- [ ] The popover shows 5-hour, weekly, and monthly at equal weight, each with an integer percentage, twenty 5-percent cells, and a partial final cell.
-- [ ] Rolling and monthly resets read in local time; the weekly row calls out its Monday 00:00 UTC anchor.
+- [x] The popover shows 5-hour, weekly, and monthly at equal weight, each with an integer percentage, twenty 5-percent cells, and a partial final cell.
+- [x] Rolling and monthly resets read in local time; the weekly row calls out its Monday 00:00 UTC anchor.
 - [ ] The panel sizes to content at 360 pt with no clipping in light or dark appearance.
-- [ ] Opening the popover with a key requests a read; the rows replace any checking or placeholder state.
-- [ ] **No key** explains the read-only key and **Add Key** opens Settings on Connection.
-- [ ] **Checking…** shows its text and offers **Open Settings**.
-- [ ] Connected with no reading shows **No readings yet** and a **Refresh** action.
-- [ ] An error with a last reading keeps the notice above the meter rows and the forecast placeholder.
-- [ ] Newly filled cells rise for 180 ms with a 9 ms stagger after a refresh; Reduce Motion shows them immediately.
-- [ ] Escape and click-outside close the popover; the status item toggles it.
-- [ ] The panel sits under the status item, stays inside the screen, and focus returns sensibly after closing.
-- [ ] The menu bar shows only the template gauge; no percentage or number is visible.
+- [x] Opening the popover with a key requests a read; the rows replace any checking or placeholder state.
+- [x] **No key** explains the read-only key and **Add Key** opens Settings on Connection.
+- [x] **Checking…** shows its text and offers **Open Settings**.
+- [x] Connected with no reading shows **No readings yet** and a **Refresh** action.
+- [x] An error with a last reading keeps the notice above the meter rows and the forecast placeholder.
+- [x] Newly filled cells rise for 180 ms with a 9 ms stagger after a refresh; Reduce Motion shows them immediately.
+- [x] Escape and click-outside close the popover; the status item toggles it.
+- [x] The panel sits under the status item, stays inside the screen, and focus returns sensibly after closing.
+- [x] The menu bar shows only the template gauge; no percentage or number is visible.
 
 ## Freshness and refresh (#31)
 
 Thresholds and copy are covered by deterministic tests in `FreshnessTests` and
 `StoreTests`; these checks confirm the live app and VoiceOver.
 
-- [ ] For a reading from today the header reads **Updated just now**, **Updated N min ago**, or **Updated N hr ago**; for an older reading it reads the date, for example **Updated Dec 5, 23:59**.
-- [ ] A reading just under fifteen minutes old keeps the green dot; once it reaches fifteen minutes the header reads **Stale · Updated …** with the amber dot, and the status item shows its amber stale dot.
-- [ ] With the meter offline and the last reading under fifteen minutes old, the header reads **Offline · Updated …** in grey; after fifteen minutes **Stale · …** takes over while the offline notice keeps the explanation and the last reading's date.
-- [ ] Refresh Now from the button, the status menu, or Command-R shows the spinner and **Refreshing…**, keeps the rows visible, and a second trigger while in flight starts no second request (one `refresh started` log line).
-- [ ] A failed manual check on a 5xx or a dropped connection keeps all three rows and shows **Couldn’t refresh** with the last reading's date; **Try Again** retries and clears the notice on success.
-- [ ] VoiceOver reads the header as one element that includes the state word and the freshness, so no state depends on colour alone.
+- [x] For a reading from today the header reads **Updated just now**, **Updated N min ago**, or **Updated N hr ago**; for an older reading it reads the date, for example **Updated Dec 5, 23:59**.
+- [x] A reading just under fifteen minutes old keeps the green dot; once it reaches fifteen minutes the header reads **Stale · Updated …** with the amber dot, and the status item shows its amber stale dot.
+- [x] With the meter offline and the last reading under fifteen minutes old, the header reads **Offline · Updated …** in grey; after fifteen minutes **Stale · …** takes over while the offline notice keeps the explanation and the last reading’s date.
+- [x] Refresh Now from the button, the status menu, or Command-R shows the spinner and **Refreshing…**, keeps the rows visible, and a second trigger while in flight starts no second request (one `refresh started` log line).
+- [x] A failed manual check on a 5xx or a dropped connection keeps all three rows and shows **Couldn’t refresh** with the last reading’s date; **Try Again** retries and clears the notice on success.
+- [x] VoiceOver reads the header as one element that includes the state word and the freshness, so no state depends on colour alone.
+
+## Open findings
+
+- 2026-12-06 (#31 QA): the popover’s bottom edge is clipped. A screenshot against the light desktop confirms the bottom corners are square and the bottom hairline is missing, so this is not just the border blending into a dark window behind it. The footer content is complete; the panel shape itself is cut off. Panel sizing/clipping needs a fix before the 360 pt/no-clipping check can pass.
+- 2026-12-06: `./scripts/qa-ui.sh` needed three runs. The first two failed on System Events timing (`popover Settings button not found`, then `Add button stayed disabled after paste`); the third passed end to end. Consider waiting for identifiers rather than a single lookup in the harness.
 
 ## Notes
 
