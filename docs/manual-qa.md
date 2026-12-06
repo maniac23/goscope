@@ -1,4 +1,4 @@
-# Manual QA — walking skeleton (#28), three-window popover (#29), durable history (#30), freshness and refresh (#31), automatic cadence (#32)
+# Manual QA — walking skeleton (#28), three-window popover (#29), durable history (#30), freshness and refresh (#31), automatic cadence (#32), connection and limit states (#33)
 
 Automated coverage lives in `swift test`, `./scripts/check.sh`, and
 `./scripts/qa-ui.sh` (on an unlocked interactive desktop). The scripts cover
@@ -123,6 +123,25 @@ this catch-up as those sources land.
 - [ ] `defaults read io.github.maniac23.goscope goscope.lastSuccessAt` returns a timestamp; the same domain contains no key or usage values.
 - [ ] Reject the key (401): automatic ticks stop and history stays. Save a valid key: cadence ticks resume.
 - [ ] Replace the key while the popover is open during an in-flight automatic check: only one `refresh started` appears.
+
+## Connection and limit states (#33)
+
+Precedence, boundaries, rate-limited windows, tones, words, and accessibility
+labels are covered by deterministic tests in `StatusDerivationTests`,
+`MeterPresentationTests`, and `StoreTests`. These checks confirm the live app,
+VoiceOver, and both appearances.
+
+- [ ] A rejected key shows a red **Key rejected** notice with `Key ending XXXX`, an **Open Settings** button, and an **Open Console** link; the popover keeps all three rows and the last observation time.
+- [ ] A key with no usage access shows an amber **No Go usage access** notice with `Key ending XXXX`, an **Open Settings** button, and an **Open Console** link.
+- [ ] From the rejected or no-access notice, **Open Settings** lands on Connection with Replace Key ready, and **Open Console** opens the OpenCode Console in the browser.
+- [ ] Replacing a rejected key with a valid Read only key closes the key field, returns the popover to the three rows, and removes the status item warning dot without a relaunch.
+- [ ] With the monthly window at 84%, the row and status item stay normal; at 85% and 99% the monthly row is amber and the status item shows the amber near-limit dot; at 100% the row is red and the item shows the red at-limit dot.
+- [ ] A rate-limited 5-hour or weekly window shows a red **At limit** notice naming that window, even when its percentage is below 100, and the monthly forecast placeholder is absent.
+- [ ] With more than one window at its limit, the notice names each blocking window (for example **5-hour and monthly**); with all three, it says **All three windows**.
+- [ ] The status item shows no percentage in any state, and its warning dot follows 401, limit, 403, stale, offline, near limit, none in that order.
+- [ ] VoiceOver on the status item reads **GoScope** plus the state word, including **key rejected**, **at limit**, **near limit**, **stale**, **offline**, **no usage access**, and **up to date**; a state change is announced without relying on the dot colour.
+- [ ] VoiceOver on each notice reads the title, key ending, and detail as one element; the Settings and Console controls remain separately reachable.
+- [ ] Light and Dark appearance: the red rejected/at-limit notice, the amber no-access/near-limit notice, the alert ink, and the meter tones stay legible, and Increase Contrast does not wash them out.
 
 ## Findings from the #31 QA run
 

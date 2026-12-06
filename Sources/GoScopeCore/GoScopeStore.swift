@@ -70,6 +70,15 @@ public final class GoScopeStore {
         )
     }
 
+    /// The status item's VoiceOver label. Every state is a word, never a colour.
+    public var statusItemAccessibilityLabel: String {
+        StatusDerivation.statusItemAccessibilityLabel(
+            connection: connection,
+            reading: currentReading,
+            now: clock.now()
+        )
+    }
+
     public var isPaused: Bool {
         connection == .rejected || connection == .noUsageAccess
     }

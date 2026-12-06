@@ -66,6 +66,16 @@ public enum StatusDerivation {
         }
     }
 
+    /// The status item's accessibility label combines the product name with the
+    /// state word, so a screen reader never depends on the warning dot's colour.
+    public static func statusItemAccessibilityLabel(
+        connection: ConnectionState,
+        reading: MeterReading?,
+        now: Date
+    ) -> String {
+        "GoScope, \(statusWord(connection: connection, reading: reading, now: now))"
+    }
+
     /// The popover header. Offline is shown while the last reading is fresh;
     /// stale takes over once it is not, matching the status item.
     public static func header(

@@ -130,4 +130,108 @@ struct StatusDerivationTests {
         #expect(StatusDerivation.statusItem(connection: .connected, reading: nil, now: now) == .none)
         #expect(StatusDerivation.statusWord(connection: .connected, reading: nil, now: now) == "no readings yet")
     }
+
+    @Test("every precedence combination resolves to the highest-priority state")
+    func precedenceMatrix() {
+        let fresh = reading(monthly: 51)
+        let near = reading(monthly: 90)
+        let limit = reading(monthly: 100)
+        let rateLimited = reading(rolling: 5, rollingStatus: .rateLimited)
+        let stale = reading(age: 20 * 60, monthly: 51)
+        let staleNear = reading(age: 20 * 60, monthly: 90)
+
+        let cases: [(ConnectionState, MeterReading?, StatusItemState)] = [
+            (.rejected, limit, .rejected),
+            (.rejected, stale, .rejected),
+            (.rejected, nil, .rejected),
+            (.noUsageAccess, limit, .limit),
+            (.noUsageAccess, stale, .noUsageAccess),
+            (.noUsageAccess, near, .noUsageAccess),
+            (.connected, limit, .limit),
+            (.connected, rateLimited, .limit),
+            (.connected, stale, .stale),
+            (.connected, staleNear, .stale),
+            (.connected, near, .nearLimit),
+            (.connected, fresh, .none),
+            (.offline, limit, .limit),
+            (.offline, stale, .stale),
+            (.offline, near, .offline),
+            (.offline, fresh, .offline),
+            (.checking, limit, .none),
+            (.notConnected, limit, .none)
+        ]
+
+        for (connection, reading, expected) in cases {
+            let state = StatusDerivation.statusItem(
+                connection: connection,
+                reading: reading,
+                now: now
+            )
+            #expect(
+                state == expected,
+                "\(connection) with \(String(describing: reading)) resolved to \(state), not \(expected)"
+            )
+        }
+    }
+
+    @Test("each status state has the specified word and warning tone")
+    func statusWordAndTone() {
+        let cases: [(ConnectionState, MeterReading?, StatusItemState, WarningTone?, String)] = [
+            (.connected, reading(monthly: 51), .none, nil, "up to date"),
+            (.rejected, reading(monthly: 51), .rejected, .red, "key rejected"),
+            (.connected, reading(monthly: 100), .limit, .red, "at limit"),
+            (.noUsageAccess, reading(monthly: 51), .noUsageAccess, .amber, "no usage access"),
+            (.connected, reading(age: 20 * 60), .stale, .amber, "stale"),
+            (.offline, reading(monthly: 51), .offline, .grey, "offline"),
+            (.connected, reading(monthly: 90), .nearLimit, .amber, "near limit")
+        ]
+
+        for (connection, reading, expected, tone, word) in cases {
+            let state = StatusDerivation.statusItem(
+                connection: connection,
+                reading: reading,
+                now: now
+            )
+            #expect(state == expected)
+            #expect(state.warningTone == tone)
+            #expect(StatusDerivation.statusWord(connection: connection, reading: reading, now: now) == word)
+        }
+    }
+
+    @Test("the status item's label combines GoScope with the state word")
+    func statusItemAccessibilityLabel() {
+        let cases: [(ConnectionState, MeterReading?, String)] = [
+            (.connected, reading(monthly: 51), "GoScope, up to date"),
+            (.rejected, reading(monthly: 100), "GoScope, key rejected"),
+            (.connected, reading(monthly: 100), "GoScope, at limit"),
+            (.noUsageAccess, reading(monthly: 51), "GoScope, no usage access"),
+            (.connected, reading(age: 20 * 60), "GoScope, stale"),
+            (.offline, reading(monthly: 51), "GoScope, offline"),
+            (.connected, reading(monthly: 90), "GoScope, near limit"),
+            (.checking, nil, "GoScope, checking"),
+            (.notConnected, nil, "GoScope, not connected"),
+            (.connected, nil, "GoScope, no readings yet")
+        ]
+
+        for (connection, reading, expected) in cases {
+            #expect(
+                StatusDerivation.statusItemAccessibilityLabel(
+                    connection: connection,
+                    reading: reading,
+                    now: now
+                ) == expected
+            )
+        }
+    }
+
+    @Test("a rate-limited window at any percentile is at the limit")
+    func rateLimitedAtAnyPercentile() {
+        for percent in [0, 50, 99] {
+            #expect(StatusDerivation.statusItem(
+                connection: .connected,
+                reading: reading(monthly: percent, monthlyStatus: .rateLimited),
+                now: now
+            ) == .limit)
+        }
+    }
 }

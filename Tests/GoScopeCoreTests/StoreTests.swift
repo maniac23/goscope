@@ -455,6 +455,39 @@ struct StoreTests {
         #expect(store.keyValidationMessage != nil)
     }
 
+    @Test("replacing a rejected key returns the popover and status item to normal")
+    func replacingRejectedKeyRestoresNormalState() async throws {
+        let credentials = FakeCredentialStore(storedKey: "sk-old-1111")
+        let preferences = FakePreferenceStore(
+            lastCheckAt: Builders.defaultDate.addingTimeInterval(-300),
+            lastCheckOutcome: .rejected
+        )
+        let transport = StubHTTPTransport(status: 200, data: try Fixtures.meter())
+        let store = StoreFactory.make(
+            transport: transport,
+            credentials: credentials,
+            preferences: preferences
+        )
+
+        await store.start()
+        #expect(store.connection == .rejected)
+        #expect(store.statusItemState == .rejected)
+        #expect(store.statusWord == "key rejected")
+
+        store.beginKeyEntry()
+        let replaced = await store.addKey("sk-new-2222")
+
+        #expect(replaced)
+        #expect(credentials.storedKey == "sk-new-2222")
+        #expect(store.keySuffix == "2222")
+        #expect(store.connection == .connected)
+        #expect(store.currentReading != nil)
+        #expect(store.statusItemState == .none)
+        #expect(store.statusWord == "up to date")
+        #expect(store.isPaused == false)
+        #expect(store.isKeyEntryOpen == false)
+    }
+
     @Test("last check time is restored from preferences")
     func lastCheckTimeIsRestored() async {
         let checkedAt = Builders.defaultDate.addingTimeInterval(-120)

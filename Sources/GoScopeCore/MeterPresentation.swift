@@ -145,6 +145,16 @@ public struct MeterRowDisplay: Equatable, Sendable {
         "\(window.accessibleLabel), \(percent) percent used. \(resetText)."
     }
 
+    /// Only the monthly window uses the attention colours: amber near the
+    /// limit and red at it. A rate-limited rolling or weekly window is named by
+    /// the at-limit notice instead, so the monthly row keeps its meaning.
+    public var attentionTone: WarningTone? {
+        guard window == .monthly else { return nil }
+        if isAtLimit { return .red }
+        if isNearLimit { return .amber }
+        return nil
+    }
+
     public static func rows(
         for reading: MeterReading,
         resetFormat: ResetTimeFormat = ResetTimeFormat()
@@ -152,6 +162,88 @@ public struct MeterRowDisplay: Equatable, Sendable {
         UsageWindow.allCases.map {
             MeterRowDisplay(window: $0, usage: reading[$0], resetFormat: resetFormat)
         }
+    }
+}
+
+/// A connection problem with plain copy, the key suffix, and the two places a
+/// person can fix it: Settings for the key, the OpenCode Console for the plan.
+public struct ConnectionNotice: Equatable, Sendable {
+    public enum Link: Equatable, Sendable {
+        case settings
+        case console
+    }
+
+    public let tone: WarningTone
+    public let title: String
+    public let detail: String
+    public let keyEnding: String?
+    public let links: [Link]
+
+    public static func derive(
+        connection: ConnectionState,
+        keySuffix: String?
+    ) -> ConnectionNotice? {
+        let keyEnding = keySuffix.map { "Key ending \($0)" }
+        switch connection {
+        case .rejected:
+            return ConnectionNotice(
+                tone: .red,
+                title: "Key rejected",
+                detail: "OpenCode Go didn’t accept the stored key. Your key and history are still here. Add a new Read only key in Settings, or check the key in the OpenCode Console.",
+                keyEnding: keyEnding,
+                links: [.settings, .console]
+            )
+        case .noUsageAccess:
+            return ConnectionNotice(
+                tone: .amber,
+                title: "No Go usage access",
+                detail: "The key is valid, but it can’t read Go usage. Your account may have no active Go plan, or the key may lack usage access. Check the plan and the key in the OpenCode Console.",
+                keyEnding: keyEnding,
+                links: [.settings, .console]
+            )
+        case .notConnected, .checking, .connected, .offline:
+            return nil
+        }
+    }
+
+    public var accessibilityLabel: String {
+        [title, keyEnding, detail].compactMap { $0 }.joined(separator: ". ")
+    }
+}
+
+/// The state for a reading with at least one window at its limit. It names the
+/// blocking windows so the reader never has to infer them from a red track.
+public struct LimitNotice: Equatable, Sendable {
+    public let title: String
+    public let detail: String
+    public let windows: [UsageWindow]
+
+    public static func derive(reading: MeterReading?) -> LimitNotice? {
+        guard let reading else { return nil }
+        let windows = UsageWindow.allCases.filter { reading[$0].isAtLimit }
+        guard !windows.isEmpty else { return nil }
+
+        let detail: String
+        if windows.count == UsageWindow.allCases.count {
+            detail = "All three windows are at their limits. New requests are refused until they reset."
+        } else if windows.count == 1, let window = windows.first {
+            detail = "The \(window.label.lowercased()) window is at its limit. New requests that need it are refused until it resets."
+        } else {
+            detail = "The \(windowList(windows)) windows are at their limits. New requests that need them are refused until they reset."
+        }
+
+        return LimitNotice(title: "At limit", detail: detail, windows: windows)
+    }
+
+    public var accessibilityLabel: String {
+        "\(title). \(detail)"
+    }
+
+    private static func windowList(_ windows: [UsageWindow]) -> String {
+        let labels = windows.map { $0.label.lowercased() }
+        guard let last = labels.last else { return "" }
+        guard labels.count > 1 else { return last }
+        return labels.dropLast().joined(separator: ", ") + " and " + last
     }
 }
 
@@ -199,6 +291,7 @@ public enum PopoverMeterContent: Equatable, Sendable {
     case checking(MeterMessage)
     case noReadings(MeterMessage)
     case rows([MeterRowDisplay])
+    case atLimit(LimitNotice, [MeterRowDisplay])
     case unavailable
 
     public static func derive(
@@ -210,7 +303,11 @@ public enum PopoverMeterContent: Equatable, Sendable {
             return .noKey(.noKey)
         }
         if let reading {
-            return .rows(MeterRowDisplay.rows(for: reading, resetFormat: resetFormat))
+            let rows = MeterRowDisplay.rows(for: reading, resetFormat: resetFormat)
+            if let limit = LimitNotice.derive(reading: reading) {
+                return .atLimit(limit, rows)
+            }
+            return .rows(rows)
         }
         switch connection {
         case .checking:

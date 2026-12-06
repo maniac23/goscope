@@ -62,6 +62,14 @@ extension WarningTone {
         case .grey: NSColor.systemGray
         }
     }
+
+    var noticeTone: NoticeView.Tone {
+        switch self {
+        case .red: .red
+        case .amber: .amber
+        case .grey: .grey
+        }
+    }
 }
 
 extension Font {

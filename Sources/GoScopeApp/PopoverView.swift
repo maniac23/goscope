@@ -93,6 +93,9 @@ struct PopoverView: View {
         case .rows(let rows):
             meterRows(rows)
             forecastPlaceholder
+        case .atLimit(let notice, let rows):
+            limitSection(notice)
+            meterRows(rows)
         case .unavailable:
             EmptyView()
         }
@@ -129,42 +132,57 @@ struct PopoverView: View {
 
     @ViewBuilder
     private var connectionNotice: some View {
-        switch store.connection {
-        case .rejected:
-            rejectedSection
-        case .noUsageAccess:
-            noUsageAccessSection
-        case .offline:
+        if let notice = ConnectionNotice.derive(
+            connection: store.connection,
+            keySuffix: store.keySuffix
+        ) {
+            keyNoticeSection(notice)
+        } else if store.connection == .offline {
             offlineSection
-        case .notConnected, .checking, .connected:
-            EmptyView()
         }
     }
 
-    private var rejectedSection: some View {
+    private func keyNoticeSection(_ notice: ConnectionNotice) -> some View {
         VStack(alignment: .leading, spacing: 9) {
-            NoticeView(
-                tone: .red,
-                title: "Key rejected",
-                text: "OpenCode Go didn’t accept the stored key. Your history is still here."
-            )
-            PrimaryActionButton(title: "Open Settings") {
-                openSettings(.connection)
+            VStack(alignment: .leading, spacing: 3) {
+                NoticeView(
+                    tone: notice.tone.noticeTone,
+                    title: notice.title,
+                    text: notice.detail
+                )
+                if let ending = notice.keyEnding {
+                    Text(ending)
+                        .font(.gsLabel)
+                        .foregroundStyle(Palette.inkSecondary)
+                        .padding(.leading, 2)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(notice.accessibilityLabel)
+
+            HStack(spacing: 12) {
+                if notice.links.contains(.settings) {
+                    PrimaryActionButton(title: "Open Settings") {
+                        openSettings(.connection)
+                    }
+                }
+                if notice.links.contains(.console) {
+                    Link("Open Console", destination: AppIdentity.consoleURL)
+                        .font(.gsBody)
+                        .foregroundStyle(Palette.link)
+                }
             }
         }
     }
 
-    private var noUsageAccessSection: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            NoticeView(
-                tone: .amber,
-                title: "Can’t read Go usage",
-                text: "The key is valid, but it doesn’t have access to Go usage."
-            )
-            Link("Open Console", destination: AppIdentity.consoleURL)
-                .font(.gsBody)
-                .foregroundStyle(Palette.link)
-        }
+    private func limitSection(_ notice: LimitNotice) -> some View {
+        NoticeView(
+            tone: .red,
+            title: notice.title,
+            text: notice.detail
+        )
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(notice.accessibilityLabel)
     }
 
     private var offlineSection: some View {
@@ -330,10 +348,7 @@ struct MeterRowView: View {
     }
 
     private var attentionColor: Color? {
-        guard row.window == .monthly else { return nil }
-        if row.isAtLimit { return Palette.red }
-        if row.isNearLimit { return Palette.amber }
-        return nil
+        row.attentionTone?.color
     }
 
     private var fillColor: Color { attentionColor ?? Palette.meterBlue }

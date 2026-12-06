@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var meterTimer: Timer?
     private var sleepObserver: NSObjectProtocol?
     private var wakeObserver: NSObjectProtocol?
+    private var announcedStatusWord: String?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -66,11 +67,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         guard let button = statusItem?.button else { return }
         let state = store.statusItemState
         let word = store.statusWord
+        let label = store.statusItemAccessibilityLabel
 
         button.title = ""
         button.image = StatusItemImageFactory.make(tone: state.warningTone)
-        button.toolTip = "GoScope — \(word)"
-        button.setAccessibilityLabel("GoScope, \(word)")
+        button.toolTip = label
+        button.setAccessibilityLabel(label)
+
+        // A state change is a spoken change, not only a dot changing colour.
+        // Skip the first assignment so launch does not announce a stale state.
+        if let announcedStatusWord, announcedStatusWord != word {
+            NSAccessibility.post(
+                element: NSApp,
+                notification: .announcementRequested,
+                userInfo: [
+                    .announcement: label,
+                    .priority: NSAccessibilityPriorityLevel.medium.rawValue
+                ]
+            )
+        }
+        announcedStatusWord = word
     }
 
     @objc private func statusItemClicked(_ sender: Any?) {
@@ -381,6 +397,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         withObservationTracking {
             _ = self.store.statusItemState
             _ = self.store.statusWord
+            _ = self.store.statusItemAccessibilityLabel
             _ = self.store.connection
             _ = self.store.currentReading
             _ = self.store.isRefreshing

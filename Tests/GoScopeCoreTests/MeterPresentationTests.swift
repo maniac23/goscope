@@ -53,6 +53,32 @@ struct MeterPresentationTests {
         #expect(row.cells == Array(repeating: 1, count: 20))
     }
 
+    @Test("the monthly row turns amber at 85 and red at 100", arguments: [
+        (84, WarningTone?.none),
+        (85, .amber),
+        (99, .amber),
+        (100, .red)
+    ])
+    func monthlyAttentionBoundaries(percent: Int, tone: WarningTone?) {
+        let row = MeterRowDisplay(
+            window: .monthly,
+            usage: Builders.window(percent: percent),
+            resetFormat: utc
+        )
+        #expect(row.attentionTone == tone)
+    }
+
+    @Test("a rate-limited non-monthly row stays blue and is named by the notice")
+    func rateLimitedNonMonthlyRowHasNoAttentionTone() {
+        let row = MeterRowDisplay(
+            window: .rolling,
+            usage: Builders.window(percent: 5, status: .rateLimited),
+            resetFormat: utc
+        )
+        #expect(row.isAtLimit)
+        #expect(row.attentionTone == nil)
+    }
+
     @Test("cell fractions clamp at both ends and stay partial in the last cell")
     func cellFractionsClamp() {
         #expect(MeterCells.fractions(percent: 0) == Array(repeating: 0, count: 20))
@@ -186,5 +212,111 @@ struct MeterPresentationTests {
         #expect(PopoverMeterContent.derive(connection: .rejected, reading: nil) == .unavailable)
         #expect(PopoverMeterContent.derive(connection: .noUsageAccess, reading: nil) == .unavailable)
         #expect(PopoverMeterContent.derive(connection: .offline, reading: nil) == .unavailable)
+    }
+
+    // MARK: Connection notices
+
+    @Test("rejected keys get red copy, the key suffix, Settings, and the Console")
+    func rejectedNotice() {
+        let notice = ConnectionNotice.derive(connection: .rejected, keySuffix: "1234")
+
+        #expect(notice?.tone == .red)
+        #expect(notice?.title == "Key rejected")
+        #expect(notice?.keyEnding == "Key ending 1234")
+        #expect(notice?.detail.contains("still here") == true)
+        #expect(notice?.links == [.settings, .console])
+        #expect(notice?.accessibilityLabel.contains("Key ending 1234") == true)
+    }
+
+    @Test("no usage access gets amber copy, the key suffix, Settings, and the Console")
+    func noUsageAccessNotice() {
+        let notice = ConnectionNotice.derive(connection: .noUsageAccess, keySuffix: "9876")
+
+        #expect(notice?.tone == .amber)
+        #expect(notice?.title == "No Go usage access")
+        #expect(notice?.keyEnding == "Key ending 9876")
+        #expect(notice?.detail.contains("can’t read Go usage") == true)
+        #expect(notice?.links == [.settings, .console])
+    }
+
+    @Test("healthy and offline connections have no key notice")
+    func healthyConnectionsHaveNoNotice() {
+        for connection in [ConnectionState.notConnected, .checking, .connected, .offline] {
+            #expect(ConnectionNotice.derive(connection: connection, keySuffix: "1234") == nil)
+        }
+        #expect(ConnectionNotice.derive(connection: .rejected, keySuffix: nil)?.keyEnding == nil)
+    }
+
+    // MARK: At-limit state
+
+    @Test("no limit notice below one hundred percent or without a reading")
+    func noLimitNoticeBelowLimit() {
+        #expect(LimitNotice.derive(reading: nil) == nil)
+        #expect(LimitNotice.derive(reading: Builders.reading(monthly: Builders.window(percent: 99))) == nil)
+    }
+
+    @Test("the monthly limit names the monthly window")
+    func monthlyLimitNotice() {
+        let notice = LimitNotice.derive(
+            reading: Builders.reading(monthly: Builders.window(percent: 100))
+        )
+
+        #expect(notice?.title == "At limit")
+        #expect(notice?.windows == [.monthly])
+        #expect(notice?.detail.contains("monthly window") == true)
+        #expect(notice?.detail.contains("refused") == true)
+    }
+
+    @Test("rate-limited windows are named even below one hundred percent")
+    func rateLimitedWindowsAreNamed() {
+        let notice = LimitNotice.derive(
+            reading: Builders.reading(
+                rolling: Builders.window(percent: 5, status: .rateLimited),
+                monthly: Builders.window(percent: 40, status: .rateLimited)
+            )
+        )
+
+        #expect(notice?.windows == [.rolling, .monthly])
+        #expect(notice?.detail.contains("5-hour and monthly") == true)
+    }
+
+    @Test("all three windows at their limits use the collective copy")
+    func allWindowsAtLimit() {
+        let notice = LimitNotice.derive(
+            reading: Builders.reading(
+                rolling: Builders.window(percent: 100),
+                weekly: Builders.window(percent: 100),
+                monthly: Builders.window(percent: 100)
+            )
+        )
+
+        #expect(notice?.windows == UsageWindow.allCases)
+        #expect(notice?.detail.hasPrefix("All three windows") == true)
+    }
+
+    @Test("a reading at a limit suppresses the forecast placeholder")
+    func limitSuppressesForecast() {
+        let limited = PopoverMeterContent.derive(
+            connection: .connected,
+            reading: Builders.reading(monthly: Builders.window(percent: 100)),
+            resetFormat: utc
+        )
+
+        guard case .atLimit(let notice, let rows) = limited else {
+            Issue.record("Expected the at-limit state, got \(limited).")
+            return
+        }
+        #expect(notice.windows == [.monthly])
+        #expect(rows.count == 3)
+
+        let below = PopoverMeterContent.derive(
+            connection: .connected,
+            reading: Builders.reading(monthly: Builders.window(percent: 99)),
+            resetFormat: utc
+        )
+        guard case .rows = below else {
+            Issue.record("Expected rows below the limit, got \(below).")
+            return
+        }
     }
 }
