@@ -28,6 +28,15 @@ using terms from application "System Events"
     end waitForIdentifier
 end using terms from
 
+on hasDigit(theText)
+    if theText is missing value then return false
+    set s to theText as text
+    repeat with d in {"0", "1", "2", "3", "4", "5", "6", "7", "8", "9"}
+        if s contains (contents of d) then return true
+    end repeat
+    return false
+end hasDigit
+
 set statusItem to missing value
 set popoverWindow to missing value
 set settingsWindow to missing value
@@ -58,6 +67,18 @@ tell application "System Events"
             end try
         end repeat
         if statusItem is missing value then error "status item with AXIdentifier status-item not found"
+
+        set statusTitle to ""
+        try
+            set statusTitle to value of attribute "AXTitle" of statusItem
+        end try
+        if statusTitle is not "" then error "status item title is not empty: " & statusTitle
+
+        set statusDescription to ""
+        try
+            set statusDescription to value of attribute "AXDescription" of statusItem
+        end try
+        if my hasDigit(statusDescription) then error "status item accessibility label contains a number: " & statusDescription
 
         -- Reuse an open popover, otherwise open it from the status item.
         repeat with candidate in windows

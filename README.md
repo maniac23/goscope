@@ -5,9 +5,10 @@ quiet status item, reads the live meter with a Read only key, and never sends
 inference requests or changes the OpenCode setup. It requires macOS 26 or later;
 the popover shell uses Liquid Glass.
 
-This repository is at the walking-skeleton slice: menu bar shell, read-only key
-connection, meter parsing, and Settings. The dashboard, usage history, and
-forecast arrive in later slices.
+This repository is at the three-window popover slice: menu bar shell, read-only
+key connection, meter parsing, Settings, and the rolling five-hour, weekly, and
+monthly allowance meter. The dashboard, usage history, and forecast arrive in
+later slices.
 
 ## Development
 
@@ -17,10 +18,14 @@ swift test                    # deterministic core + SwiftData tests
 ./scripts/build-app.sh        # build, ad-hoc sign, and open GoScope.app
 ./scripts/build-app.sh --no-open
 ./scripts/qa-ui.sh            # build, relaunch, and drive the AppKit shell
+./scripts/qa-screenshot.sh --menu-bar  # small capture for visual checks
 ```
 
 `qa-ui.sh` needs Accessibility permission for your terminal or OpenCode in
-System Settings > Privacy & Security > Accessibility.
+System Settings > Privacy & Security > Accessibility, an unlocked interactive
+desktop, and an approved Keychain item. It exits 2 with a skip message when a
+security prompt is in front or the LSUIElement status item is not reachable
+through System Events; use [`docs/manual-qa.md`](./docs/manual-qa.md) then.
 
 The app is a local Swift package plus a thin AppKit shell. `swift test` never
 touches the network, Keychain, or SwiftData on disk:

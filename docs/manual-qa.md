@@ -1,17 +1,18 @@
-# Manual QA — walking skeleton (#28)
+# Manual QA — walking skeleton (#28) and three-window popover (#29)
 
 Automated coverage lives in `swift test`, `./scripts/check.sh`, and
-`./scripts/qa-ui.sh`. The scripts cover tests, build, signing, entitlements,
-`LSUIElement`, the macOS 26 floor, the status item, popover, Settings, focus,
-paste, and activation policy. This list records the manual run and the remaining
-human-only checks: real OpenCode Go responses, Keychain prompts, privacy
-inspection, and the Liquid Glass appearance checks.
+`./scripts/qa-ui.sh` (on an unlocked interactive desktop). The scripts cover
+tests, build, signing, entitlements, `LSUIElement`, the macOS 26 floor, the
+status item, popover, Settings, focus, paste, and activation policy. This list
+records the #28 run and the #29 follow-up, plus the remaining human-only checks:
+real OpenCode Go responses, Keychain prompts, privacy inspection, and the Liquid
+Glass appearance checks.
 
 ## Build and identity
 
 - [x] `swift test` passes.
 - [x] `./scripts/check.sh` passes.
-- [x] `./scripts/qa-ui.sh` passes with Accessibility permission.
+- [x] `./scripts/qa-ui.sh` passes with Accessibility permission on an unlocked desktop.
 - [x] `./scripts/build-app.sh --no-open` succeeds.
 - [x] `codesign -dvv GoScope.app` reports `Identifier=io.github.maniac23.goscope` and `flags=0x2(adhoc)`.
 - [x] `codesign -d --entitlements - GoScope.app` shows `com.apple.security.app-sandbox` and `com.apple.security.network.client`.
@@ -73,10 +74,32 @@ Use a personal OpenCode Go Read only key.
 - [x] Sign Out and Delete removes the Keychain item and meter readings, keeps appearance, and makes no further network calls.
 - [x] The status item warning dot follows: red for rejected key or limit, amber for no access, stale, or near limit, grey for offline, absent otherwise.
 
+## Three-window popover (#29)
+
+Run `./scripts/qa-ui.sh` on an unlocked desktop first; it now asserts the status
+item title is empty and its accessibility label contains no digits. Then check
+the display states by eye.
+
+- [ ] The popover shows 5-hour, weekly, and monthly at equal weight, each with an integer percentage, twenty 5-percent cells, and a partial final cell.
+- [ ] Rolling and monthly resets read in local time; the weekly row calls out its Monday 00:00 UTC anchor.
+- [ ] The panel sizes to content at 360 pt with no clipping in light or dark appearance.
+- [ ] Opening the popover with a key requests a read; the rows replace any checking or placeholder state.
+- [ ] **No key** explains the read-only key and **Add Key** opens Settings on Connection.
+- [ ] **Checking…** shows its text and offers **Open Settings**.
+- [ ] Connected with no reading shows **No readings yet** and a **Refresh** action.
+- [ ] An error with a last reading keeps the notice above the meter rows and the forecast placeholder.
+- [ ] Escape and click-outside close the popover; the status item toggles it.
+- [ ] The panel sits under the status item, stays inside the screen, and focus returns sensibly after closing.
+- [ ] The menu bar shows only the template gauge; no percentage or number is visible.
+
 ## Notes
 
 - The AppKit shell is driven by `./scripts/qa-ui.sh` through System Events;
   screen capture and VoiceOver inspection remain environment-dependent.
+- Use `./scripts/qa-screenshot.sh --menu-bar` (or a window region) for visual
+  checks. It downscales to 1600 px so a full-screen capture does not flood the
+  agent context. Prefer accessibility assertions over screenshots for layout
+  values such as the 360 pt width.
 - Screen Recording is granted for OpenCode. Captured the popover in light and
   dark appearance, Reduce Transparency, and Increase Contrast, plus the Settings
   window and template status item. The prominent primary-action states (no key,
