@@ -1,13 +1,13 @@
-# Manual QA — walking skeleton (#28), three-window popover (#29), durable history (#30), freshness and refresh (#31)
+# Manual QA — walking skeleton (#28), three-window popover (#29), durable history (#30), freshness and refresh (#31), automatic cadence (#32)
 
 Automated coverage lives in `swift test`, `./scripts/check.sh`, and
 `./scripts/qa-ui.sh` (on an unlocked interactive desktop). The scripts cover
 tests, build, signing, entitlements, `LSUIElement`, the macOS 26 floor, the
 status item, popover, Settings, focus, paste, and activation policy. This list
-records the #28 run, the #29 follow-up, the #30 durable-history check, and the
-#31 freshness checks, plus the remaining human-only checks: real OpenCode Go
-responses, Keychain prompts, privacy inspection, and the Liquid Glass appearance
-checks.
+records the #28 run, the #29 follow-up, the #30 durable-history check, the #31
+freshness checks, and the #32 cadence checks, plus the remaining human-only
+checks: real sleep/wake, real OpenCode Go responses, Keychain prompts, privacy
+inspection, and the Liquid Glass appearance checks.
 
 ## Build and identity
 
@@ -106,6 +106,21 @@ Thresholds and copy are covered by deterministic tests in `FreshnessTests` and
 - [x] Refresh Now from the button, the status menu, or Command-R shows the spinner and **Refreshing…**, keeps the rows visible, and a second trigger while in flight starts no second request (one `refresh started` log line).
 - [x] A failed manual check on a 5xx or a dropped connection keeps all three rows and shows **Couldn’t refresh** with the last reading’s date; **Try Again** retries and clears the notice on success.
 - [x] VoiceOver reads the header as one element that includes the state word and the freshness, so no state depends on colour alone.
+
+## Automatic cadence and sleep/wake catch-up (#32)
+
+Cadence, launch catch-up, pause/resume, and single-flight decisions are covered
+by deterministic tests in `RefreshCadenceTests` and `StoreTests`. These checks
+confirm the live app and the real sleep/wake notifications.
+
+- [ ] With a connected key and the popover closed, the reading observation time advances about every five minutes; `log stream --predicate 'subsystem == "io.github.maniac23.goscope"'` shows one `refresh started` per cadence tick, not a burst.
+- [ ] A manual Refresh Now just before a cadence tick causes no second request when the tick fires.
+- [ ] Put the Mac to sleep for more than five minutes, then wake it: no request is sent while asleep and exactly one `refresh started` appears on wake, with a new reading time.
+- [ ] Wake the Mac after less than five minutes: no catch-up request appears.
+- [ ] Quit and relaunch with a reading less than five minutes old: the last reading appears and no `refresh started` is logged. Relaunch with a reading older than five minutes: exactly one refresh runs.
+- [ ] `defaults read io.github.maniac23.goscope goscope.lastSuccessAt` returns a timestamp; the same domain contains no key or usage values.
+- [ ] Reject the key (401): automatic ticks stop and history stays. Save a valid key: cadence ticks resume.
+- [ ] Replace the key while the popover is open during an in-flight automatic check: only one `refresh started` appears.
 
 ## Findings from the #31 QA run
 

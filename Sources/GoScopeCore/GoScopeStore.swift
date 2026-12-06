@@ -11,7 +11,9 @@ public final class GoScopeStore {
     public private(set) var recentReadings: [MeterReading] = []
     public private(set) var keySuffix: String?
     public private(set) var lastCheckAt: Date?
+    public private(set) var lastSuccessAt: Date?
     public private(set) var isRefreshing = false
+    public private(set) var isAsleep = false
     public private(set) var refreshFailure: RefreshFailure?
     public private(set) var isValidatingKey = false
     public private(set) var isKeyEntryOpen = false
@@ -72,15 +74,21 @@ public final class GoScopeStore {
         connection == .rejected || connection == .noUsageAccess
     }
 
-    public var shouldAutoRefresh: Bool {
-        sessionKey != nil && !isRefreshing && !isPaused
+    /// True when the meter has no fresh success inside the target cadence.
+    public var isMeterDue: Bool {
+        guard let lastSuccessAt else { return true }
+        return clock.now().timeIntervalSince(lastSuccessAt) >= MeterCadence.interval
     }
 
-    /// Wake refreshes only when the last check is older than the meter cadence.
+    /// A cadence tick refreshes only with a key, while awake and unpaused, and only when due.
+    public var shouldAutoRefresh: Bool {
+        sessionKey != nil && !isRefreshing && !isPaused && !isAsleep && isMeterDue
+    }
+
+    /// Wake refreshes only when the last success is older than the meter cadence.
     public var shouldRefreshOnWake: Bool {
         guard sessionKey != nil, !isPaused else { return false }
-        guard let lastCheckAt else { return true }
-        return clock.now().timeIntervalSince(lastCheckAt) >= MeterCadence.interval
+        return isMeterDue
     }
 
     public var keyEndingText: String? {
@@ -93,6 +101,8 @@ public final class GoScopeStore {
     public func start() async {
         appearance = preferences.appearance
         lastCheckAt = preferences.lastCheckAt
+        lastSuccessAt = preferences.lastSuccessAt
+        isAsleep = false
         let cutoff = clock.now().addingTimeInterval(-RetentionPolicy.interval)
         try? await history.prune(before: cutoff)
         recentReadings = (try? await history.readings(since: cutoff)) ?? []
@@ -116,6 +126,10 @@ public final class GoScopeStore {
 
         if let reading = try? await history.latest() {
             currentReading = reading
+            if lastSuccessAt == nil || reading.observedAt > (lastSuccessAt ?? .distantPast) {
+                lastSuccessAt = reading.observedAt
+                preferences.lastSuccessAt = reading.observedAt
+            }
         }
 
         switch preferences.lastCheckOutcome {
@@ -129,9 +143,9 @@ public final class GoScopeStore {
             break
         }
 
-        if let lastCheckAt,
+        if let lastSuccessAt,
            currentReading != nil,
-           clock.now().timeIntervalSince(lastCheckAt) < MeterCadence.interval {
+           clock.now().timeIntervalSince(lastSuccessAt) < MeterCadence.interval {
             connection = preferences.lastCheckOutcome == .offline ? .offline : .connected
             return
         }
@@ -163,6 +177,24 @@ public final class GoScopeStore {
     /// Requests a read unless there is no key or automatic refresh is paused.
     public func refreshUnlessPaused() async {
         guard sessionKey != nil, !isPaused else { return }
+        await refresh()
+    }
+
+    /// Called by the cadence timer. Refreshes only when the meter is due.
+    public func handleTick() async {
+        guard shouldAutoRefresh else { return }
+        await refresh()
+    }
+
+    /// Stops automatic cadence work while the Mac is asleep.
+    public func sleep() {
+        isAsleep = true
+    }
+
+    /// Resumes automatic cadence work and catches up once when the meter is due.
+    public func wake() async {
+        isAsleep = false
+        guard shouldRefreshOnWake else { return }
         await refresh()
     }
 
@@ -245,12 +277,15 @@ public final class GoScopeStore {
 
         preferences.lastCheckAt = nil
         preferences.lastCheckOutcome = nil
+        preferences.lastSuccessAt = nil
 
         sessionKey = nil
         keySuffix = nil
         currentReading = nil
         recentReadings = []
         lastCheckAt = nil
+        lastSuccessAt = nil
+        isAsleep = false
         refreshFailure = nil
         connection = .notConnected
         isKeyEntryOpen = false
@@ -287,7 +322,7 @@ public final class GoScopeStore {
         connection = .connected
         refreshFailure = nil
         log.log(.info, source: "meter", message: "200")
-        recordCheck(at: now, outcome: .connected)
+        recordSuccess(at: now)
         await persist(reading, at: now)
     }
 
@@ -377,6 +412,12 @@ public final class GoScopeStore {
                 preferences.lastCheckAt = now
             }
         }
+    }
+
+    private func recordSuccess(at date: Date) {
+        lastSuccessAt = date
+        preferences.lastSuccessAt = date
+        recordCheck(at: date, outcome: .connected)
     }
 
     private func recordCheck(at date: Date, outcome: ConnectionOutcome) {

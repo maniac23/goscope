@@ -123,9 +123,10 @@ public enum RetentionPolicy {
     public static let interval: TimeInterval = TimeInterval(days) * 86_400
 }
 
-/// The meter is refreshed about every five minutes.
+/// The meter is refreshed about every five minutes, with a little drift allowed.
 public enum MeterCadence {
     public static let interval: TimeInterval = 5 * 60
+    public static let tolerance: TimeInterval = 30
 }
 
 /// The result of the last completed key check, persisted outside the Keychain.

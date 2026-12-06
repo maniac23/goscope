@@ -12,6 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var settingsWindow: NSWindow?
     private var keyMonitor: Any?
     private var meterTimer: Timer?
+    private var sleepObserver: NSObjectProtocol?
     private var wakeObserver: NSObjectProtocol?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -23,7 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         buildPanel()
         applyAppearance()
         observeStore()
-        observeWake()
+        observeSleepWake()
         startMeterTimer()
 
         Task { @MainActor in
@@ -36,9 +37,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        meterTimer?.invalidate()
+        stopMeterTimer()
+        let center = NSWorkspace.shared.notificationCenter
+        if let sleepObserver {
+            center.removeObserver(sleepObserver)
+        }
         if let wakeObserver {
-            NSWorkspace.shared.notificationCenter.removeObserver(wakeObserver)
+            center.removeObserver(wakeObserver)
         }
         removeKeyMonitor()
     }
@@ -408,26 +413,47 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func startMeterTimer() {
+        guard meterTimer == nil else { return }
+
         let timer = Timer(timeInterval: MeterCadence.interval, repeats: true) { [weak self] _ in
             Task { @MainActor in
-                guard let self, self.store.shouldAutoRefresh else { return }
-                await self.store.refresh()
+                await self?.store.handleTick()
             }
         }
-        timer.tolerance = 30
+        timer.tolerance = MeterCadence.tolerance
         RunLoop.main.add(timer, forMode: .common)
         meterTimer = timer
     }
 
-    private func observeWake() {
-        wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
+    private func stopMeterTimer() {
+        meterTimer?.invalidate()
+        meterTimer = nil
+    }
+
+    private func observeSleepWake() {
+        let center = NSWorkspace.shared.notificationCenter
+
+        sleepObserver = center.addObserver(
+            forName: NSWorkspace.willSleepNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                guard let self else { return }
+                self.stopMeterTimer()
+                self.store.sleep()
+            }
+        }
+
+        wakeObserver = center.addObserver(
             forName: NSWorkspace.didWakeNotification,
             object: nil,
             queue: .main
         ) { [weak self] _ in
             Task { @MainActor in
-                guard let self, self.store.shouldRefreshOnWake else { return }
-                await self.store.refresh()
+                guard let self else { return }
+                await self.store.wake()
+                self.startMeterTimer()
             }
         }
     }

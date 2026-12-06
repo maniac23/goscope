@@ -322,8 +322,8 @@ struct StoreTests {
             return (try Fixtures.meter(), response)
         }
 
-        clock.advance(by: 120)
-        let automatic = Task { await store.refresh() }
+        clock.advance(by: MeterCadence.interval)
+        let automatic = Task { await store.handleTick() }
         for _ in 0..<100 {
             if await transport.requests.count > before {
                 break
@@ -428,10 +428,13 @@ struct StoreTests {
         #expect(remaining.isEmpty)
         #expect(preferences.lastCheckAt == nil)
         #expect(preferences.lastCheckOutcome == nil)
+        #expect(preferences.lastSuccessAt == nil)
         #expect(preferences.appearance == .dark)
         #expect(store.appearance == .dark)
         #expect(store.connection == .notConnected)
         #expect(store.currentReading == nil)
+        #expect(store.lastCheckAt == nil)
+        #expect(store.lastSuccessAt == nil)
         #expect(store.keySuffix == nil)
         #expect(store.recentReadings.isEmpty)
         let afterSignOut = await transport.requests.count

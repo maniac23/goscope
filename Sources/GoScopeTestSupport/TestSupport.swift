@@ -71,15 +71,18 @@ public final class FakeCredentialStore: CredentialStore {
 public final class FakePreferenceStore: PreferenceStore {
     public var lastCheckAt: Date?
     public var lastCheckOutcome: ConnectionOutcome?
+    public var lastSuccessAt: Date?
     public var appearance: AppearancePreference
 
     public init(
         lastCheckAt: Date? = nil,
         lastCheckOutcome: ConnectionOutcome? = nil,
+        lastSuccessAt: Date? = nil,
         appearance: AppearancePreference = .system
     ) {
         self.lastCheckAt = lastCheckAt
         self.lastCheckOutcome = lastCheckOutcome
+        self.lastSuccessAt = lastSuccessAt
         self.appearance = appearance
     }
 }

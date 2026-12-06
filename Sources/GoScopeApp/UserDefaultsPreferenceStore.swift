@@ -6,6 +6,7 @@ final class UserDefaultsPreferenceStore: PreferenceStore {
     private enum Key {
         static let lastCheckAt = "goscope.lastCheckAt"
         static let lastCheckOutcome = "goscope.lastCheckOutcome"
+        static let lastSuccessAt = "goscope.lastSuccessAt"
         static let appearance = "goscope.appearance"
     }
 
@@ -36,6 +37,17 @@ final class UserDefaultsPreferenceStore: PreferenceStore {
                 defaults.set(newValue.rawValue, forKey: Key.lastCheckOutcome)
             } else {
                 defaults.removeObject(forKey: Key.lastCheckOutcome)
+            }
+        }
+    }
+
+    var lastSuccessAt: Date? {
+        get { defaults.object(forKey: Key.lastSuccessAt) as? Date }
+        set {
+            if let newValue {
+                defaults.set(newValue, forKey: Key.lastSuccessAt)
+            } else {
+                defaults.removeObject(forKey: Key.lastSuccessAt)
             }
         }
     }
