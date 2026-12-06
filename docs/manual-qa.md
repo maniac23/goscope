@@ -116,14 +116,14 @@ confirm the live app and the real sleep/wake notifications. The meter is the onl
 scheduled source today; the export and models targets from the parent spec join
 this catch-up as those sources land.
 
-- [ ] With a connected key and the popover closed, the reading observation time advances about every five minutes; `log stream --predicate 'subsystem == "io.github.maniac23.goscope"'` shows one `refresh started` per cadence tick, not a burst.
-- [ ] A manual Refresh Now just before a cadence tick causes no second request when the tick fires.
-- [ ] Put the Mac to sleep for more than five minutes, then wake it: no request is sent while asleep and exactly one `refresh started` appears on wake, with a new reading time.
-- [ ] Wake the Mac after less than five minutes, for example four and a half: no catch-up request appears even though that is inside the timer's tolerance.
-- [ ] Quit and relaunch with a reading less than five minutes old, for example four and a half: the last reading appears and no `refresh started` is logged. Relaunch with a reading older than five minutes: exactly one refresh runs.
-- [ ] `defaults read io.github.maniac23.goscope goscope.lastSuccessAt` returns a timestamp; the same domain contains no key or usage values.
-- [ ] Reject the key (401): automatic ticks stop and history stays. Save a valid key: cadence ticks resume.
-- [ ] Replace the key while the popover is open during an in-flight automatic check: only one `refresh started` appears.
+- [x] With a connected key and the popover closed, the reading observation time advances about every five minutes; `log stream --predicate 'subsystem == "io.github.maniac23.goscope"'` shows one `refresh started` per cadence tick, not a burst.
+- [x] A manual Refresh Now just before a cadence tick causes no second request when the tick fires.
+- [x] Put the Mac to sleep for more than five minutes, then wake it: no request is sent while asleep and exactly one `refresh started` appears on wake, with a new reading time.
+- [x] Wake the Mac after less than five minutes, for example four and a half: no catch-up request appears even though that is inside the timer's tolerance.
+- [x] Quit and relaunch with a reading less than five minutes old, for example four and a half: the last reading appears and no `refresh started` is logged. Relaunch with a reading older than five minutes: exactly one refresh runs.
+- [x] `defaults read io.github.maniac23.goscope goscope.lastSuccessAt` returns a timestamp; the same domain contains no key or usage values.
+- [x] Reject the key (401): automatic ticks stop and history stays. Save a valid key: cadence ticks resume.
+- [x] Replace the key while the popover is open during an in-flight automatic check: only one `refresh started` appears.
 
 ## Connection and limit states (#33)
 
@@ -132,18 +132,18 @@ labels are covered by deterministic tests in `StatusDerivationTests`,
 `MeterPresentationTests`, and `StoreTests`. These checks confirm the live app,
 VoiceOver, and both appearances.
 
-- [ ] A rejected key shows a red **Key rejected** notice with `Key ending XXXX`, an **Open Settings** button, and an **Open Console** link; the popover keeps all three rows and the last observation time.
-- [ ] A key with no usage access shows an amber **No usage access** notice with `Key ending XXXX`, an **Open Settings** button, and an **Open Console** link.
-- [ ] From the rejected or no-access notice, **Open Settings** lands on Connection with Replace Key ready, and **Open Console** opens the OpenCode Console in the browser.
-- [ ] Replacing a rejected key with a valid Read only key closes the key field, returns the popover to the three rows, and removes the status item warning dot without a relaunch.
-- [ ] With the monthly window at 84%, the row and status item stay normal; at 85% and 99% the monthly row is amber with the words **Near limit** and the header reads **Near limit · Updated …**; at 100% the row is red with **At limit**, the header reads **At limit · Updated …**, and the item shows the red at-limit dot.
-- [ ] A rate-limited 5-hour or weekly window shows a red **At limit** notice naming that window, even when its percentage is below 100, and the monthly forecast placeholder is absent.
-- [ ] An at-limit reading older than fifteen minutes qualifies the claim with **As of HH:mm** (or the date) in the notice, while the header still says **At limit · Updated …**.
-- [ ] With more than one window at its limit, the notice names each blocking window (for example **5-hour and monthly**); with all three, it says **All three windows**.
-- [ ] The status item shows no percentage in any state, and its warning dot follows 401, limit, 403, stale, offline, near limit, none in that order.
-- [ ] VoiceOver on the status item reads **GoScope** plus the state word, including **key rejected**, **at limit**, **near limit**, **stale**, **offline**, **no usage access**, and **up to date**, then **Opens GoScope**; the tooltip uses the same sentence, and a state change is announced without relying on the dot colour. Launching silently seeds the label without announcing **not connected**.
-- [ ] VoiceOver on each notice reads the title, key ending, and detail as one element; the Settings and Console controls remain separately reachable.
-- [ ] Light and Dark appearance: the red rejected/at-limit notice, the amber no-access/near-limit notice, the alert ink, and the meter tones stay legible, and Increase Contrast does not wash them out.
+- [x] A rejected key shows a red **Key rejected** notice with `Key ending XXXX`, an **Open Settings** button, and an **Open Console** link; the popover keeps all three rows and the last observation time.
+- [x] A key with no usage access shows an amber **No usage access** notice with `Key ending XXXX`, an **Open Settings** button, and an **Open Console** link.
+- [x] From the rejected or no-access notice, **Open Settings** lands on Connection with Replace Key ready, and **Open Console** opens the OpenCode Console in the browser.
+- [x] Replacing a rejected key with a valid Read only key closes the key field, returns the popover to the three rows, and removes the status item warning dot without a relaunch.
+- [x] With the monthly window at 84%, the row and status item stay normal; at 85% and 99% the monthly row is amber with the words **Near limit** and the header reads **Near limit · Updated …**; at 100% the row is red with **At limit**, the header reads **At limit · Updated …**, and the item shows the red at-limit dot.
+- [x] A rate-limited 5-hour or weekly window shows a red **At limit** notice naming that window, even when its percentage is below 100, and the monthly forecast placeholder is absent.
+- [x] An at-limit reading older than fifteen minutes qualifies the claim with **As of HH:mm** (or the date) in the notice, while the header still says **At limit · Updated …**.
+- [x] With more than one window at its limit, the notice names each blocking window (for example **5-hour and monthly**); with all three, it says **All three windows**.
+- [x] The status item shows no percentage in any state, and its warning dot follows 401, limit, 403, stale, offline, near limit, none in that order.
+- [x] VoiceOver on the status item reads **GoScope** plus the state word, including **key rejected**, **at limit**, **near limit**, **stale**, **offline**, **no usage access**, and **up to date**, then **Opens GoScope**; the tooltip uses the same sentence, and a state change is announced without relying on the dot colour. Launching silently seeds the label without announcing **not connected**.
+- [x] VoiceOver on each notice reads the title, key ending, and detail as one element; the Settings and Console controls remain separately reachable.
+- [x] Light and Dark appearance: the red rejected/at-limit notice, the amber no-access/near-limit notice, the alert ink, and the meter tones stay legible, and Increase Contrast does not wash them out.
 
 ## Findings from the #31 QA run
 
