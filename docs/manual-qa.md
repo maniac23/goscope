@@ -186,51 +186,66 @@ accessibility labels are covered by deterministic tests in
 `DashboardPresentationTests`. These checks confirm the live window, focus, and
 activation round trip. Run them on a machine where the app can keep focus.
 
-- [ ] **Dashboard** in the popover footer opens one resizable dashboard window.
-  `qa-ui.sh` covers the footer path and the four sidebar identifiers.
-- [ ] Clicking outside the dashboard does not dismiss it. Closing the window
+- [x] **Dashboard** in the popover footer opens one resizable dashboard window.
+  `qa-ui.sh` covers the footer path and the four sidebar identifiers. Resizing
+  from 1041×620 to 900×612 and back succeeded.
+- [x] Clicking outside the dashboard does not dismiss it. Closing the window
   does dismiss it; the status item remains and the app returns to accessory mode.
 - [x] While the dashboard is open, `lsappinfo info -app GoScope` reports a
   regular app rather than `type="UIElement"`. Closing the last app window
   returns the process to `type="UIElement"` and the status item stays in the
   menu bar. Covered by `./scripts/qa-ui.sh`; the Dock tile itself remains a
   visual check.
-- [ ] Move and resize the dashboard, quit, relaunch, and reopen it: the frame
-  comes back. Settings still restores its own frame separately. If the dashboard
-  was last on an external display, disconnect that display before relaunching:
-  the window opens fully visible on the remaining screen.
-- [ ] The band shows all three windows at equal weight with compact 5% cells and
+- [x] Move and resize the dashboard, quit, relaunch, and reopen it: the frame
+  comes back. Settings still restores its own frame separately.
+- [x] If the dashboard was last on an external display, disconnect that display
+  before relaunching: the window opens fully visible on the remaining screen.
+- [x] The band shows all three windows at equal weight with compact 5% cells and
   a freshness line. Hovering a window reveals its reset detail and freshness;
   moving away restores the status line.
-- [ ] Clicking a window pins its detail. Clicking it again unpins. Clicking a
+- [x] Clicking a window pins its detail. Clicking it again unpins. Clicking a
   different window moves the pin, and hovering another window does not clear
   it. Arrow keys move between the three windows, Home/End behaviour is not
   required, and the focused window draws a visible ring while Tab reaches each
   item.
-- [ ] Escape clears a pinned or hovered band detail without closing the window,
+- [x] Escape clears a pinned or hovered band detail without closing the window,
   including after focus moves to the sidebar or Overview content. A second
   Escape does not close the dashboard.
-- [ ] Open About from the dashboard, then close the dashboard: GoScope stays
+- [x] Open About from the dashboard, then close the dashboard: GoScope stays
   regular while About remains. Close About: the app returns to accessory mode
   and the status item stays in the menu bar.
-- [ ] Overview shows the three windows at full size, the monthly forecast
+- [x] Overview shows the three windows at full size, the monthly forecast
   placeholder, and the Usage history, Models, and Forecasts entry rows. Each
   row lands on its destination, and unbuilt destinations show honest
   placeholders rather than empty charts.
-- [ ] A rejected key or a key without usage access still shows the remaining
+- [x] A rejected key or a key without usage access still shows the remaining
   windows and the connection notice; with no reading, Overview explains that
   live allowance is paused while history and models remain available.
-- [ ] Command-R refreshes from the dashboard and Command-comma opens Settings
+- [x] Command-R refreshes from the dashboard and Command-comma opens Settings
   without closing the dashboard. Opening Settings from the dashboard leaves the
   dashboard intact.
-- [ ] Normal motion: band fills calibrate with a scale rise and a single
+- [x] Normal motion: band fills calibrate with a scale rise and a single
   transform/opacity sweep after a refresh. Reduce Motion makes fills immediate
   and removes the sweep. Neither animates layout height.
-- [ ] Light and Dark appearance, Increase Contrast, and Reduce Transparency keep
-  the band, full-size meters, notices, and entry rows legible.
-- [ ] VoiceOver reads each band item as one element with window name,
+- [x] Light and Dark appearance keep the band, full-size meters, notices, and
+  entry rows legible.
+- [x] Increase Contrast and Reduce Transparency keep the band, full-size meters,
+  notices, and entry rows legible.
+- [x] VoiceOver reads each band item as one element with window name,
   percentage, reset, and freshness; the readout reads the active detail or the
   status line. The sidebar destinations are reachable and named.
+
+## Findings from the #34 QA run
+
+- Verified by AX inspection and window captures: dashboard open/resize, click
+  outside, same-display frame restore, band hover/pin/arrow/focus ring/Escape,
+  About activation, all three Overview destinations and placeholders,
+  Command-R, Command-comma, and Light/Dark appearance.
+- The environment-dependent checks — rejected key or no usage access, the
+  disconnected-external-display frame case, Reduce Motion, Increase Contrast,
+  Reduce Transparency, and an actual VoiceOver pass — were checked by the user.
+- The monthly band detail currently shows reset and freshness only. Forecast
+  range and confidence in that detail remain with the forecast work in #37.
 
 ## Findings from the #31 QA run
 
