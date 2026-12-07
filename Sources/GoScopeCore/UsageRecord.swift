@@ -327,16 +327,12 @@ enum CSV {
                     inQuotes = true
                 case ",":
                     endField()
-                case "\r":
-                    let next = text.index(after: index)
-                    if next < text.endIndex, text[next] == "\n" {
-                        index = next
-                    }
-                    endRow()
-                case "\n":
-                    endRow()
                 default:
-                    field.append(character)
+                    if character.isNewline {
+                        endRow()
+                    } else {
+                        field.append(character)
+                    }
                 }
             }
             index = text.index(after: index)

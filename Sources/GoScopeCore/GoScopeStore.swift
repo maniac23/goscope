@@ -680,12 +680,16 @@ public final class GoScopeStore {
             exportPausedUntil = nil
             preferences.exportPausedUntil = nil
             if export.skippedRows == 0 {
-                log.log(.info, source: "export", message: "200")
+                log.log(
+                    .info,
+                    source: "export",
+                    message: "200, \(export.records.count) records, 0 skipped"
+                )
             } else {
                 log.log(
                     .info,
                     source: "export",
-                    message: "200, skipped \(export.skippedRows) malformed rows"
+                    message: "200, \(export.records.count) records, \(export.skippedRows) skipped"
                 )
             }
         } catch let error as APIError {

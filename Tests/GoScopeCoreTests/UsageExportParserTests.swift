@@ -24,6 +24,20 @@ struct UsageExportParserTests {
         #expect(first.costUSD == 0.000_452_55)
     }
 
+    @Test("CRLF exports parse every row")
+    func crlfRowsParseCompletely() throws {
+        let csv = [
+            Self.header.trimmingCharacters(in: .whitespacesAndNewlines),
+            "2026-12-01,member,user-1,a@example.com,opencode-go,deepseek-v4,1,10,20,30,40,50,0,0.01",
+            "2026-12-02,member,user-1,a@example.com,opencode-go,deepseek-v4,1,10,20,30,40,50,0,0.02"
+        ].joined(separator: "\r\n")
+
+        let export = try UsageExportParser.parse(Data(csv.utf8))
+
+        #expect(export.records.count == 2)
+        #expect(export.skippedRows == 0)
+    }
+
     @Test("columns are found by header and extra columns are ignored")
     func columnsAreMappedByHeader() throws {
         let csv = """
