@@ -7,9 +7,9 @@ The scripts cover tests, build, signing, entitlements, `LSUIElement`, the macOS
 and the dashboard activation round trip. This list
 records the #28 run, the #29 follow-up, the #30 durable-history check, the #31
 freshness checks, the #32 cadence checks, the #33 connection and limit checks,
-and the #34 dashboard checks, plus the remaining human-only checks: real
-sleep/wake, real OpenCode Go responses, Keychain prompts, privacy inspection,
-and the Liquid Glass appearance checks.
+the #34 dashboard checks, and the #35 history checks, plus the remaining
+human-only checks: real sleep/wake, real OpenCode Go responses, Keychain
+prompts, privacy inspection, and the Liquid Glass appearance checks.
 
 ## Staging limits and errors
 
@@ -244,12 +244,21 @@ activation round trip. Run them on a machine where the app can keep focus.
 - [x] A window capture showed the History page in the empty, successful but
   record-free state: 7/30-day picker, totals, hollow gap marks, table
   disclosure, local/UTC note, and the separate band history freshness.
-- [ ] Interactive checks were skipped in this environment: `./scripts/qa-ui.sh`
-  exits 2 because GoScope exposes 0 menu bars to System Events, and
-  `./scripts/qa-window.sh` cannot find `status-item`. Re-run on an unlocked
-  interactive desktop: populated fixtures, selected-day click, both ranges,
-  table rows, 429 retry countdown, 401/403 Check Again, and VoiceOver labels.
-  This is an environment skip, not a product failure.
+- [x] `./scripts/qa-ui.sh` passed on an unlocked interactive desktop. It
+  covered the status item, 360 pt popover, Settings, key-field focus, paste
+  enabling Add, Cancel, dashboard window, regular activation round trip, sidebar
+  destinations, and sidebar collapse/restore. One earlier run hit a transient
+  status-item accessibility lookup failure; the immediate rerun passed, so no
+  product change followed.
+- [x] A live 30-day export imported 66 rows and 29,248 requests into
+  `GoScope.store`. The export response uses CRLF line endings, which Swift
+  presents as one `Character`; the parser previously split only on lone CR or
+  LF, so every live export parsed as header-only and stored 0 records. It now
+  splits on `Character.isNewline`, with the `CRLF exports parse every row`
+  regression test.
+- [ ] Still human-only after the parser fix: a visual pass over a populated
+  History page, selected-day click, both ranges, table rows, 429 retry
+  countdown, 401/403 Check Again, and VoiceOver labels.
 
 ## Findings from the #34 QA run
 
