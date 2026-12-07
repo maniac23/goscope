@@ -268,6 +268,36 @@ tell application "System Events"
         if my waitForIdentifier(dashboardWindow, "dashboard-destination-models", 30) is missing value then error "dashboard sidebar Models not found"
         if my waitForIdentifier(dashboardWindow, "dashboard-destination-forecasts", 30) is missing value then error "dashboard sidebar Forecasts not found"
 
+        -- The native sidebar toggle must actually collapse and restore the sidebar.
+        set hideSidebarButton to missing value
+        repeat with candidate in buttons of toolbar 1 of dashboardWindow
+            try
+                if (value of attribute "AXDescription" of candidate) is "Hide Sidebar" then
+                    set hideSidebarButton to contents of candidate
+                    exit repeat
+                end if
+            end try
+        end repeat
+        if hideSidebarButton is missing value then error "sidebar collapse button not found"
+        click hideSidebarButton
+
+        set showSidebarButton to missing value
+        repeat 20 times
+            delay 0.2
+            repeat with candidate in buttons of toolbar 1 of dashboardWindow
+                try
+                    if (value of attribute "AXDescription" of candidate) is "Show Sidebar" then
+                        set showSidebarButton to contents of candidate
+                        exit repeat
+                    end if
+                end try
+            end repeat
+            if showSidebarButton is not missing value then exit repeat
+        end repeat
+        if showSidebarButton is missing value then error "sidebar did not collapse"
+        click showSidebarButton
+        if my waitForIdentifier(dashboardWindow, "dashboard-destination-overview", 30) is missing value then error "sidebar did not expand"
+
         set dashboardCloseButton to my waitForIdentifier(dashboardWindow, "dashboard-close", 30)
         if dashboardCloseButton is missing value then error "dashboard close button not found"
         click dashboardCloseButton
@@ -297,6 +327,6 @@ tell application "System Events"
         end repeat
         if not statusStillThere then error "status item disappeared after closing the dashboard"
 
-        return "PASS status item, popover width 360, Settings main window, Edit menu, UIElement, key field focus, paste enables Add, Cancel closes, dashboard main window, regular activation round trip, sidebar destinations. No key submitted."
+        return "PASS status item, popover width 360, Settings main window, Edit menu, UIElement, key field focus, paste enables Add, Cancel closes, dashboard main window, regular activation round trip, sidebar destinations, sidebar collapse and restore. No key submitted."
     end tell
 end tell

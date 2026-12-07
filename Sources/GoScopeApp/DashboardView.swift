@@ -16,10 +16,18 @@ final class DashboardNavigation {
         }
     }
 
+    /// Bumped by the window-level Escape handler so the band can clear a pin
+    /// even when focus has moved outside the band.
+    private(set) var bandDismissalCount = 0
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         let raw = defaults.string(forKey: Self.destinationKey)
         destination = raw.flatMap(DashboardDestination.init(rawValue:)) ?? .overview
+    }
+
+    func dismissBandDetail() {
+        bandDismissalCount += 1
     }
 }
 
@@ -28,8 +36,10 @@ struct DashboardView: View {
     @Bindable var navigation: DashboardNavigation
     let openSettings: (SettingsTab) -> Void
 
+    @State private var columnVisibility: NavigationSplitViewVisibility = .all
+
     var body: some View {
-        NavigationSplitView(columnVisibility: .constant(.all)) {
+        NavigationSplitView(columnVisibility: $columnVisibility) {
             DashboardSidebar(selection: destinationBinding)
                 .navigationSplitViewColumnWidth(min: 190, ideal: 210, max: 260)
         } detail: {
@@ -41,16 +51,20 @@ struct DashboardView: View {
         }
         .navigationSplitViewStyle(.balanced)
         .frame(minWidth: 840, minHeight: 560)
+        .onExitCommand {
+            navigation.dismissBandDetail()
+        }
         .toolbar {
-            ToolbarItemGroup(placement: .primaryAction) {
+            ToolbarItem(placement: .primaryAction) {
                 Button {
                     Task { await store.refresh() }
                 } label: {
                     Image(systemName: "arrow.clockwise")
                         .font(.gsIcon)
                         .foregroundStyle(Palette.inkSecondary)
+                        .frame(width: 28, height: 28)
+                        .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
                 .disabled(store.connection == .checking || store.isRefreshing)
                 .help("Refresh (⌘R)")
                 .accessibilityIdentifier("dashboard-refresh")
@@ -110,7 +124,7 @@ private struct DashboardDetailView: View {
 
     var body: some View {
         VStack(spacing: Spacing.none) {
-            MeterBandView(store: store)
+            MeterBandView(store: store, navigation: navigation)
             Rectangle()
                 .fill(Palette.separator)
                 .frame(height: SurfaceMetrics.borderWidth)
@@ -140,6 +154,7 @@ private struct DashboardDetailView: View {
 
 struct MeterBandView: View {
     let store: GoScopeStore
+    let navigation: DashboardNavigation
 
     @State private var pinnedWindow: UsageWindow?
     @State private var hoveredWindow: UsageWindow?
@@ -187,6 +202,9 @@ struct MeterBandView: View {
             .onExitCommand {
                 dismissDetail()
             }
+        }
+        .onChange(of: navigation.bandDismissalCount) { _, _ in
+            dismissDetail()
         }
     }
 
@@ -519,13 +537,22 @@ private struct OverviewView: View {
                     .padding(.bottom, Spacing.inset)
             }
 
-            HStack(alignment: .top, spacing: Spacing.none) {
-                ForEach(rows, id: \.window) { row in
-                    windowMeter(row)
-                    if row.window != UsageWindow.allCases.last {
-                        Divider()
-                            .overlay(Palette.separator)
-                            .accessibilityHidden(true)
+            VStack(spacing: Spacing.none) {
+                HStack(alignment: .top, spacing: Spacing.none) {
+                    ForEach(rows, id: \.window) { row in
+                        windowText(row)
+                        if row.window != UsageWindow.allCases.last {
+                            columnDivider
+                        }
+                    }
+                }
+
+                HStack(spacing: Spacing.none) {
+                    ForEach(rows, id: \.window) { row in
+                        windowTrack(row)
+                        if row.window != UsageWindow.allCases.last {
+                            columnDivider
+                        }
                     }
                 }
             }
@@ -539,7 +566,7 @@ private struct OverviewView: View {
         }
     }
 
-    private func windowMeter(_ row: MeterRowDisplay) -> some View {
+    private func windowText(_ row: MeterRowDisplay) -> some View {
         let attention = row.attentionTone?.color
         return VStack(alignment: .leading, spacing: Spacing.gap) {
             HStack(spacing: Spacing.micro) {
@@ -569,18 +596,29 @@ private struct OverviewView: View {
                 .foregroundStyle(Palette.inkSecondary)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
-
-            CellTrack(
-                fractions: row.cells,
-                color: attention ?? Palette.meterBlue,
-                height: 14
-            )
-            .padding(.top, Spacing.micro)
         }
         .padding(.horizontal, Spacing.inset)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(row.accessibilityLabel)
+    }
+
+    private func windowTrack(_ row: MeterRowDisplay) -> some View {
+        let attention = row.attentionTone?.color
+        return CellTrack(
+            fractions: row.cells,
+            color: attention ?? Palette.meterBlue,
+            height: 14
+        )
+        .padding(.horizontal, Spacing.inset)
+        .padding(.top, Spacing.micro)
+        .accessibilityHidden(true)
+    }
+
+    private var columnDivider: some View {
+        Divider()
+            .overlay(Palette.separator)
+            .accessibilityHidden(true)
     }
 
     private func unavailable(_ summary: OverviewSummary) -> some View {

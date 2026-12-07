@@ -29,6 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         applyAppearance()
         observeStore()
         observeSleepWake()
+        observeWindowCloses()
         startMeterTimer()
 
         Task { @MainActor in
@@ -50,6 +51,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if let wakeObserver {
             center.removeObserver(wakeObserver)
         }
+        NotificationCenter.default.removeObserver(
+            self,
+            name: NSWindow.willCloseNotification,
+            object: nil
+        )
         removeKeyMonitor()
     }
 
@@ -290,9 +296,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 navigation: dashboardNavigation,
                 openSettings: { [weak self] tab in
                     self?.openSettings(tab)
-                },
-                onClose: { [weak self] in
-                    self?.windowDidClose()
                 }
             )
         }
@@ -301,14 +304,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         dashboardController?.show(destination: destination)
     }
 
+    private func observeWindowCloses() {
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(anyWindowWillClose(_:)),
+            name: NSWindow.willCloseNotification,
+            object: nil
+        )
+    }
+
+    @objc private func anyWindowWillClose(_ notification: Notification) {
+        windowDidClose()
+    }
+
     private func windowDidClose() {
-        // Only the last app window hands activation back to the menu bar
-        // utility. Reconcile after AppKit finishes closing the window.
-        DispatchQueue.main.async { [weak self] in
-            guard let self else { return }
-            let windows = [self.dashboardController?.window, self.settingsController?.window]
-            let hasVisibleWindow = windows.contains { $0?.isVisible == true }
-            NSApp.setActivationPolicy(hasVisibleWindow ? .regular : .accessory)
+        // Only the last visible app window hands activation back to the menu bar
+        // utility. The status-level popover is not an app window; normal-level
+        // windows include the dashboard, Settings, and the standard About panel.
+        DispatchQueue.main.async {
+            guard NSApp.activationPolicy() == .regular else { return }
+            let hasVisibleWindow = NSApp.windows.contains {
+                $0.isVisible && $0.level == .normal
+            }
+            if !hasVisibleWindow {
+                NSApp.setActivationPolicy(.accessory)
+            }
         }
     }
 
@@ -320,10 +340,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if settingsController == nil {
             settingsController = SettingsWindowController(
                 store: store,
-                navigation: navigation,
-                onClose: { [weak self] in
-                    self?.windowDidClose()
-                }
+                navigation: navigation
             )
         }
 

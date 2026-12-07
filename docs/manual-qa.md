@@ -196,7 +196,9 @@ activation round trip. Run them on a machine where the app can keep focus.
   menu bar. Covered by `./scripts/qa-ui.sh`; the Dock tile itself remains a
   visual check.
 - [ ] Move and resize the dashboard, quit, relaunch, and reopen it: the frame
-  comes back. Settings still restores its own frame separately.
+  comes back. Settings still restores its own frame separately. If the dashboard
+  was last on an external display, disconnect that display before relaunching:
+  the window opens fully visible on the remaining screen.
 - [ ] The band shows all three windows at equal weight with compact 5% cells and
   a freshness line. Hovering a window reveals its reset detail and freshness;
   moving away restores the status line.
@@ -205,8 +207,12 @@ activation round trip. Run them on a machine where the app can keep focus.
   it. Arrow keys move between the three windows, Home/End behaviour is not
   required, and the focused window draws a visible ring while Tab reaches each
   item.
-- [ ] Escape clears a pinned or hovered band detail without closing the window.
-  A second Escape does not close the dashboard.
+- [ ] Escape clears a pinned or hovered band detail without closing the window,
+  including after focus moves to the sidebar or Overview content. A second
+  Escape does not close the dashboard.
+- [ ] Open About from the dashboard, then close the dashboard: GoScope stays
+  regular while About remains. Close About: the app returns to accessory mode
+  and the status item stays in the menu bar.
 - [ ] Overview shows the three windows at full size, the monthly forecast
   placeholder, and the Usage history, Models, and Forecasts entry rows. Each
   row lands on its destination, and unbuilt destinations show honest

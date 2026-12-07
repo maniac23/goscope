@@ -6,19 +6,16 @@ import GoScopeCore
 /// `.fullSizeContentView` so macOS 26 can render the liquid glass title bar and
 /// sidebar chrome behind the SwiftUI `NavigationSplitView`.
 @MainActor
-final class SettingsWindowController: NSWindowController, NSWindowDelegate {
+final class SettingsWindowController: NSWindowController {
     private static let frameAutosaveName = "SettingsWindow"
 
     private let navigation: SettingsNavigation
-    private let onClose: (() -> Void)?
 
     init(
         store: GoScopeStore,
-        navigation: SettingsNavigation,
-        onClose: (() -> Void)? = nil
+        navigation: SettingsNavigation
     ) {
         self.navigation = navigation
-        self.onClose = onClose
 
         let window = NSWindow(
             contentRect: NSRect(origin: .zero, size: CGSize(width: 700, height: 540)),
@@ -60,10 +57,6 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    func windowWillClose(_ notification: Notification) {
-        onClose?()
-    }
-
     private func configureWindow(_ window: NSWindow) {
         window.title = "Settings"
         window.identifier = NSUserInterfaceItemIdentifier("settings-window")
@@ -76,11 +69,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         window.isMovableByWindowBackground = true
         window.isReleasedWhenClosed = false
         window.minSize = NSSize(width: 620, height: 460)
-        window.delegate = self
 
-        if !window.setFrameUsingName(Self.frameAutosaveName) {
-            window.center()
-        }
-        window.setFrameAutosaveName(Self.frameAutosaveName)
+        WindowFrame.restore(window, autosaveName: Self.frameAutosaveName)
     }
 }

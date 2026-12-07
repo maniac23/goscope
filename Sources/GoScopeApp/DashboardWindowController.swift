@@ -3,25 +3,22 @@ import SwiftUI
 import GoScopeCore
 
 /// Owns the one dashboard window. The dashboard switches the menu bar utility
-/// to a regular activation policy while it is open so the window can hold focus,
-/// then hands the policy back through `onClose`.
+/// to a regular activation policy while it is open so the window can hold focus.
+/// AppDelegate returns the policy to accessory when the last app window closes.
 @MainActor
-final class DashboardWindowController: NSWindowController, NSWindowDelegate {
+final class DashboardWindowController: NSWindowController {
     private static let frameAutosaveName = "DashboardWindow"
 
     private let navigation: DashboardNavigation
-    private let onClose: () -> Void
 
     init(
         store: GoScopeStore,
         navigation: DashboardNavigation,
-        openSettings: @escaping (SettingsTab) -> Void,
-        onClose: @escaping () -> Void
+        openSettings: @escaping (SettingsTab) -> Void
     ) {
         self.navigation = navigation
-        self.onClose = onClose
 
-        let window = NSWindow(
+        let window = DashboardWindow(
             contentRect: NSRect(origin: .zero, size: CGSize(width: 920, height: 620)),
             styleMask: [
                 .titled,
@@ -36,6 +33,9 @@ final class DashboardWindowController: NSWindowController, NSWindowDelegate {
 
         super.init(window: window)
 
+        window.onCancel = { [weak navigation] in
+            navigation?.dismissBandDetail()
+        }
         window.contentViewController = NSHostingController(
             rootView: DashboardView(
                 store: store,
@@ -66,10 +66,6 @@ final class DashboardWindowController: NSWindowController, NSWindowDelegate {
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    func windowWillClose(_ notification: Notification) {
-        onClose()
-    }
-
     private func configureWindow(_ window: NSWindow) {
         window.title = "GoScope"
         window.identifier = NSUserInterfaceItemIdentifier("dashboard-window")
@@ -82,11 +78,20 @@ final class DashboardWindowController: NSWindowController, NSWindowDelegate {
         window.isMovableByWindowBackground = true
         window.isReleasedWhenClosed = false
         window.minSize = NSSize(width: 840, height: 560)
-        window.delegate = self
 
-        if !window.setFrameUsingName(Self.frameAutosaveName) {
-            window.center()
+        WindowFrame.restore(window, autosaveName: Self.frameAutosaveName)
+    }
+}
+
+/// Escape reaches the key window even when SwiftUI focus is outside the band.
+final class DashboardWindow: NSWindow {
+    var onCancel: (() -> Void)?
+
+    override func cancelOperation(_ sender: Any?) {
+        guard let onCancel else {
+            super.cancelOperation(sender)
+            return
         }
-        window.setFrameAutosaveName(Self.frameAutosaveName)
+        onCancel()
     }
 }
