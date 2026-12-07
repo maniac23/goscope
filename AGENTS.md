@@ -22,10 +22,11 @@ floor. For
 routine test runs use `swift test -q`; `./scripts/check.sh` is the final gate.
 Run `./scripts/qa-ui.sh` when the AppKit shell changes; it drives the status
 item, popover, Settings, dashboard, focus, and paste through System Events. An
-exit 2 is a **SKIP (environment)**, not an app failure: record the skipped check
-in `docs/manual-qa.md` and continue; do not debug the app or compare against an
-older commit. For any visible UI change, run `./scripts/qa-window.sh --keep-open`
-and inspect the changed surface before saying done; `qa-ui.sh` covers behaviour,
+exit 2 from either QA script is a **SKIP (environment)**, not an app failure:
+record the skipped check in `docs/manual-qa.md` and continue; do not debug the
+app or compare against an older commit. For any visible UI change, run
+`./scripts/qa-window.sh --keep-open` and inspect the changed surface before
+saying done; `qa-ui.sh` covers behaviour,
 not layout. Record new human-only checks in `docs/manual-qa.md`. See `README.md`
 for the underlying commands.
 

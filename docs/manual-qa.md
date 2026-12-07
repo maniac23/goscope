@@ -40,7 +40,7 @@ pauses refreshes, so save a key again to recover and continue.
 
 - [x] `swift test` passes.
 - [x] `./scripts/check.sh` passes.
-- [x] `./scripts/qa-ui.sh` passes with Accessibility permission on an unlocked desktop. Exit 2 is a **SKIP (environment)**, not a product failure.
+- [x] `./scripts/qa-ui.sh` passes with Accessibility permission on an unlocked desktop. It retries a transient status-item discovery failure once; persistent failure exits 2 as a **SKIP (environment)**, not a product failure.
 - [x] `./scripts/build-app.sh --no-open` succeeds.
 - [x] `codesign -dvv GoScope.app` reports `Identifier=io.github.maniac23.goscope` and `flags=0x2(adhoc)`.
 - [x] `codesign -d --entitlements - GoScope.app` shows `com.apple.security.app-sandbox` and `com.apple.security.network.client`.
@@ -279,6 +279,10 @@ activation round trip. Run them on a machine where the app can keep focus.
 
 ## Notes
 
+- After an ad-hoc rebuild, macOS may pause or deny Keychain access. If GoScope
+  is running but its status item and `start()`/meter logs never appear, approve
+  the SecurityAgent prompt or re-enter the key before treating it as a launch
+  failure.
 - The AppKit shell is driven by `./scripts/qa-ui.sh` through System Events;
   screen capture and VoiceOver inspection remain environment-dependent.
 - Use `./scripts/qa-screenshot.sh --menu-bar` for menu bar checks and

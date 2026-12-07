@@ -1,6 +1,7 @@
 #!/bin/zsh
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/qa-lib.sh
 
 # Capture just the GoScope dashboard window. A window-scoped capture avoids the
 # wrong-display and wrong-app noise of a full-screen screenshot, and keeps the
@@ -18,6 +19,30 @@ if [[ "${1:-}" == "--keep-open" ]]; then
 fi
 
 output="${1:-$(mktemp -t goscope-qa-window).png}"
+
+run_window_script() {
+  local action="$1" action_output exit_code
+  for attempt in 1 2; do
+    set +e
+    action_output="$(osascript scripts/qa-window.applescript "$action" 2>&1)"
+    exit_code=$?
+    set -e
+    (( exit_code == 0 )) && return 0
+    if (( attempt == 1 )) && qa_status_item_failure "$action_output"; then
+      sleep 1
+      continue
+    fi
+    break
+  done
+
+  printf '%s\n' "$action_output" >&2
+  if qa_status_item_failure "$action_output"; then
+    echo "qa-window: SKIP (environment): the status item was not reachable through System Events after a retry." >&2
+    echo "qa-window: the app is running; macOS did not expose its status menu bar." >&2
+    exit 2
+  fi
+  exit "$exit_code"
+}
 
 if [[ ! -d GoScope.app ]]; then
   echo "qa-window: GoScope.app is missing; run ./scripts/build-app.sh --no-open." >&2
@@ -43,7 +68,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-osascript scripts/qa-window.applescript open >/dev/null
+run_window_script open
 
 # The dashboard is a standard NSWindow and does not expose AXWindowNumber.
 # Match it from the window server instead, so a second display or a different

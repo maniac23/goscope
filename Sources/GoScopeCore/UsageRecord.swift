@@ -118,13 +118,24 @@ public struct UsageRecordKey: Hashable, Sendable {
 
 /// The parsed content of one export. `skippedRows` counts malformed data rows;
 /// a header-only file is a valid, empty range with zero skipped rows.
+/// `sourceRows` counts the non-empty data rows read before parsing, and
+/// `byteCount` is the received wire size; both make parser loss visible in logs.
 public struct UsageExport: Equatable, Sendable {
     public let records: [UsageRecord]
     public let skippedRows: Int
+    public let sourceRows: Int
+    public let byteCount: Int
 
-    public init(records: [UsageRecord], skippedRows: Int) {
+    public init(
+        records: [UsageRecord],
+        skippedRows: Int,
+        sourceRows: Int,
+        byteCount: Int
+    ) {
         self.records = records
         self.skippedRows = skippedRows
+        self.sourceRows = sourceRows
+        self.byteCount = byteCount
     }
 }
 
@@ -156,6 +167,9 @@ public enum UsageExportParser {
         let rows = CSV.rows(in: text)
         guard let rawHeader = rows.first, !rawHeader.isEmpty else {
             throw UsageExportParserError.missingHeader
+        }
+        let dataRows = rows.dropFirst().filter { row in
+            !row.allSatisfy { $0.trimmingCharacters(in: .whitespaces).isEmpty }
         }
 
         let header = rawHeader.map(normalizeHeader)
@@ -189,11 +203,7 @@ public enum UsageExportParser {
         var records: [UsageRecordKey: UsageRecord] = [:]
         var skippedRows = 0
 
-        for row in rows.dropFirst() {
-            if row.allSatisfy({ $0.trimmingCharacters(in: .whitespaces).isEmpty }) {
-                continue
-            }
-
+        for row in dataRows {
             guard
                 let day = value(row, at: dayIndex).flatMap(parseDay),
                 let userID = value(row, at: userIndex), !userID.isEmpty,
@@ -239,7 +249,9 @@ public enum UsageExportParser {
                 if lhs.provider != rhs.provider { return lhs.provider < rhs.provider }
                 return lhs.model < rhs.model
             },
-            skippedRows: skippedRows
+            skippedRows: skippedRows,
+            sourceRows: dataRows.count,
+            byteCount: data.count
         )
     }
 

@@ -11,10 +11,13 @@ struct UsageExportParserTests {
 
     @Test("the captured export parses every row without skips")
     func fixtureParsesCompletely() throws {
-        let export = try UsageExportParser.parse(Fixtures.usageExport())
+        let data = try Fixtures.usageExport()
+        let export = try UsageExportParser.parse(data)
 
         #expect(export.records.count == 62)
         #expect(export.skippedRows == 0)
+        #expect(export.sourceRows == 62)
+        #expect(export.byteCount == data.count)
         #expect(export.records.map(\.utcDay).min() == Builders.utcDay("2026-11-05"))
         #expect(export.records.map(\.utcDay).max() == Builders.utcDay("2026-12-04"))
         let first = try #require(export.records.first {
@@ -32,10 +35,13 @@ struct UsageExportParserTests {
             "2026-12-02,member,user-1,a@example.com,opencode-go,deepseek-v4,1,10,20,30,40,50,0,0.02"
         ].joined(separator: "\r\n")
 
-        let export = try UsageExportParser.parse(Data(csv.utf8))
+        let data = Data(csv.utf8)
+        let export = try UsageExportParser.parse(data)
 
         #expect(export.records.count == 2)
         #expect(export.skippedRows == 0)
+        #expect(export.sourceRows == 2)
+        #expect(export.byteCount == data.count)
     }
 
     @Test("columns are found by header and extra columns are ignored")
@@ -79,6 +85,7 @@ struct UsageExportParserTests {
 
         #expect(export.records.isEmpty)
         #expect(export.skippedRows == 0)
+        #expect(export.sourceRows == 0)
     }
 
     @Test("malformed rows are skipped and counted")
@@ -94,6 +101,7 @@ struct UsageExportParserTests {
 
         #expect(export.records.count == 1)
         #expect(export.skippedRows == 3)
+        #expect(export.sourceRows == 4)
     }
 
     @Test("repeated identities inside one file are summed")

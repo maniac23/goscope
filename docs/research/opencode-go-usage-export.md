@@ -25,6 +25,7 @@ Source: [usage-export.mdx in anomalyco/opencode](https://github.com/anomalyco/op
 - Limits: at most 90 days per export; 300 requests/minute per account, shared with other Console API endpoints; `429` carries `Retry-After`; `503` means daily totals are not ready yet.
 - Errors: `400` bad `range` or `user_id`; `401` no or invalid key; `403` key lacks **Usage › Read**, or it is a member's personal key and the member is not an owner or admin.
 - Keys: a key exports the workspace it was created in. Service account keys (Settings › Service accounts) default to **All**. Members' personal keys cannot read workspace usage.
+- Wire format: the live CSV uses CRLF line endings. A 30-day export on 2026-12-07 returned 66 data rows and parsed to 66 records. Swift presents CRLF as one `Character`, so a parser that splits only on lone `\r` or `\n` reads the whole file as the header. Split on `Character.isNewline`; keep raw bytes when capturing a fixture so the line-ending shape stays testable.
 
 Source for keys and permissions: [console/api index](https://github.com/anomalyco/opencode/blob/dev/services/site/src/docs/content/console/api/index.mdx) (live: [opencode.ai/docs/console/api](https://opencode.ai/docs/console/api)).
 

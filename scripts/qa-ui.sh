@@ -1,6 +1,7 @@
 #!/bin/zsh
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/qa-lib.sh
 
 APP="GoScope.app"
 
@@ -27,6 +28,35 @@ require_interactive_desktop() {
       "the desktop is locked or a security prompt is in front ($frontmost)." \
       "unlock the Mac, approve or dismiss the prompt, then rerun."
   fi
+}
+
+run_ui_script() {
+  local action_output exit_code
+  for attempt in 1 2; do
+    set +e
+    action_output="$(osascript scripts/qa-ui.applescript 2>&1)"
+    exit_code=$?
+    set -e
+    if (( exit_code == 0 )); then
+      printf '%s\n' "$action_output"
+      return 0
+    fi
+    if (( attempt == 1 )) && qa_status_item_failure "$action_output"; then
+      sleep 1
+      continue
+    fi
+    break
+  done
+
+  if qa_status_item_failure "$action_output"; then
+    skip_environment \
+      "the status item was not reachable through System Events after a retry." \
+      "$action_output" \
+      "the app is running; macOS did not expose its status menu bar."
+  fi
+
+  printf '%s\n' "$action_output" >&2
+  return "$exit_code"
 }
 
 if ! osascript -e 'tell application "System Events" to get UI elements enabled' 2>/dev/null | grep -q true; then
@@ -94,7 +124,7 @@ if (( menu_bar_count < 2 )); then
     "run on an unlocked interactive desktop, or use docs/manual-qa.md."
 fi
 
-osascript scripts/qa-ui.applescript
+run_ui_script
 
 # Optional visual artifact for the exact UI the behavior checks just drove.
 if [[ -n "${GOSCOPE_QA_SCREENSHOT:-}" ]]; then

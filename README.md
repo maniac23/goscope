@@ -21,6 +21,7 @@ swift test                    # deterministic core + SwiftData tests
 ./scripts/qa-ui.sh            # build, relaunch, and drive the AppKit shell
 ./scripts/qa-screenshot.sh --menu-bar  # small capture for visual checks
 ./scripts/qa-window.sh --keep-open     # capture just the dashboard window
+./scripts/qa-history.sh        # export timestamps, stored rows, and recent export logs
 ```
 
 `qa-ui.sh` needs Accessibility permission for your terminal or OpenCode in

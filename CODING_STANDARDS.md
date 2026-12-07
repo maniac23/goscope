@@ -17,6 +17,10 @@ normative for visual tokens; this file does not repeat it.
 
 Dependencies point inward. Core never imports Data or App.
 
+Views render presentation derived by Core or the store. Refresh eligibility,
+status copy, retry timing, and clock-dependent labels are not re-derived with
+local switches or `Date()` in the view.
+
 ## Tests and seams
 
 - The app target carries no test-only code. Test seams are ports and fakes in

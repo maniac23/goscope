@@ -22,6 +22,7 @@ report 'spacing:[[:space:]]*[0-9]' 'use Spacing.* instead of a numeric spacing v
 report 'cornerRadius:[[:space:]]*[0-9]' 'use Radius.* instead of a numeric corner radius'
 report 'radius:[[:space:]]*[0-9]' 'use Radius.* instead of a numeric border radius'
 report '\.padding\([^)]*[0-9]' 'use Spacing.* instead of a numeric padding value'
+report 'Palette\.[A-Za-z]+\.opacity\(' 'use a Palette token instead of applying opacity to a token colour'
 
 # A constant sidebar-visibility binding compiles, but it leaves the native
 # collapse control with nowhere to write. Keep the binding live.
@@ -41,4 +42,4 @@ if (( fail )); then
   exit 1
 fi
 
-echo "lint-ui passed: no raw layout tokens, font literals, or inert sidebar visibility"
+echo "lint-ui passed: no raw layout tokens, colour opacity, font literals, or inert sidebar visibility"
