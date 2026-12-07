@@ -198,7 +198,9 @@ tell application "System Events"
         end try
 
         -- Close Settings, then open the dashboard from the popover footer.
-        click button 1 of settingsWindow
+        set settingsCloseButton to my waitForIdentifier(settingsWindow, "settings-close", 30)
+        if settingsCloseButton is missing value then error "Settings close button not found"
+        click settingsCloseButton
         delay 0.5
         set settingsWindow to missing value
         repeat 20 times
@@ -266,7 +268,9 @@ tell application "System Events"
         if my waitForIdentifier(dashboardWindow, "dashboard-destination-models", 30) is missing value then error "dashboard sidebar Models not found"
         if my waitForIdentifier(dashboardWindow, "dashboard-destination-forecasts", 30) is missing value then error "dashboard sidebar Forecasts not found"
 
-        click button 1 of dashboardWindow
+        set dashboardCloseButton to my waitForIdentifier(dashboardWindow, "dashboard-close", 30)
+        if dashboardCloseButton is missing value then error "dashboard close button not found"
+        click dashboardCloseButton
         set isAccessory to false
         repeat 30 times
             set appInfo to do shell script "lsappinfo info -app GoScope"
@@ -279,13 +283,17 @@ tell application "System Events"
         if not isAccessory then error "closing the dashboard did not return GoScope to UIElement"
 
         set statusStillThere to false
-        repeat with itemRef in menu bar items of menu bar 2
-            try
-                if (value of attribute "AXIdentifier" of itemRef) is "status-item" then
-                    set statusStillThere to true
-                    exit repeat
-                end if
-            end try
+        repeat 50 times
+            repeat with itemRef in menu bar items of menu bar 2
+                try
+                    if (value of attribute "AXIdentifier" of itemRef) is "status-item" then
+                        set statusStillThere to true
+                        exit repeat
+                    end if
+                end try
+            end repeat
+            if statusStillThere then exit repeat
+            delay 0.1
         end repeat
         if not statusStillThere then error "status item disappeared after closing the dashboard"
 

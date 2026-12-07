@@ -26,6 +26,32 @@ public enum FixtureError: Error, Equatable {
     case missing(String)
 }
 
+/// Shared presentation formats and dates for the meter and dashboard suites.
+public enum PresentationFixtures {
+    public static let utc = ResetTimeFormat(
+        timeZone: TimeZone(identifier: "UTC")!,
+        locale: Locale(identifier: "en_US")
+    )
+    public static let tokyo = ResetTimeFormat(
+        timeZone: TimeZone(identifier: "Asia/Tokyo")!,
+        locale: Locale(identifier: "en_US")
+    )
+    public static let newYork = ResetTimeFormat(
+        timeZone: TimeZone(identifier: "America/New_York")!,
+        locale: Locale(identifier: "en_US")
+    )
+    public static let freshnessUTC = FreshnessFormat(
+        timeZone: TimeZone(identifier: "UTC")!,
+        locale: Locale(identifier: "en_US")
+    )
+
+    public static func date(_ value: String) -> Date {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter.date(from: value)!
+    }
+}
+
 public final class ManualClock: Clock {
     public var current: Date
 

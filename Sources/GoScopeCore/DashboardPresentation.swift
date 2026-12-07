@@ -10,47 +10,52 @@ public enum DashboardDestination: String, CaseIterable, Identifiable, Sendable {
 
     public var id: Self { self }
 
-    public var title: String {
-        switch self {
-        case .overview: "Overview"
-        case .usageHistory: "Usage history"
-        case .models: "Models"
-        case .forecasts: "Forecasts"
-        }
-    }
+    public var title: String { descriptor.title }
 
     /// The one-line description used by the Overview entries and the sidebar.
-    public var summary: String? {
-        switch self {
-        case .overview: nil
-        case .usageHistory: "30 days of requests and tokens, by local day."
-        case .models: "Models used this month, ranked by tokens."
-        case .forecasts: "The monthly projection, the pace behind it, and the method."
-        }
-    }
+    public var summary: String? { descriptor.summary }
 
     /// A destination that has not been built yet says so plainly.
-    public var placeholderTitle: String? {
-        switch self {
-        case .overview: nil
-        case .usageHistory: "Usage history is not here yet"
-        case .models: "The model ledger is not here yet"
-        case .forecasts: "The forecast page is not here yet"
-        }
-    }
+    public var placeholderTitle: String? { descriptor.placeholderTitle }
 
-    public var placeholderDetail: String? {
+    public var placeholderDetail: String? { descriptor.placeholderDetail }
+
+    private var descriptor: (
+        title: String,
+        summary: String?,
+        placeholderTitle: String?,
+        placeholderDetail: String?
+    ) {
         switch self {
-        case .overview: nil
-        case .usageHistory: "Usage history arrives with the OpenCode usage export. Until then, the meter band and Overview show live allowance only."
-        case .models: "The model ledger arrives with the OpenCode usage export. It will rank models by tokens, never by allowance."
-        case .forecasts: "The Forecasts page arrives once GoScope has meter readings to project from. The Overview already reserves the monthly forecast area."
+        case .overview:
+            ("Overview", nil, nil, nil)
+        case .usageHistory:
+            (
+                "Usage history",
+                "30 days of requests and tokens, by local day.",
+                "Usage history is not here yet",
+                "The Usage history page arrives with the OpenCode usage export. Until then, the meter band and Overview show live allowance only."
+            )
+        case .models:
+            (
+                "Models",
+                "Models used this month, ranked by tokens.",
+                "The Models page is not here yet",
+                "The Models page arrives with the OpenCode usage export. It will rank models by tokens, never by allowance."
+            )
+        case .forecasts:
+            (
+                "Forecasts",
+                "The monthly projection, the pace behind it, and the method.",
+                "The Forecasts page is not here yet",
+                "The Forecasts page arrives with the monthly forecast engine. The Overview already reserves the monthly forecast area."
+            )
         }
     }
 }
 
-/// The self-contained monthly forecast area shown before GoScope has enough
-/// meter readings. It never mentions the weekly or five-hour windows.
+/// The self-contained monthly forecast area shown until the forecast engine
+/// ships. It never mentions the weekly or five-hour windows.
 public struct MonthlyForecastPlaceholder: Equatable, Sendable {
     public let title: String
     public let headline: String
@@ -59,9 +64,9 @@ public struct MonthlyForecastPlaceholder: Equatable, Sendable {
 
     public init(
         title: String = "Monthly forecast",
-        headline: String = "Not enough history yet",
-        detail: String = "GoScope needs a few meter readings before it can project the end of the monthly window.",
-        actionTitle: String = "How the forecast works"
+        headline: String = "Forecast not available yet",
+        detail: String = "This release reserves the monthly forecast area. The projection arrives in a later update.",
+        actionTitle: String = "Forecasts"
     ) {
         self.title = title
         self.headline = headline
@@ -78,7 +83,8 @@ public struct OverviewSummary: Equatable, Sendable {
     public let title: String
     public let subtitle: String
     public let content: PopoverMeterContent
-    public let forecast: MonthlyForecastPlaceholder
+    /// At limit, the glossary requires the forecast placeholder to be suppressed.
+    public let forecast: MonthlyForecastPlaceholder?
     public let destinations: [DashboardDestination]
     public let unavailableMessage: String?
 
@@ -104,10 +110,12 @@ public struct OverviewSummary: Equatable, Sendable {
             freshnessFormat: freshnessFormat
         )
 
-        let forecast: MonthlyForecastPlaceholder
+        let forecast: MonthlyForecastPlaceholder?
         switch content {
-        case .rows, .atLimit:
+        case .rows:
             forecast = .standard
+        case .atLimit:
+            forecast = nil
         case .noKey, .checking, .noReadings, .unavailable:
             forecast = MonthlyForecastPlaceholder(
                 headline: "Forecast paused",

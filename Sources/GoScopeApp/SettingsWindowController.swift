@@ -10,9 +10,15 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     private static let frameAutosaveName = "SettingsWindow"
 
     private let navigation: SettingsNavigation
+    private let onClose: (() -> Void)?
 
-    init(store: GoScopeStore, navigation: SettingsNavigation) {
+    init(
+        store: GoScopeStore,
+        navigation: SettingsNavigation,
+        onClose: (() -> Void)? = nil
+    ) {
         self.navigation = navigation
+        self.onClose = onClose
 
         let window = NSWindow(
             contentRect: NSRect(origin: .zero, size: CGSize(width: 700, height: 540)),
@@ -54,10 +60,16 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         NSApp.activate(ignoringOtherApps: true)
     }
 
+    func windowWillClose(_ notification: Notification) {
+        onClose?()
+    }
+
     private func configureWindow(_ window: NSWindow) {
         window.title = "Settings"
         window.identifier = NSUserInterfaceItemIdentifier("settings-window")
         window.setAccessibilityIdentifier("settings-window")
+        window.standardWindowButton(.closeButton)?
+            .setAccessibilityIdentifier("settings-close")
         window.titleVisibility = .visible
         window.titlebarAppearsTransparent = false
         window.toolbarStyle = .automatic

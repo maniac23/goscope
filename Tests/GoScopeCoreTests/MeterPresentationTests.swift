@@ -5,23 +5,12 @@ import GoScopeTestSupport
 
 @Suite("Popover meter presentation")
 struct MeterPresentationTests {
-    private let tokyo = ResetTimeFormat(
-        timeZone: TimeZone(identifier: "Asia/Tokyo")!,
-        locale: Locale(identifier: "en_US")
-    )
-    private let newYork = ResetTimeFormat(
-        timeZone: TimeZone(identifier: "America/New_York")!,
-        locale: Locale(identifier: "en_US")
-    )
-    private let utc = ResetTimeFormat(
-        timeZone: TimeZone(identifier: "UTC")!,
-        locale: Locale(identifier: "en_US")
-    )
+    private var tokyo: ResetTimeFormat { PresentationFixtures.tokyo }
+    private var newYork: ResetTimeFormat { PresentationFixtures.newYork }
+    private var utc: ResetTimeFormat { PresentationFixtures.utc }
 
     private func date(_ value: String) -> Date {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime]
-        return formatter.date(from: value)!
+        PresentationFixtures.date(value)
     }
 
     // MARK: Rows

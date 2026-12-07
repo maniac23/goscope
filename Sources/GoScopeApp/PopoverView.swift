@@ -4,7 +4,7 @@ import GoScopeCore
 struct PopoverView: View {
     let store: GoScopeStore
     let openSettings: (SettingsTab) -> Void
-    let openDashboard: (DashboardDestination) -> Void
+    let openDashboard: (DashboardDestination?) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.inset) {
@@ -152,36 +152,7 @@ struct PopoverView: View {
     }
 
     private func keyNoticeSection(_ notice: ConnectionNotice) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.base) {
-            VStack(alignment: .leading, spacing: Spacing.micro) {
-                NoticeView(
-                    tone: notice.tone,
-                    title: notice.title,
-                    text: notice.detail
-                )
-                if let ending = notice.keyEnding {
-                    Text(ending)
-                        .font(.gsLabel)
-                        .foregroundStyle(Palette.inkSecondary)
-                        .padding(.leading, Spacing.gap)
-                }
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel(notice.accessibilityLabel)
-
-            HStack(spacing: Spacing.base) {
-                if notice.links.contains(.settings) {
-                    PrimaryActionButton(title: "Open Settings") {
-                        openSettings(.connection)
-                    }
-                }
-                if notice.links.contains(.console) {
-                    Link("Open Console", destination: AppIdentity.consoleURL)
-                        .font(.gsBody)
-                        .foregroundStyle(Palette.link)
-                }
-            }
-        }
+        ConnectionNoticeView(notice: notice, openSettings: openSettings)
     }
 
     private func limitSection(_ notice: LimitNotice) -> some View {
@@ -247,15 +218,7 @@ struct PopoverView: View {
     }
 
     private func perform(_ action: PopoverAction) {
-        switch action {
-        case .addKey:
-            store.beginKeyEntry()
-            openSettings(.connection)
-        case .refresh:
-            Task { await store.refresh() }
-        case .openSettings:
-            openSettings(.connection)
-        }
+        action.perform(on: store, openSettings: openSettings)
     }
 
     private func meterRows(_ rows: [MeterRowDisplay], includesForecast: Bool) -> some View {
@@ -272,17 +235,18 @@ struct PopoverView: View {
     // MARK: Forecast
 
     private var forecastPlaceholder: some View {
-        VStack(alignment: .leading, spacing: Spacing.micro) {
-            Text("Monthly forecast")
+        let forecast = MonthlyForecastPlaceholder.standard
+        return VStack(alignment: .leading, spacing: Spacing.micro) {
+            Text(forecast.title)
                 .font(.gsMicro)
                 .foregroundStyle(Palette.inkSecondary)
             HStack {
-                Text("Not enough history yet")
+                Text(forecast.headline)
                     .font(.gsBody)
                     .foregroundStyle(Palette.ink)
                 Spacer()
             }
-            Text("GoScope needs a few meter readings before it can project the end of the monthly window.")
+            Text(forecast.detail)
                 .font(.gsLabel)
                 .foregroundStyle(Palette.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -300,7 +264,7 @@ struct PopoverView: View {
                 .frame(height: 0.5)
             HStack {
                 Button("Dashboard") {
-                    openDashboard(.overview)
+                    openDashboard(nil)
                 }
                 .buttonStyle(.plain)
                 .font(.gsBody)
@@ -493,6 +457,56 @@ struct NoticeView: View {
         case .amber: Palette.noticeAmberInk
         case .red: Palette.noticeRedInk
         case .grey: Palette.inkSecondary
+        }
+    }
+}
+
+/// The connection notice shared by the popover and the dashboard Overview.
+struct ConnectionNoticeView: View {
+    let notice: ConnectionNotice
+    let openSettings: (SettingsTab) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.base) {
+            VStack(alignment: .leading, spacing: Spacing.micro) {
+                NoticeView(tone: notice.tone, title: notice.title, text: notice.detail)
+                if let ending = notice.keyEnding {
+                    Text(ending)
+                        .font(.gsLabel)
+                        .foregroundStyle(Palette.inkSecondary)
+                        .padding(.leading, Spacing.gap)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(notice.accessibilityLabel)
+
+            HStack(spacing: Spacing.base) {
+                if notice.links.contains(.settings) {
+                    PrimaryActionButton(title: "Open Settings") {
+                        openSettings(.connection)
+                    }
+                }
+                if notice.links.contains(.console) {
+                    Link("Open Console", destination: AppIdentity.consoleURL)
+                        .font(.gsBody)
+                        .foregroundStyle(Palette.link)
+                }
+            }
+        }
+    }
+}
+
+extension PopoverAction {
+    @MainActor
+    func perform(on store: GoScopeStore, openSettings: (SettingsTab) -> Void) {
+        switch self {
+        case .addKey:
+            store.beginKeyEntry()
+            openSettings(.connection)
+        case .refresh:
+            Task { await store.refresh() }
+        case .openSettings:
+            openSettings(.connection)
         }
     }
 }

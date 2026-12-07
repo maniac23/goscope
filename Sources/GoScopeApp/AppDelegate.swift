@@ -109,14 +109,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         hidePanel()
         let menu = NSMenu()
 
-        let dashboard = NSMenuItem(
-            title: "Open Dashboard",
-            action: #selector(openDashboardAction),
-            keyEquivalent: ""
-        )
-        dashboard.target = self
-        menu.addItem(dashboard)
-
         let settings = NSMenuItem(
             title: "Settings…",
             action: #selector(openSettingsAction),
@@ -289,7 +281,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     // MARK: Dashboard
 
-    private func openDashboard(destination: DashboardDestination = .overview) {
+    private func openDashboard(destination: DashboardDestination? = nil) {
         hidePanel()
 
         if dashboardController == nil {
@@ -300,7 +292,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     self?.openSettings(tab)
                 },
                 onClose: { [weak self] in
-                    self?.dashboardDidClose()
+                    self?.windowDidClose()
                 }
             )
         }
@@ -309,10 +301,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         dashboardController?.show(destination: destination)
     }
 
-    private func dashboardDidClose() {
-        // The status item stays alive in accessory mode after the dashboard
-        // closes; Settings keeps the app a UIElement as well.
-        NSApp.setActivationPolicy(.accessory)
+    private func windowDidClose() {
+        // Only the last app window hands activation back to the menu bar
+        // utility. Reconcile after AppKit finishes closing the window.
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            let windows = [self.dashboardController?.window, self.settingsController?.window]
+            let hasVisibleWindow = windows.contains { $0?.isVisible == true }
+            NSApp.setActivationPolicy(hasVisibleWindow ? .regular : .accessory)
+        }
     }
 
     // MARK: Settings
@@ -321,7 +318,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         hidePanel()
 
         if settingsController == nil {
-            settingsController = SettingsWindowController(store: store, navigation: navigation)
+            settingsController = SettingsWindowController(
+                store: store,
+                navigation: navigation,
+                onClose: { [weak self] in
+                    self?.windowDidClose()
+                }
+            )
         }
 
         settingsController?.window?.appearance = preferredAppearance
@@ -329,10 +332,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     // MARK: Menu actions
-
-    @objc private func openDashboardAction() {
-        openDashboard()
-    }
 
     @objc private func openSettingsAction() {
         openSettings(navigation.tab)
@@ -358,14 +357,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             keyEquivalent: ""
         )
         appMenu.addItem(.separator())
-
-        let dashboard = NSMenuItem(
-            title: "Open Dashboard",
-            action: #selector(openDashboardAction),
-            keyEquivalent: "d"
-        )
-        dashboard.target = self
-        appMenu.addItem(dashboard)
 
         let settings = NSMenuItem(
             title: "Settings…",

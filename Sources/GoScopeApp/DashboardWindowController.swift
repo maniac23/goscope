@@ -74,6 +74,8 @@ final class DashboardWindowController: NSWindowController, NSWindowDelegate {
         window.title = "GoScope"
         window.identifier = NSUserInterfaceItemIdentifier("dashboard-window")
         window.setAccessibilityIdentifier("dashboard-window")
+        window.standardWindowButton(.closeButton)?
+            .setAccessibilityIdentifier("dashboard-close")
         window.titleVisibility = .visible
         window.titlebarAppearsTransparent = false
         window.toolbarStyle = .unified

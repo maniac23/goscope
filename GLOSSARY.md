@@ -35,6 +35,15 @@ A day in your local time zone, midnight to midnight. GoScope groups history by l
 **Model usage**
 Requests, tokens, and list-price value for one model. Never an allowance share, because the conversion from dollars to allowance is unknown.
 
+**Usage history**
+The dashboard destination that presents History as 30 days of usage records, grouped by local day. The sidebar label is "Usage history".
+
+**Models**
+The dashboard destination that presents Model usage ranked by tokens. The sidebar label is "Models"; the ranked table is the model ledger.
+
+**Forecasts**
+The dashboard destination that explains the Forecast, its Pace, and the method behind it.
+
 **Forecast**
 A projection of how much of the monthly allowance will be used by the end of the current monthly window, using only GoScope's own meter readings.
 

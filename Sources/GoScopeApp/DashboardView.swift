@@ -6,7 +6,21 @@ import GoScopeCore
 @MainActor
 @Observable
 final class DashboardNavigation {
-    var destination: DashboardDestination = .overview
+    private static let destinationKey = "goscope.dashboardDestination"
+
+    private let defaults: UserDefaults
+
+    var destination: DashboardDestination {
+        didSet {
+            defaults.set(destination.rawValue, forKey: Self.destinationKey)
+        }
+    }
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        let raw = defaults.string(forKey: Self.destinationKey)
+        destination = raw.flatMap(DashboardDestination.init(rawValue:)) ?? .overview
+    }
 }
 
 struct DashboardView: View {
@@ -41,18 +55,6 @@ struct DashboardView: View {
                 .help("Refresh (⌘R)")
                 .accessibilityIdentifier("dashboard-refresh")
                 .accessibilityLabel(store.isRefreshing ? "Refreshing" : "Refresh now")
-
-                Button {
-                    openSettings(.connection)
-                } label: {
-                    Image(systemName: "gearshape")
-                        .font(.gsIcon)
-                        .foregroundStyle(Palette.inkSecondary)
-                }
-                .buttonStyle(.plain)
-                .help("Settings (⌘,)")
-                .accessibilityIdentifier("dashboard-settings")
-                .accessibilityLabel("Open Settings")
             }
         }
     }
@@ -247,9 +249,6 @@ struct MeterBandView: View {
         }
         .onHover { hovering in
             if hovering {
-                if let pinnedWindow, pinnedWindow != item.window {
-                    self.pinnedWindow = nil
-                }
                 hoveredWindow = item.window
             } else if hoveredWindow == item.window {
                 hoveredWindow = nil
@@ -469,20 +468,21 @@ private struct OverviewView: View {
             VStack(alignment: .leading, spacing: Spacing.inset) {
                 heading(summary)
 
-                if let notice = ConnectionNotice.derive(
-                    connection: store.connection,
-                    keySuffix: store.keySuffix
-                ) {
-                    connectionNotice(notice)
-                }
-
                 if summary.showsWindows {
+                    if let notice = ConnectionNotice.derive(
+                        connection: store.connection,
+                        keySuffix: store.keySuffix
+                    ) {
+                        ConnectionNoticeView(notice: notice, openSettings: openSettings)
+                    }
                     windows(summary)
                 } else {
                     unavailable(summary)
                 }
 
-                forecast(summary.forecast)
+                if let forecast = summary.forecast {
+                    forecastView(forecast)
+                }
                 deeperEntries(summary.destinations)
             }
             .frame(maxWidth: 780, alignment: .leading)
@@ -623,60 +623,31 @@ private struct OverviewView: View {
 
     @ViewBuilder
     private func unavailableActions(_ summary: OverviewSummary) -> some View {
-        switch summary.content {
-        case .noKey(let message):
-            if let action = message.action {
-                PrimaryActionButton(title: action.title) {
-                    perform(action)
-                }
+        if case .unavailable = summary.content {
+            unavailableRecoveryActions()
+        } else if let message = message(for: summary.content), let action = message.action {
+            PrimaryActionButton(title: action.title) {
+                action.perform(on: store, openSettings: openSettings)
             }
-        case .checking(let message):
-            if let action = message.action {
-                PrimaryActionButton(title: action.title) {
-                    perform(action)
-                }
-            }
-        case .noReadings(let message):
-            if let action = message.action {
-                PrimaryActionButton(title: action.title) {
-                    perform(action)
-                }
-            }
-        case .unavailable:
-            HStack(spacing: Spacing.base) {
-                if store.connection == .rejected || store.connection == .noUsageAccess {
-                    PrimaryActionButton(title: "Open Settings") {
-                        openSettings(.connection)
-                    }
-                    Link("Open Console", destination: AppIdentity.consoleURL)
-                        .font(.gsBody)
-                        .foregroundStyle(Palette.link)
-                } else {
-                    PrimaryActionButton(title: "Try Again") {
-                        Task { await store.checkAgain() }
-                    }
-                }
-            }
-        case .rows, .atLimit:
-            EmptyView()
         }
     }
 
-    private func connectionNotice(_ notice: ConnectionNotice) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.base) {
-            VStack(alignment: .leading, spacing: Spacing.micro) {
-                NoticeView(tone: notice.tone, title: notice.title, text: notice.detail)
-                if let ending = notice.keyEnding {
-                    Text(ending)
-                        .font(.gsLabel)
-                        .foregroundStyle(Palette.inkSecondary)
-                        .padding(.leading, Spacing.gap)
-                }
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel(notice.accessibilityLabel)
+    private func message(for content: PopoverMeterContent) -> MeterMessage? {
+        switch content {
+        case .noKey(let message), .checking(let message), .noReadings(let message):
+            message
+        case .unavailable, .rows, .atLimit:
+            nil
+        }
+    }
 
-            HStack(spacing: Spacing.base) {
+    private func unavailableRecoveryActions() -> some View {
+        let notice = ConnectionNotice.derive(
+            connection: store.connection,
+            keySuffix: store.keySuffix
+        )
+        return HStack(spacing: Spacing.base) {
+            if let notice, !notice.links.isEmpty {
                 if notice.links.contains(.settings) {
                     PrimaryActionButton(title: "Open Settings") {
                         openSettings(.connection)
@@ -687,11 +658,15 @@ private struct OverviewView: View {
                         .font(.gsBody)
                         .foregroundStyle(Palette.link)
                 }
+            } else {
+                PrimaryActionButton(title: "Try Again") {
+                    Task { await store.checkAgain() }
+                }
             }
         }
     }
 
-    private func forecast(_ forecast: MonthlyForecastPlaceholder) -> some View {
+    private func forecastView(_ forecast: MonthlyForecastPlaceholder) -> some View {
         VStack(alignment: .leading, spacing: Spacing.micro) {
             Text(forecast.title)
                 .font(.gsMicro)
@@ -783,17 +758,6 @@ private struct OverviewView: View {
             .accessibilityHidden(true)
     }
 
-    private func perform(_ action: PopoverAction) {
-        switch action {
-        case .addKey:
-            store.beginKeyEntry()
-            openSettings(.connection)
-        case .refresh:
-            Task { await store.refresh() }
-        case .openSettings:
-            openSettings(.connection)
-        }
-    }
 }
 
 // MARK: - Placeholder

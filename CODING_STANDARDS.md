@@ -33,9 +33,11 @@ Dependencies point inward. Core never imports Data or App.
 ## AppKit shell
 
 - GoScope is a menu bar accessory by default. The dashboard is the one window
-  that switches to `.regular` so it can be focused, and closing it returns the
-  app to `.accessory` with the status item still present. Settings and the
-  popover stay on `.accessory`; do not add a Dock icon to them.
+  that switches to `.regular` so it can be focused. Settings opened on its own
+  stays on `.accessory`; opening Settings from a regular dashboard keeps the app
+  regular. When the last open app window closes, return to `.accessory` with the
+  status item still present. The popover never changes the activation policy;
+  do not add a Dock icon for it.
 - Any custom main menu includes the standard Edit menu (Undo, Redo, Cut, Copy,
   Paste, Select All) so system key equivalents reach the first responder.
 - Controls driven by `scripts/qa-ui.sh` keep stable accessibility identifiers.

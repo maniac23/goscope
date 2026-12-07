@@ -5,19 +5,11 @@ import GoScopeTestSupport
 
 @Suite("Dashboard presentation")
 struct DashboardPresentationTests {
-    private let utc = ResetTimeFormat(
-        timeZone: TimeZone(identifier: "UTC")!,
-        locale: Locale(identifier: "en_US")
-    )
-    private let freshness = FreshnessFormat(
-        timeZone: TimeZone(identifier: "UTC")!,
-        locale: Locale(identifier: "en_US")
-    )
+    private var utc: ResetTimeFormat { PresentationFixtures.utc }
+    private var freshness: FreshnessFormat { PresentationFixtures.freshnessUTC }
 
     private func date(_ value: String) -> Date {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime]
-        return formatter.date(from: value)!
+        PresentationFixtures.date(value)
     }
 
     private var now: Date {
@@ -50,8 +42,9 @@ struct DashboardPresentationTests {
         #expect(summary.showsWindows)
         #expect(summary.unavailableMessage == nil)
         #expect(summary.forecast == .standard)
-        #expect(summary.forecast.title == "Monthly forecast")
-        #expect(summary.forecast.headline == "Not enough history yet")
+        #expect(summary.forecast?.title == "Monthly forecast")
+        #expect(summary.forecast?.headline == "Forecast not available yet")
+        #expect(summary.forecast?.detail.contains("later update") == true)
         #expect(summary.destinations == [.usageHistory, .models, .forecasts])
         #expect(summary.destinations.compactMap(\.summary).count == 3)
 
@@ -76,7 +69,7 @@ struct DashboardPresentationTests {
         #expect(!rejected.showsWindows)
         #expect(rejected.unavailableMessage?.contains("Live allowance is paused") == true)
         #expect(rejected.unavailableMessage?.contains("History and models remain available") == true)
-        #expect(rejected.forecast.headline == "Forecast paused")
+        #expect(rejected.forecast?.headline == "Forecast paused")
         #expect(rejected.destinations == [.usageHistory, .models, .forecasts])
 
         let noAccess = OverviewSummary.derive(
@@ -132,6 +125,7 @@ struct DashboardPresentationTests {
         }
         #expect(notice.windows == [.monthly])
         #expect(rows.count == 3)
+        #expect(summary.forecast == nil)
     }
 
     // MARK: Band

@@ -186,23 +186,25 @@ accessibility labels are covered by deterministic tests in
 `DashboardPresentationTests`. These checks confirm the live window, focus, and
 activation round trip. Run them on a machine where the app can keep focus.
 
-- [ ] **Dashboard** in the popover footer and **Open Dashboard** in the status
-  menu both open one resizable dashboard window. `qa-ui.sh` covers the footer
-  path and the four sidebar identifiers; the status-menu path is still a human
-  check.
+- [ ] **Dashboard** in the popover footer opens one resizable dashboard window.
+  `qa-ui.sh` covers the footer path and the four sidebar identifiers.
+- [ ] Clicking outside the dashboard does not dismiss it. Closing the window
+  does dismiss it; the status item remains and the app returns to accessory mode.
 - [x] While the dashboard is open, `lsappinfo info -app GoScope` reports a
-  regular app rather than `type="UIElement"`. Closing the dashboard returns the
-  process to `type="UIElement"` and the status item stays in the menu bar.
-  Covered by `./scripts/qa-ui.sh`; the Dock tile itself remains a visual check.
+  regular app rather than `type="UIElement"`. Closing the last app window
+  returns the process to `type="UIElement"` and the status item stays in the
+  menu bar. Covered by `./scripts/qa-ui.sh`; the Dock tile itself remains a
+  visual check.
 - [ ] Move and resize the dashboard, quit, relaunch, and reopen it: the frame
   comes back. Settings still restores its own frame separately.
 - [ ] The band shows all three windows at equal weight with compact 5% cells and
   a freshness line. Hovering a window reveals its reset detail and freshness;
   moving away restores the status line.
 - [ ] Clicking a window pins its detail. Clicking it again unpins. Clicking a
-  different window moves the pin. Arrow keys move between the three windows,
-  Home/End behaviour is not required, and the focused window draws a visible
-  ring while Tab reaches each item.
+  different window moves the pin, and hovering another window does not clear
+  it. Arrow keys move between the three windows, Home/End behaviour is not
+  required, and the focused window draws a visible ring while Tab reaches each
+  item.
 - [ ] Escape clears a pinned or hovered band detail without closing the window.
   A second Escape does not close the dashboard.
 - [ ] Overview shows the three windows at full size, the monthly forecast
