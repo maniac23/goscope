@@ -34,7 +34,8 @@ struct DashboardPresentationTests {
             reading: reading(),
             now: now,
             resetFormat: utc,
-            freshnessFormat: freshness
+            freshnessFormat: freshness,
+            historyFreshnessText: "History updated 2 min ago"
         )
 
         #expect(summary.title == "Overview")
@@ -47,6 +48,7 @@ struct DashboardPresentationTests {
         #expect(summary.forecast?.detail.contains("later update") == true)
         #expect(summary.destinations == [.usageHistory, .models, .forecasts])
         #expect(summary.destinations.compactMap(\.summary).count == 3)
+        #expect(summary.historyFreshnessText == "History updated 2 min ago")
 
         guard case .rows(let rows) = summary.content else {
             Issue.record("Expected overview windows, got \(summary.content).")
@@ -240,17 +242,18 @@ struct DashboardPresentationTests {
 
     // MARK: Destinations
 
-    @Test("unbuilt destinations carry honest placeholders")
+    @Test("only unbuilt destinations carry placeholders")
     func destinationPlaceholders() {
         #expect(DashboardDestination.overview.placeholderTitle == nil)
         #expect(DashboardDestination.overview.placeholderDetail == nil)
+        #expect(DashboardDestination.usageHistory.placeholderTitle == nil)
+        #expect(DashboardDestination.usageHistory.placeholderDetail == nil)
+        #expect(DashboardDestination.usageHistory.summary?.contains("local day") == true)
 
-        for destination in [DashboardDestination.usageHistory, .models, .forecasts] {
+        for destination in [DashboardDestination.models, .forecasts] {
             #expect(destination.placeholderTitle?.isEmpty == false)
             #expect(destination.placeholderDetail?.isEmpty == false)
-            #expect(destination.summary?.isEmpty == false)
         }
-        #expect(DashboardDestination.usageHistory.placeholderDetail?.contains("usage export") == true)
         #expect(DashboardDestination.models.placeholderDetail?.contains("never by allowance") == true)
         #expect(DashboardDestination.forecasts.placeholderDetail?.contains("monthly forecast area") == true)
     }

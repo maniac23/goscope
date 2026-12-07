@@ -7,6 +7,8 @@ final class UserDefaultsPreferenceStore: PreferenceStore {
         static let lastCheckAt = "goscope.lastCheckAt"
         static let lastCheckOutcome = "goscope.lastCheckOutcome"
         static let lastSuccessAt = "goscope.lastSuccessAt"
+        static let lastExportAt = "goscope.lastExportAt"
+        static let exportPausedUntil = "goscope.exportPausedUntil"
         static let appearance = "goscope.appearance"
     }
 
@@ -48,6 +50,28 @@ final class UserDefaultsPreferenceStore: PreferenceStore {
                 defaults.set(newValue, forKey: Key.lastSuccessAt)
             } else {
                 defaults.removeObject(forKey: Key.lastSuccessAt)
+            }
+        }
+    }
+
+    var lastExportAt: Date? {
+        get { defaults.object(forKey: Key.lastExportAt) as? Date }
+        set {
+            if let newValue {
+                defaults.set(newValue, forKey: Key.lastExportAt)
+            } else {
+                defaults.removeObject(forKey: Key.lastExportAt)
+            }
+        }
+    }
+
+    var exportPausedUntil: Date? {
+        get { defaults.object(forKey: Key.exportPausedUntil) as? Date }
+        set {
+            if let newValue {
+                defaults.set(newValue, forKey: Key.exportPausedUntil)
+            } else {
+                defaults.removeObject(forKey: Key.exportPausedUntil)
             }
         }
     }

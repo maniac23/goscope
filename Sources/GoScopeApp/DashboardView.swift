@@ -144,7 +144,9 @@ private struct DashboardDetailView: View {
             OverviewView(store: store, openSettings: openSettings) { destination in
                 navigation.destination = destination
             }
-        case .usageHistory, .models, .forecasts:
+        case .usageHistory:
+            HistoryView(store: store)
+        case .models, .forecasts:
             DashboardPlaceholderView(destination: navigation.destination)
         }
     }
@@ -322,6 +324,15 @@ struct MeterBandView: View {
             .transition(.opacity.combined(with: .offset(y: 1)))
 
             Spacer(minLength: 0)
+
+            if let historyStatusText = store.historyStatusText {
+                Text(historyStatusText)
+                    .font(.gsLabel)
+                    .foregroundStyle(Palette.inkTertiary)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .accessibilityIdentifier("band-history-freshness")
+            }
         }
         .frame(minHeight: Spacing.frame, alignment: .leading)
         .animation(
@@ -480,7 +491,8 @@ private struct OverviewView: View {
             let summary = OverviewSummary.derive(
                 connection: store.connection,
                 reading: store.currentReading,
-                now: context.date
+                now: context.date,
+                historyFreshnessText: store.historyStatusText
             )
 
             VStack(alignment: .leading, spacing: Spacing.inset) {
@@ -517,6 +529,13 @@ private struct OverviewView: View {
                 .font(.gsLabel)
                 .foregroundStyle(Palette.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
+            if let historyFreshnessText = summary.historyFreshnessText {
+                Text(historyFreshnessText)
+                    .font(.gsLabel)
+                    .foregroundStyle(Palette.inkTertiary)
+                    .monospacedDigit()
+                    .accessibilityIdentifier("overview-history-freshness")
+            }
         }
     }
 

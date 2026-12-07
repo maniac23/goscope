@@ -98,17 +98,23 @@ public final class FakePreferenceStore: PreferenceStore {
     public var lastCheckAt: Date?
     public var lastCheckOutcome: ConnectionOutcome?
     public var lastSuccessAt: Date?
+    public var lastExportAt: Date?
+    public var exportPausedUntil: Date?
     public var appearance: AppearancePreference
 
     public init(
         lastCheckAt: Date? = nil,
         lastCheckOutcome: ConnectionOutcome? = nil,
         lastSuccessAt: Date? = nil,
+        lastExportAt: Date? = nil,
+        exportPausedUntil: Date? = nil,
         appearance: AppearancePreference = .system
     ) {
         self.lastCheckAt = lastCheckAt
         self.lastCheckOutcome = lastCheckOutcome
         self.lastSuccessAt = lastSuccessAt
+        self.lastExportAt = lastExportAt
+        self.exportPausedUntil = exportPausedUntil
         self.appearance = appearance
     }
 }
@@ -187,6 +193,58 @@ public actor InMemoryMeterReadingStore: MeterReadingStore {
     }
 }
 
+public actor InMemoryUsageRecordStore: UsageRecordStore {
+    private var stored: [UsageRecord] = []
+    public private(set) var replaceCount = 0
+    public private(set) var pruneCount = 0
+    public private(set) var deleteCount = 0
+    private var writeFailure: (any Error)?
+
+    public init(_ records: [UsageRecord] = []) {
+        stored = records
+    }
+
+    public func failWrites() {
+        writeFailure = HistoryFailure.save
+    }
+
+    public func records(from start: Date, through end: Date) async throws -> [UsageRecord] {
+        stored
+            .filter { $0.utcDay >= start && $0.utcDay <= end }
+            .sorted {
+                if $0.utcDay != $1.utcDay { return $0.utcDay < $1.utcDay }
+                if $0.userID != $1.userID { return $0.userID < $1.userID }
+                if $0.provider != $1.provider { return $0.provider < $1.provider }
+                return $0.model < $1.model
+            }
+    }
+
+    public func replace(
+        with records: [UsageRecord],
+        from start: Date,
+        through end: Date
+    ) async throws {
+        if let writeFailure { throw writeFailure }
+        replaceCount += 1
+        stored.removeAll { $0.utcDay >= start && $0.utcDay <= end }
+        stored.append(contentsOf: records.filter { $0.utcDay >= start && $0.utcDay <= end })
+    }
+
+    public func prune(before date: Date) async throws {
+        pruneCount += 1
+        stored.removeAll { $0.utcDay < date }
+    }
+
+    public func deleteAll() async throws {
+        deleteCount += 1
+        stored.removeAll()
+    }
+
+    public func snapshot() -> [UsageRecord] {
+        stored
+    }
+}
+
 public actor StubHTTPTransport: HTTPTransport {
     public typealias Handler = @Sendable (URLRequest) async throws -> (Data, HTTPURLResponse)
 
@@ -226,13 +284,25 @@ public enum StoreFactory {
         credentials: FakeCredentialStore = FakeCredentialStore(),
         preferences: FakePreferenceStore = FakePreferenceStore(),
         history: InMemoryMeterReadingStore = InMemoryMeterReadingStore(),
+        usageHistory: InMemoryUsageRecordStore = InMemoryUsageRecordStore(),
         clock: ManualClock = ManualClock(),
+        lastExportAt: Date? = nil,
+        exportDue: Bool = false,
         log: any LogSink = NoopLogSink()
     ) -> GoScopeStore {
-        GoScopeStore(
+        if exportDue {
+            preferences.lastExportAt = nil
+        } else if let lastExportAt {
+            preferences.lastExportAt = lastExportAt
+        } else if preferences.lastExportAt == nil {
+            // Meter-focused tests should not pick up an export request by accident.
+            preferences.lastExportAt = clock.now()
+        }
+        return GoScopeStore(
             api: OpenCodeGoClient(transport: transport),
             credentials: credentials,
             history: history,
+            usageHistory: usageHistory,
             preferences: preferences,
             clock: clock,
             log: log
@@ -266,5 +336,49 @@ public enum Builders {
         monthly: WindowUsage = window(percent: 51)
     ) -> MeterReading {
         MeterReading(observedAt: observedAt, rolling: rolling, weekly: weekly, monthly: monthly)
+    }
+
+    public static func utcDay(_ value: String) -> Date {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.date(from: value)!
+    }
+
+    /// The local day that contains 12:00 UTC on the supplied UTC date.
+    public static func localDay(_ value: String, in timeZone: TimeZone) -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        return calendar.startOfDay(for: utcDay(value).addingTimeInterval(12 * 3_600))
+    }
+
+    public static func usageRecord(
+        day: String = "2026-12-01",
+        userID: String = "user-1",
+        provider: String = "opencode-go",
+        model: String = "deepseek-v4",
+        requests: Int = 1,
+        inputTokens: Int = 10,
+        outputTokens: Int = 20,
+        cacheReadTokens: Int = 0,
+        cacheWrite5mTokens: Int = 0,
+        cacheWrite1hTokens: Int = 0,
+        costUSD: Double = 0.01
+    ) -> UsageRecord {
+        UsageRecord(
+            utcDay: utcDay(day),
+            userID: userID,
+            provider: provider,
+            model: model,
+            requests: requests,
+            inputTokens: inputTokens,
+            outputTokens: outputTokens,
+            cacheReadTokens: cacheReadTokens,
+            cacheWrite5mTokens: cacheWrite5mTokens,
+            cacheWrite1hTokens: cacheWrite1hTokens,
+            costUSD: costUSD
+        )
     }
 }

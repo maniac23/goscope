@@ -32,9 +32,9 @@ public enum DashboardDestination: String, CaseIterable, Identifiable, Sendable {
         case .usageHistory:
             (
                 "Usage history",
-                "30 days of requests and tokens, by local day.",
-                "Usage history is not here yet",
-                "The Usage history page arrives with the OpenCode usage export. Until then, the meter band and Overview show live allowance only."
+                "Last 30 days of requests and tokens, by local day.",
+                nil,
+                nil
             )
         case .models:
             (
@@ -87,6 +87,7 @@ public struct OverviewSummary: Equatable, Sendable {
     public let forecast: MonthlyForecastPlaceholder?
     public let destinations: [DashboardDestination]
     public let unavailableMessage: String?
+    public let historyFreshnessText: String?
 
     public var showsWindows: Bool {
         switch content {
@@ -100,7 +101,8 @@ public struct OverviewSummary: Equatable, Sendable {
         reading: MeterReading?,
         now: Date,
         resetFormat: ResetTimeFormat = ResetTimeFormat(),
-        freshnessFormat: FreshnessFormat = FreshnessFormat()
+        freshnessFormat: FreshnessFormat = FreshnessFormat(),
+        historyFreshnessText: String? = nil
     ) -> OverviewSummary {
         let content = PopoverMeterContent.derive(
             connection: connection,
@@ -129,7 +131,8 @@ public struct OverviewSummary: Equatable, Sendable {
             content: content,
             forecast: forecast,
             destinations: [.usageHistory, .models, .forecasts],
-            unavailableMessage: unavailableMessage(connection: connection, content: content)
+            unavailableMessage: unavailableMessage(connection: connection, content: content),
+            historyFreshnessText: historyFreshnessText
         )
     }
 

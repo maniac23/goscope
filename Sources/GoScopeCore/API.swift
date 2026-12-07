@@ -31,6 +31,7 @@ public enum OpenCodeEndpoint: String, CaseIterable, Sendable {
 
 public protocol GoAPIClient: Sendable {
     func usage(key: String) async throws -> MeterPayload
+    func usageExport(key: String) async throws -> UsageExport
 }
 
 /// The real OpenCode Go client. It sends only GET requests, over HTTPS, to
@@ -40,19 +41,52 @@ public struct OpenCodeGoClient: GoAPIClient {
 
     private let transport: any HTTPTransport
     private let parser: MeterParser
+    private let exportParser: UsageExportParser.Type
 
-    public init(transport: any HTTPTransport, parser: MeterParser = MeterParser()) {
+    public init(
+        transport: any HTTPTransport,
+        parser: MeterParser = MeterParser(),
+        exportParser: UsageExportParser.Type = UsageExportParser.self
+    ) {
         self.transport = transport
         self.parser = parser
+        self.exportParser = exportParser
     }
 
     public func usage(key: String) async throws -> MeterPayload {
+        let data = try await get(OpenCodeEndpoint.meter.url, key: key, accept: "application/json")
+
+        do {
+            return try parser.parse(data)
+        } catch {
+            throw APIError.decoding
+        }
+    }
+
+    /// Fetches the thirty-day CSV export. The response is parsed by header and
+    /// never paginated; a header-only file is a valid empty range.
+    public func usageExport(key: String) async throws -> UsageExport {
+        let data = try await get(
+            OpenCodeEndpoint.usageExport.url,
+            key: key,
+            accept: "text/csv"
+        )
+
+        do {
+            return try exportParser.parse(data)
+        } catch {
+            throw APIError.decoding
+        }
+    }
+
+    private func get(_ url: URL, key: String, accept: String) async throws -> Data {
         guard !key.isEmpty else { throw APIError.unauthorized }
 
-        var request = URLRequest(url: OpenCodeEndpoint.meter.url)
+        var request = URLRequest(url: url)
         request.httpMethod = "GET"
         request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
         request.setValue(Self.userAgent, forHTTPHeaderField: "User-Agent")
+        request.setValue(accept, forHTTPHeaderField: "Accept")
 
         let data: Data
         let response: HTTPURLResponse
@@ -64,11 +98,7 @@ public struct OpenCodeGoClient: GoAPIClient {
 
         switch response.statusCode {
         case 200:
-            do {
-                return try parser.parse(data)
-            } catch {
-                throw APIError.decoding
-            }
+            return data
         case 401:
             throw APIError.unauthorized
         case 403:

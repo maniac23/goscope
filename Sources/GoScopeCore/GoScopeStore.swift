@@ -19,22 +19,30 @@ public final class GoScopeStore {
     public private(set) var isKeyEntryOpen = false
     public private(set) var keyValidationMessage: String?
     public private(set) var appearance: AppearancePreference
+    public private(set) var usageRecords: [UsageRecord] = []
+    public private(set) var lastExportAt: Date?
+    public private(set) var exportFailure: ExportFailure?
+    public private(set) var exportPausedUntil: Date?
+    public private(set) var isRefreshingExport = false
 
     private let api: any GoAPIClient
     private let credentials: any CredentialStore
     private let history: any MeterReadingStore
+    private let usageHistory: any UsageRecordStore
     private let preferences: any PreferenceStore
     private let clock: any Clock
     private let log: any LogSink
 
     private var sessionKey: String?
     private var refreshTask: Task<Void, Never>?
+    private var exportRefreshTask: Task<Void, Never>?
     private var stateGeneration = 0
 
     public init(
         api: any GoAPIClient,
         credentials: any CredentialStore,
         history: any MeterReadingStore,
+        usageHistory: any UsageRecordStore,
         preferences: any PreferenceStore,
         clock: any Clock,
         log: any LogSink = NoopLogSink()
@@ -42,10 +50,13 @@ public final class GoScopeStore {
         self.api = api
         self.credentials = credentials
         self.history = history
+        self.usageHistory = usageHistory
         self.preferences = preferences
         self.clock = clock
         self.log = log
         self.appearance = preferences.appearance
+        self.lastExportAt = preferences.lastExportAt
+        self.exportPausedUntil = preferences.exportPausedUntil
     }
 
     // MARK: Derived state
@@ -97,6 +108,92 @@ public final class GoScopeStore {
         canRefresh && isMeterDue
     }
 
+    /// The export is due after its thirty-minute cadence, or at launch when no
+    /// export has succeeded yet.
+    public var isExportDue: Bool {
+        guard let lastExportAt else { return true }
+        return clock.now().timeIntervalSince(lastExportAt) >= ExportCadence.interval
+    }
+
+    public var shouldAutoRefreshExport: Bool {
+        canRefreshExport && !isRefreshingExport && !isAsleep && isExportTickDue
+    }
+
+    public var shouldRefreshExportOnWake: Bool {
+        canRefreshExport && isExportDue
+    }
+
+    public var exportStatus: HistoryStatus {
+        HistoryPresentation.status(
+            lastExportAt: lastExportAt,
+            failure: exportFailure,
+            now: clock.now()
+        )
+    }
+
+    /// History freshness for the band and Overview. `nil` until the first export.
+    public var historyFreshnessText: String? {
+        HistoryPresentation.exportFreshnessText(lastExportAt: lastExportAt, now: clock.now())
+    }
+
+    /// A short status for surfaces outside the History page. Paused sources name
+    /// the reason, and a rate limit names its retry time.
+    public var historyStatusText: String? {
+        switch exportStatus {
+        case .waitingForFirstExport:
+            return nil
+        case .fresh, .stale:
+            return historyFreshnessText
+        case .rateLimited(_, let retryAt):
+            let retry = HistoryPresentation.retryDescription(
+                retryAt: retryAt,
+                now: clock.now()
+            )
+            return "History paused · \(lowercasedFirst(retry))"
+        case .unauthorized:
+            return "History paused · key rejected"
+        case .forbidden:
+            return "History paused · usage access needed"
+        case .unavailable:
+            return "History paused · export unavailable"
+        }
+    }
+
+    private func lowercasedFirst(_ text: String) -> String {
+        guard let first = text.first else { return text }
+        return first.lowercased() + text.dropFirst()
+    }
+
+    public func historyPresentation(for range: HistoryRange) -> HistoryPresentation {
+        HistoryPresentation.derive(
+            records: usageRecords,
+            range: range,
+            now: clock.now(),
+            lastExportAt: lastExportAt,
+            failure: exportFailure
+        )
+    }
+
+    private var isExportTickDue: Bool {
+        guard let lastExportAt else { return true }
+        return clock.now().timeIntervalSince(lastExportAt)
+            >= ExportCadence.interval - ExportCadence.tolerance
+    }
+
+    private var canRefreshExport: Bool {
+        guard sessionKey != nil else { return false }
+        switch exportFailure {
+        case .unauthorized, .forbidden:
+            return false
+        default:
+            break
+        }
+        if let exportPausedUntil, exportPausedUntil > clock.now() {
+            return false
+        }
+        return true
+    }
+
     private var canRefresh: Bool {
         sessionKey != nil && !isPaused
     }
@@ -117,10 +214,23 @@ public final class GoScopeStore {
         appearance = preferences.appearance
         lastCheckAt = preferences.lastCheckAt
         lastSuccessAt = preferences.lastSuccessAt
+        lastExportAt = preferences.lastExportAt
+        exportPausedUntil = preferences.exportPausedUntil
+        if let exportPausedUntil, exportPausedUntil <= clock.now() {
+            self.exportPausedUntil = nil
+            preferences.exportPausedUntil = nil
+        }
         isAsleep = false
         let cutoff = clock.now().addingTimeInterval(-RetentionPolicy.interval)
         try? await history.prune(before: cutoff)
         recentReadings = (try? await history.readings(since: cutoff)) ?? []
+
+        let usageCutoff = UsageRetention.cutoff(now: clock.now())
+        try? await usageHistory.prune(before: usageCutoff)
+        usageRecords = (try? await usageHistory.records(
+            from: usageCutoff,
+            through: .distantFuture
+        )) ?? []
 
         let key: String?
         do {
@@ -162,11 +272,13 @@ public final class GoScopeStore {
 
         if currentReading != nil, !isMeterDue {
             connection = preferences.lastCheckOutcome == .offline ? .offline : .connected
+            await refreshExportIfNeeded()
             return
         }
 
         connection = .checking
         await refresh()
+        await refreshExportIfNeeded()
     }
 
     /// Refreshes the meter. Concurrent calls join the in-flight request.
@@ -189,16 +301,59 @@ public final class GoScopeStore {
         await refresh()
     }
 
+    /// Manual history check after a 401 or 403. Automatic retries stay paused,
+    /// but this one attempt checks whether the key or its permissions changed.
+    public func checkHistoryAgain() async {
+        switch exportFailure {
+        case .unauthorized, .forbidden:
+            exportFailure = nil
+        default:
+            break
+        }
+        await refresh()
+        guard sessionKey != nil else { return }
+        exportFailure = nil
+        await refreshExport()
+    }
+
     /// Requests a read unless there is no key or automatic refresh is paused.
     public func refreshUnlessPaused() async {
         guard sessionKey != nil, !isPaused else { return }
         await refresh()
     }
 
-    /// Called by the cadence timer. Refreshes only when the meter is due.
+    /// Fetches the usage export. Concurrent calls join the in-flight request.
+    /// A failed export never deletes or replaces stored records.
+    public func refreshExport() async {
+        if let exportRefreshTask {
+            await exportRefreshTask.value
+            return
+        }
+
+        guard canRefreshExport else { return }
+
+        let task = Task { @MainActor [weak self] in
+            await self?.performExportRefresh()
+            self?.exportRefreshTask = nil
+        }
+        exportRefreshTask = task
+        await task.value
+    }
+
+    /// Launch, wake, and cadence entry point. Fetches only when due.
+    public func refreshExportIfNeeded() async {
+        guard shouldAutoRefreshExport else { return }
+        await refreshExport()
+    }
+
+    /// Called by the cadence timer. Refreshes the meter and export when due.
     public func handleTick() async {
-        guard shouldAutoRefresh else { return }
-        await refresh()
+        if shouldAutoRefresh {
+            await refresh()
+        }
+        if shouldAutoRefreshExport {
+            await refreshExport()
+        }
     }
 
     /// Stops automatic cadence work while the Mac is asleep.
@@ -206,11 +361,15 @@ public final class GoScopeStore {
         isAsleep = true
     }
 
-    /// Resumes automatic cadence work and catches up once when the meter is due.
+    /// Resumes automatic cadence work and catches up once when each source is due.
     public func systemDidWake() async {
         isAsleep = false
-        guard shouldRefreshOnWake else { return }
-        await refresh()
+        if shouldRefreshOnWake {
+            await refresh()
+        }
+        if shouldRefreshExportOnWake {
+            await refreshExport()
+        }
     }
 
     /// Validates a pasted key with one meter request before storing it.
@@ -238,7 +397,11 @@ public final class GoScopeStore {
             isKeyEntryOpen = false
             keyValidationMessage = nil
             log.log(.info, source: "key", message: "stored after validation")
+            exportFailure = nil
+            exportPausedUntil = nil
+            preferences.exportPausedUntil = nil
             await applyConnected(payload: payload, at: clock.now())
+            await refreshExportIfNeeded()
             return true
         } catch let error as APIError {
             guard generation == stateGeneration else { return false }
@@ -289,10 +452,13 @@ public final class GoScopeStore {
 
         try? credentials.deleteKey()
         try? await history.deleteAll()
+        try? await usageHistory.deleteAll()
 
         preferences.lastCheckAt = nil
         preferences.lastCheckOutcome = nil
         preferences.lastSuccessAt = nil
+        preferences.lastExportAt = nil
+        preferences.exportPausedUntil = nil
 
         sessionKey = nil
         keySuffix = nil
@@ -300,6 +466,10 @@ public final class GoScopeStore {
         recentReadings = []
         lastCheckAt = nil
         lastSuccessAt = nil
+        lastExportAt = nil
+        exportFailure = nil
+        exportPausedUntil = nil
+        usageRecords = []
         isAsleep = false
         refreshFailure = nil
         connection = .notConnected
@@ -396,9 +566,11 @@ public final class GoScopeStore {
             switch error {
             case .unauthorized:
                 connection = .rejected
+                exportFailure = .unauthorized
                 recordCheck(at: now, outcome: .rejected)
             case .forbidden:
                 connection = .noUsageAccess
+                exportFailure = .forbidden
                 recordCheck(at: now, outcome: .noUsageAccess)
             case .transport:
                 refreshFailure = .unreachable
@@ -433,6 +605,89 @@ public final class GoScopeStore {
         lastSuccessAt = date
         preferences.lastSuccessAt = date
         recordCheck(at: date, outcome: .connected)
+    }
+
+    // MARK: Export refresh
+
+    private func performExportRefresh() async {
+        guard let key = sessionKey else { return }
+
+        let generation = stateGeneration
+        exportFailure = nil
+        isRefreshingExport = true
+        defer { isRefreshingExport = false }
+        log.log(.info, source: "export", message: "refresh started")
+
+        do {
+            let export = try await api.usageExport(key: key)
+            guard generation == stateGeneration else { return }
+
+            let now = clock.now()
+            let range = UsageRetention.fetchedRange(now: now)
+
+            do {
+                try await usageHistory.replace(
+                    with: export.records,
+                    from: range.lowerBound,
+                    through: range.upperBound
+                )
+                let cutoff = UsageRetention.cutoff(now: now)
+                try? await usageHistory.prune(before: cutoff)
+                usageRecords = (try? await usageHistory.records(
+                    from: cutoff,
+                    through: .distantFuture
+                )) ?? usageRecords
+            } catch {
+                log.log(.error, source: "usage history", message: "write failed")
+                exportFailure = .unusableResponse
+                return
+            }
+
+            guard generation == stateGeneration else { return }
+            lastExportAt = now
+            preferences.lastExportAt = now
+            exportPausedUntil = nil
+            preferences.exportPausedUntil = nil
+            log.log(.info, source: "export", message: "200")
+        } catch let error as APIError {
+            guard generation == stateGeneration else { return }
+            logExportFailure(error)
+            let now = clock.now()
+
+            switch error {
+            case .rateLimited(let retryAfter):
+                let retryAt = now.addingTimeInterval(retryAfter ?? ExportCadence.interval)
+                exportPausedUntil = retryAt
+                preferences.exportPausedUntil = retryAt
+                exportFailure = .rateLimited(retryAt: retryAt)
+            case .unauthorized:
+                exportFailure = .unauthorized
+            case .forbidden:
+                exportFailure = .forbidden
+            case .transport:
+                exportFailure = .unreachable
+            case .badRequest, .serviceUnavailable, .decoding:
+                exportFailure = .unusableResponse
+            }
+        } catch {
+            guard generation == stateGeneration else { return }
+            log.log(.error, source: "export", message: "transport")
+            exportFailure = .unreachable
+        }
+    }
+
+    private func logExportFailure(_ error: APIError) {
+        let message: String
+        switch error {
+        case .unauthorized: message = "401"
+        case .forbidden: message = "403"
+        case .rateLimited: message = "429"
+        case .badRequest: message = "400"
+        case .serviceUnavailable: message = "503"
+        case .transport: message = "transport"
+        case .decoding: message = "decoding"
+        }
+        log.log(.error, source: "export", message: message)
     }
 
     private func recordCheck(at date: Date, outcome: ConnectionOutcome) {

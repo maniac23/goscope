@@ -18,6 +18,10 @@ public protocol PreferenceStore: AnyObject {
     var lastCheckOutcome: ConnectionOutcome? { get set }
     /// When the meter last produced a reading. Drives launch and wake catch-up.
     var lastSuccessAt: Date? { get set }
+    /// When the usage export last succeeded. Drives history freshness and catch-up.
+    var lastExportAt: Date? { get set }
+    /// Set after a 429 so a relaunch does not retry before the retry time.
+    var exportPausedUntil: Date? { get set }
     var appearance: AppearancePreference { get set }
 }
 
@@ -26,6 +30,19 @@ public protocol MeterReadingStore: Sendable {
     func save(_ reading: MeterReading) async throws
     func latest() async throws -> MeterReading?
     func readings(since date: Date) async throws -> [MeterReading]
+    func prune(before date: Date) async throws
+    func deleteAll() async throws
+}
+
+/// Local usage history parsed from the OpenCode export. A successful export
+/// replaces its fetched UTC-day range; a failed export never mutates records.
+public protocol UsageRecordStore: Sendable {
+    func records(from start: Date, through end: Date) async throws -> [UsageRecord]
+    func replace(
+        with records: [UsageRecord],
+        from start: Date,
+        through end: Date
+    ) async throws
     func prune(before date: Date) async throws
     func deleteAll() async throws
 }

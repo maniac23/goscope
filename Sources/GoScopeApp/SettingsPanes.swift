@@ -349,8 +349,8 @@ struct DataSettingsPane: View {
                 )
                 dataRow(
                     name: "Usage history",
-                    note: "Daily requests, tokens, and list prices.",
-                    value: "Not connected yet"
+                    note: "Daily requests, tokens, and list prices from the OpenCode export.",
+                    value: store.historyStatusText ?? "Not fetched yet"
                 )
             } header: {
                 Text("On this Mac")

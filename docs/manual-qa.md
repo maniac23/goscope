@@ -1,4 +1,4 @@
-# Manual QA — walking skeleton (#28), three-window popover (#29), durable history (#30), freshness and refresh (#31), automatic cadence (#32), connection and limit states (#33)
+# Manual QA — walking skeleton (#28), three-window popover (#29), durable history (#30), freshness and refresh (#31), automatic cadence (#32), connection and limit states (#33), dashboard history (#35)
 
 Automated coverage lives in `swift test`, `./scripts/check.sh` (including the
 UI-token lint), and `./scripts/qa-ui.sh` (on an unlocked interactive desktop).
@@ -234,6 +234,22 @@ activation round trip. Run them on a machine where the app can keep focus.
 - [x] VoiceOver reads each band item as one element with window name,
   percentage, reset, and freshness; the readout reads the active detail or the
   status line. The sidebar destinations are reachable and named.
+
+## History checks (#35)
+
+- [x] `swift test` covers CSV parsing, range replacement without mutation on
+  failure, local-day midpoint grouping, totals with gaps excluded, missing-day
+  and partial-today states, 429 pausing, 401/403 stored-history retention, and
+  the SwiftData usage adapter.
+- [x] A window capture showed the History page in the empty, successful but
+  record-free state: 7/30-day picker, totals, hollow gap marks, table
+  disclosure, local/UTC note, and the separate band history freshness.
+- [ ] Interactive checks were skipped in this environment: `./scripts/qa-ui.sh`
+  exits 2 because GoScope exposes 0 menu bars to System Events, and
+  `./scripts/qa-window.sh` cannot find `status-item`. Re-run on an unlocked
+  interactive desktop: populated fixtures, selected-day click, both ranges,
+  table rows, 429 retry countdown, 401/403 Check Again, and VoiceOver labels.
+  This is an environment skip, not a product failure.
 
 ## Findings from the #34 QA run
 

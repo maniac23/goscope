@@ -9,12 +9,15 @@ enum AppEnvironment {
 
     static func makeStore() -> GoScopeStore {
         let history: any MeterReadingStore
+        let usageHistory: any UsageRecordStore
         do {
             let container = try GoScopeModelContainer.make()
             history = SwiftDataMeterReadingStore(container: container)
+            usageHistory = SwiftDataUsageRecordStore(container: container)
         } catch {
-            logger.error("SwiftData container unavailable; meter history will not persist this session")
+            logger.error("SwiftData container unavailable; history will not persist this session")
             history = TransientMeterReadingStore()
+            usageHistory = TransientUsageRecordStore()
         }
 
         let log = OSLogSink()
@@ -24,6 +27,7 @@ enum AppEnvironment {
             api: OpenCodeGoClient(transport: URLSessionHTTPTransport(), parser: parser),
             credentials: KeychainCredentialStore(),
             history: history,
+            usageHistory: usageHistory,
             preferences: UserDefaultsPreferenceStore(),
             clock: SystemClock(),
             log: log
