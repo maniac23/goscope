@@ -305,14 +305,14 @@ Anatomy, in order:
 1. Page header: "Overview" and the meter subtitle, with the live status at the
    trailing edge. The dot and text come from `MeterBandPresentation` — the same
    derivation the compact band uses — so Overview has no second status source.
-2. "Live allowance" section heading.
-3. Three equal allowance cards.
-4. The monthly forecast card and the "Go deeper" destination ledger. At detail
-   widths of 640 pt and above they sit side by side with the ledger at 300 pt;
+2. Connection and at-limit notices, above the cards.
+3. "Live allowance" section heading.
+4. Three equal allowance cards.
+5. The monthly forecast card and the "Go deeper" destination ledger. At 640 pt
+   of content width and above they sit side by side with the ledger at 300 pt;
    below that the forecast stacks above the full-width ledger. When the forecast
    is absent, the ledger takes the full width instead of reserving an empty
    column.
-5. Connection and at-limit notices above the cards.
 
 The compact meter band is hidden on Overview only, because the cards carry the
 readings. Usage history, Models, and Forecasts keep the band, its separator, and
@@ -322,7 +322,8 @@ Live status and meter freshness appear once, in the Overview header.
 
 ### Allowance cards
 
-Three equal cards share the row, all at least 158 pt tall, so the tracks hold one
+Three equal cards share the row and each is at least 158 pt tall. Every card
+uses the same content order and a single-line label, so the tracks hold one
 baseline and reset text can wrap without moving a track. Each card contains, in
 order: the window label, an optional monthly attention word, a 44 pt tabular
 percent with a 13 pt `%`, one full 20-cell track 14 pt tall, and the reset text.

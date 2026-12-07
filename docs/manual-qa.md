@@ -317,8 +317,8 @@ failure. Record the SKIP here and continue with the remaining items.
 Automated checks: `swift test -q` covers the existing presentation contracts;
 `./scripts/check.sh` covers the UI-token lint, build, signing, entitlements, and
 the macOS 26 floor. An agent visual pass on 7 Dec 2026 opened a populated
-Overview in dark and light at the default window and in light at the 840 × 560
-minimum window. These remaining checks are human-only:
+Overview in dark and light at the default window and in dark and light at the
+840 × 560 minimum window. These remaining checks are human-only:
 
 - [ ] Open Overview. The compact meter band and its separator are absent; the
   "Overview" heading and the existing subtitle remain. Open Usage history,

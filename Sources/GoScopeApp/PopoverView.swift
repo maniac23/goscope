@@ -347,18 +347,43 @@ struct MeterRowView: View {
     private var valueColor: Color { attentionColor ?? Palette.ink }
 }
 
+/// How a filled cell is painted. The Overview allowance cards use the sheen;
+/// every other track stays flat.
+enum CellFill {
+    case flat
+    case topSheen
+
+    func style(for color: Color) -> AnyShapeStyle {
+        switch self {
+        case .flat:
+            AnyShapeStyle(color)
+        case .topSheen:
+            AnyShapeStyle(
+                LinearGradient(
+                    colors: [color.opacity(AllowanceCardTokens.cellSheenTop), color],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            )
+        }
+    }
+}
+
 struct CellTrack: View {
     let fractions: [Double]
     let color: Color
     var height: CGFloat = 4
-    /// Overview allowance cards draw a top-to-bottom sheen in each filled cell.
-    /// Every other track stays flat.
-    var sheen: Bool = false
+    var cellFill: CellFill = .flat
 
     var body: some View {
         HStack(spacing: Spacing.gap) {
             ForEach(Array(fractions.enumerated()), id: \.offset) { index, fraction in
-                MeterCell(fraction: fraction, color: color, index: index, sheen: sheen)
+                MeterCell(
+                    fraction: fraction,
+                    color: color,
+                    index: index,
+                    cellFill: cellFill
+                )
             }
         }
         .frame(height: height)
@@ -369,7 +394,7 @@ private struct MeterCell: View {
     let fraction: Double
     let color: Color
     let index: Int
-    var sheen: Bool = false
+    var cellFill: CellFill = .flat
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var fillRise = false
@@ -380,7 +405,7 @@ private struct MeterCell: View {
                 RoundedRectangle(cornerRadius: Radius.cell, style: .continuous)
                     .fill(Palette.cellEmpty)
                 RoundedRectangle(cornerRadius: Radius.cell, style: .continuous)
-                    .fill(fill)
+                    .fill(cellFill.style(for: color))
                     .frame(width: geometry.size.width * fraction)
                     .scaleEffect(y: isRaised ? 1 : 0.35, anchor: .bottom)
                     .opacity(isRaised ? 1 : 0.35)
@@ -401,20 +426,6 @@ private struct MeterCell: View {
             }
         }
         .accessibilityHidden(true)
-    }
-
-    private var fill: AnyShapeStyle {
-        if sheen {
-            AnyShapeStyle(
-                LinearGradient(
-                    colors: [color.opacity(AllowanceCardTokens.cellSheenTop), color],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            )
-        } else {
-            AnyShapeStyle(color)
-        }
     }
 
     private var isRaised: Bool {

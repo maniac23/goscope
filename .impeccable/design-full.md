@@ -268,24 +268,25 @@ into ornament.
 The dashboard's Overview is a full-width Meterboard, not the 360 pt popover. It
 has no content cap, uses `Spacing.section` (22 pt) between groups and
 `Spacing.base` (9 pt) between cards, and presents, in order: a page header with
-the live status at the trailing edge, the "Live allowance" heading, three equal
-allowance cards, and a lower section with the monthly forecast and the
-"Go deeper" destination ledger.
+the live status at the trailing edge, connection and at-limit notices above the
+cards, the "Live allowance" heading, three equal allowance cards, and a lower
+section with the monthly forecast and the "Go deeper" destination ledger.
 
 The compact meter band is hidden on Overview only; Usage history, Models, and
 Forecasts keep it unchanged. Live status and meter freshness come from the
 existing `MeterBandPresentation` derivation and appear once, in the header. The
 separate Overview history-freshness line is gone.
 
-Three equal cards share the row, at least 158 pt tall. Each holds the window
-label, an optional monthly attention word, a 44 pt tabular percent with a 13 pt
-`%`, a full 20-cell track 14 pt tall, and the reset text. Tracks share one
-baseline even when reset text wraps. The surface is `Palette.inset` with a
+Three equal cards share the row and each is at least 158 pt tall. Every card
+uses the same content order and a single-line label, so the tracks hold one
+baseline even when reset text wraps. Each holds the window label, an optional
+monthly attention word, a 44 pt tabular percent with a 13 pt `%`, a full 20-cell
+track 14 pt tall, and the reset text. The surface is `Palette.inset` with a
 single-hue Meter Blue wash from the top-leading corner and a matching hairline
 border, panel radius, no shadow, glass, or nested surface. Filled cells take a
 top-to-bottom sheen from 68 % of their tone to the flat tone.
 
-At detail widths of 640 pt and above the forecast and a 300 pt ledger sit side
+At 640 pt of content width and above the forecast and a 300 pt ledger sit side
 by side; below that the forecast stacks above the full-width ledger, and an
 absent forecast lets the ledger use the full width. Connection and at-limit
 notices stay above the cards; when `showsWindows` is false the page renders the
@@ -489,7 +490,7 @@ red attention tones for the number and track; all other windows stay Meter Blue.
 
 **Destination ledger.** The "Go deeper" block beside the Overview forecast, 300 pt
 wide. Each row is a 14 pt Meter Blue icon, a 12 pt destination title, a 3-line
-11 pt summary, and an 8 pt chevron, separated by hairlines with 9 pt vertical
+11 pt summary, and an 11 pt chevron, separated by hairlines with 9 pt vertical
 padding. The three entries keep their existing copy and navigation.
 
 **Primary button.** Prominent Liquid Glass tinted with Blue, white 12 pt text,

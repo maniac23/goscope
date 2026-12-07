@@ -34,8 +34,7 @@ struct DashboardPresentationTests {
             reading: reading(),
             now: now,
             resetFormat: utc,
-            freshnessFormat: freshness,
-            historyFreshnessText: "History updated 2 min ago"
+            freshnessFormat: freshness
         )
 
         #expect(summary.title == "Overview")
@@ -48,7 +47,6 @@ struct DashboardPresentationTests {
         #expect(summary.forecast?.detail.contains("later update") == true)
         #expect(summary.destinations == [.usageHistory, .models, .forecasts])
         #expect(summary.destinations.compactMap(\.summary).count == 3)
-        #expect(summary.historyFreshnessText == "History updated 2 min ago")
 
         guard case .rows(let rows) = summary.content else {
             Issue.record("Expected overview windows, got \(summary.content).")
@@ -149,6 +147,7 @@ struct DashboardPresentationTests {
         #expect(presentation.items.allSatisfy { $0.cells.count == 20 })
         #expect(presentation.statusText == "Updated 2 min ago")
         #expect(presentation.isFresh)
+        #expect(presentation.indicator == .fresh)
 
         #expect(
             presentation.items[0].detailText
@@ -177,6 +176,7 @@ struct DashboardPresentationTests {
 
         #expect(presentation.statusText == "Stale · Updated Dec 6, 23:00")
         #expect(presentation.tone == .amber)
+        #expect(presentation.indicator == .warning(.amber))
         #expect(
             presentation.items[0].detailText
                 == "5 hr · Resets 14:40 · Updated Dec 6, 23:00"
@@ -200,6 +200,30 @@ struct DashboardPresentationTests {
         #expect(presentation.items.allSatisfy { $0.cells == Array(repeating: 0, count: 20) })
         #expect(presentation.items[0].detailText == "5 hr · No reading yet")
         #expect(presentation.statusText == "No readings yet")
+        #expect(presentation.indicator == .idle)
+    }
+
+    @Test("the live indicator is Meter Blue while refreshing and keeps the header tone otherwise")
+    func bandIndicator() {
+        let refreshing = MeterBandPresentation.derive(
+            connection: .connected,
+            reading: reading(),
+            isRefreshing: true,
+            now: now,
+            resetFormat: utc,
+            freshnessFormat: freshness
+        )
+        #expect(refreshing.indicator == .refreshing)
+
+        let rejected = MeterBandPresentation.derive(
+            connection: .rejected,
+            reading: reading(),
+            isRefreshing: false,
+            now: now,
+            resetFormat: utc,
+            freshnessFormat: freshness
+        )
+        #expect(rejected.indicator == .warning(.red))
     }
 
     @Test("the band shows a rate-limited window as full and marks monthly attention")

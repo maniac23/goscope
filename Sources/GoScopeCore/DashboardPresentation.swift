@@ -87,7 +87,6 @@ public struct OverviewSummary: Equatable, Sendable {
     public let forecast: MonthlyForecastPlaceholder?
     public let destinations: [DashboardDestination]
     public let unavailableMessage: String?
-    public let historyFreshnessText: String?
 
     public var showsWindows: Bool {
         switch content {
@@ -101,8 +100,7 @@ public struct OverviewSummary: Equatable, Sendable {
         reading: MeterReading?,
         now: Date,
         resetFormat: ResetTimeFormat = ResetTimeFormat(),
-        freshnessFormat: FreshnessFormat = FreshnessFormat(),
-        historyFreshnessText: String? = nil
+        freshnessFormat: FreshnessFormat = FreshnessFormat()
     ) -> OverviewSummary {
         let content = PopoverMeterContent.derive(
             connection: connection,
@@ -131,8 +129,7 @@ public struct OverviewSummary: Equatable, Sendable {
             content: content,
             forecast: forecast,
             destinations: [.usageHistory, .models, .forecasts],
-            unavailableMessage: unavailableMessage(connection: connection, content: content),
-            historyFreshnessText: historyFreshnessText
+            unavailableMessage: unavailableMessage(connection: connection, content: content)
         )
     }
 
@@ -224,6 +221,15 @@ public struct MeterBandItem: Equatable, Sendable {
     }
 }
 
+/// What the live meter's indicator dot means. Derived once in Core so the
+/// compact band and the Overview header cannot disagree.
+public enum MeterIndicator: Equatable, Sendable {
+    case refreshing
+    case fresh
+    case warning(WarningTone)
+    case idle
+}
+
 /// The band always shows the three windows at equal weight. When a reading is
 /// missing it keeps the tracks and names the missing reading instead of hiding
 /// the meter.
@@ -232,6 +238,7 @@ public struct MeterBandPresentation: Equatable, Sendable {
     public let statusText: String
     public let tone: WarningTone?
     public let isFresh: Bool
+    public let indicator: MeterIndicator
 
     public static func derive(
         connection: ConnectionState,
@@ -266,11 +273,22 @@ public struct MeterBandPresentation: Equatable, Sendable {
         }
 
         let statusText = header.text.isEmpty ? "Up to date" : header.text
+        let indicator: MeterIndicator
+        if isRefreshing || connection == .checking {
+            indicator = .refreshing
+        } else if header.isFresh {
+            indicator = .fresh
+        } else if let tone = header.tone {
+            indicator = .warning(tone)
+        } else {
+            indicator = .idle
+        }
         return MeterBandPresentation(
             items: items,
             statusText: statusText,
             tone: header.tone,
-            isFresh: header.isFresh
+            isFresh: header.isFresh,
+            indicator: indicator
         )
     }
 }

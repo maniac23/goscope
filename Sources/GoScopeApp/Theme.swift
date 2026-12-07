@@ -116,6 +116,17 @@ extension WarningTone {
 
 }
 
+extension MeterIndicator {
+    var color: Color {
+        switch self {
+        case .refreshing: Palette.meterBlue
+        case .fresh: Palette.green
+        case .warning(let tone): tone.color
+        case .idle: Palette.inkTertiary
+        }
+    }
+}
+
 extension Font {
     static let gsDisplay = Font.system(size: 26, weight: .semibold)
     static let gsHeadline = Font.system(size: 15, weight: .semibold)
@@ -124,7 +135,6 @@ extension Font {
     static let gsLabel = Font.system(size: 11, weight: .regular)
     static let gsMicro = Font.system(size: 11, weight: .medium)
     static let gsIcon = Font.system(size: 12, weight: .medium)
-    static let gsChevron = Font.system(size: 8, weight: .semibold)
     static let gsTileIcon = Font.system(size: 10, weight: .semibold)
 
     /// Tabular figures for metric values that sit in columns or update in place.
@@ -169,6 +179,15 @@ enum AllowanceCardTokens {
     static let trackHeight: CGFloat = 14
     /// The top of a filled cell's top-to-bottom sheen, below the flat tone.
     static let cellSheenTop: CGFloat = 0.68
+}
+
+/// Fixed geometry for the Overview header and its lower split.
+enum OverviewMetrics {
+    static let statusDot: CGFloat = 6
+    /// Content width at which the forecast and ledger sit side by side.
+    static let splitWidth: CGFloat = 640
+    static let ledgerWidth: CGFloat = 300
+    static let ledgerIcon: CGFloat = 14
 }
 
 private struct PanelSurface: ViewModifier {

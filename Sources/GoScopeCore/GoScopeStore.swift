@@ -140,7 +140,7 @@ public final class GoScopeStore {
         )
     }
 
-    /// History freshness for the band and Overview. `nil` until the first export.
+    /// History freshness for status surfaces such as the band. `nil` until the first export.
     public var historyFreshnessText: String? {
         HistoryPresentation.exportFreshnessText(lastExportAt: lastExportAt, now: clock.now())
     }

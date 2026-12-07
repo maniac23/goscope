@@ -354,11 +354,7 @@ struct MeterBandView: View {
     }
 
     private func indicatorColor(_ presentation: MeterBandPresentation) -> Color {
-        meterStatusColor(
-            presentation,
-            isRefreshing: store.isRefreshing,
-            connection: store.connection
-        )
+        presentation.indicator.color
     }
 
     private func moveFocus(from window: UsageWindow, by offset: Int) {
@@ -489,12 +485,6 @@ private struct OverviewView: View {
     let openSettings: (SettingsTab) -> Void
     let openDestination: (DashboardDestination) -> Void
 
-    @State private var contentWidth: CGFloat = 0
-
-    /// The lower section splits only when the forecast has room beside the
-    /// 300 pt ledger. Below this, both stack and use the full width.
-    private static let splitThreshold: CGFloat = 640
-
     var body: some View {
         TimelineView(.periodic(from: .now, by: StatusDerivation.headerRefreshInterval)) { context in
             let summary = OverviewSummary.derive(
@@ -523,13 +513,7 @@ private struct OverviewView: View {
                 lowerSection(summary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .onGeometryChange(for: CGFloat.self) { proxy in
-                proxy.size.width
-            } action: { width in
-                contentWidth = width
-            }
         }
-        .accessibilityIdentifier("overview-page")
     }
 
     private func heading(
@@ -556,14 +540,8 @@ private struct OverviewView: View {
     private func liveStatus(_ presentation: MeterBandPresentation) -> some View {
         HStack(spacing: Spacing.micro) {
             Circle()
-                .fill(
-                    meterStatusColor(
-                        presentation,
-                        isRefreshing: store.isRefreshing,
-                        connection: store.connection
-                    )
-                )
-                .frame(width: 6, height: 6)
+                .fill(presentation.indicator.color)
+                .frame(width: OverviewMetrics.statusDot, height: OverviewMetrics.statusDot)
                 .accessibilityHidden(true)
 
             Text(presentation.statusText)
@@ -575,7 +553,6 @@ private struct OverviewView: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(presentation.statusText)
-        .accessibilityIdentifier("overview-live-status")
     }
 
     private func allowance(_ summary: OverviewSummary) -> some View {
@@ -618,18 +595,22 @@ private struct OverviewView: View {
     @ViewBuilder
     private func lowerSection(_ summary: OverviewSummary) -> some View {
         if let forecast = summary.forecast {
-            if contentWidth >= Self.splitThreshold {
+            let forecastCard = forecastView(forecast)
+            let ledger = deeperEntries(summary.destinations)
+
+            ViewThatFits(in: .horizontal) {
                 HStack(alignment: .top, spacing: Spacing.section) {
-                    forecastView(forecast)
+                    forecastCard
                         .frame(maxWidth: .infinity, alignment: .topLeading)
 
-                    deeperEntries(summary.destinations)
-                        .frame(width: 300, alignment: .topLeading)
+                    ledger
+                        .frame(width: OverviewMetrics.ledgerWidth, alignment: .topLeading)
                 }
-            } else {
+                .frame(minWidth: OverviewMetrics.splitWidth, alignment: .leading)
+
                 VStack(alignment: .leading, spacing: Spacing.section) {
-                    forecastView(forecast)
-                    deeperEntries(summary.destinations)
+                    forecastCard
+                    ledger
                 }
             }
         } else {
@@ -749,7 +730,7 @@ private struct OverviewView: View {
                 HStack(spacing: Spacing.micro) {
                     Text(forecast.actionTitle)
                     Image(systemName: "chevron.right")
-                        .font(.gsChevron)
+                        .font(.gsLabel)
                 }
                 .font(.gsLabel)
                 .foregroundStyle(Palette.link)
@@ -786,7 +767,10 @@ private struct OverviewView: View {
                         Image(systemName: destination.systemImage)
                             .font(.gsIcon)
                             .foregroundStyle(Palette.meterBlue)
-                            .frame(width: 14, height: 14)
+                            .frame(
+                                width: OverviewMetrics.ledgerIcon,
+                                height: OverviewMetrics.ledgerIcon
+                            )
                             .padding(.top, Spacing.gap)
                             .accessibilityHidden(true)
 
@@ -806,7 +790,7 @@ private struct OverviewView: View {
                         Spacer(minLength: Spacing.tight)
 
                         Image(systemName: "chevron.right")
-                            .font(.gsChevron)
+                            .font(.gsLabel)
                             .foregroundStyle(Palette.inkTertiary)
                             .padding(.top, Spacing.micro)
                             .accessibilityHidden(true)
@@ -839,18 +823,19 @@ private struct AllowanceCard: View {
     private var attention: Color? {
         row.attentionTone?.color
     }
-
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.tight) {
             HStack(spacing: Spacing.micro) {
-                Text(row.window.accessibleLabel)
+                Text(row.window.label)
                     .font(.gsMicro)
                     .foregroundStyle(Palette.inkSecondary)
+                    .lineLimit(1)
 
                 if let word = row.attentionWord {
                     Text(word)
                         .font(.gsMicro)
                         .foregroundStyle(attention ?? Palette.inkSecondary)
+                        .lineLimit(1)
                 }
             }
 
@@ -867,7 +852,7 @@ private struct AllowanceCard: View {
                 fractions: row.cells,
                 color: attention ?? Palette.meterBlue,
                 height: AllowanceCardTokens.trackHeight,
-                sheen: true
+                cellFill: .topSheen
             )
             .padding(.top, Spacing.gap)
             .accessibilityHidden(true)
@@ -924,22 +909,6 @@ private struct AllowanceCardSurface: View {
                 )
             }
     }
-}
-
-/// One dot colour for the live meter status, shared by the band and the
-/// Overview header so the two never disagree.
-private func meterStatusColor(
-    _ presentation: MeterBandPresentation,
-    isRefreshing: Bool,
-    connection: ConnectionState
-) -> Color {
-    if isRefreshing || connection == .checking {
-        return Palette.meterBlue
-    }
-    if presentation.isFresh {
-        return Palette.green
-    }
-    return presentation.tone?.color ?? Palette.inkTertiary
 }
 
 // MARK: - Placeholder
