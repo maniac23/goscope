@@ -4,6 +4,7 @@ import GoScopeCore
 struct PopoverView: View {
     let store: GoScopeStore
     let openSettings: (SettingsTab) -> Void
+    let openDashboard: (DashboardDestination) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.inset) {
@@ -298,6 +299,14 @@ struct PopoverView: View {
                 .fill(Palette.separator)
                 .frame(height: 0.5)
             HStack {
+                Button("Dashboard") {
+                    openDashboard(.overview)
+                }
+                .buttonStyle(.plain)
+                .font(.gsBody)
+                .foregroundStyle(Palette.link)
+                .accessibilityIdentifier("popover-dashboard")
+
                 Button("Settings…") {
                     openSettings(.connection)
                 }
@@ -377,6 +386,7 @@ struct MeterRowView: View {
 struct CellTrack: View {
     let fractions: [Double]
     let color: Color
+    var height: CGFloat = 4
 
     var body: some View {
         HStack(spacing: Spacing.gap) {
@@ -384,7 +394,7 @@ struct CellTrack: View {
                 MeterCell(fraction: fraction, color: color, index: index)
             }
         }
-        .frame(height: 4)
+        .frame(height: height)
     }
 }
 

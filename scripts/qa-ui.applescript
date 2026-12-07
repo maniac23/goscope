@@ -43,6 +43,7 @@ set settingsWindow to missing value
 set keyField to missing value
 set trigger to missing value
 set offlineButton to missing value
+set dashboardWindow to missing value
 set oldClipboard to the clipboard
 
 tell application "System Events"
@@ -196,6 +197,98 @@ tell application "System Events"
             error errMsg number errNum
         end try
 
-        return "PASS status item, popover width 360, Settings main window, Edit menu, UIElement, key field focus, paste enables Add, Cancel closes. No key submitted."
+        -- Close Settings, then open the dashboard from the popover footer.
+        click button 1 of settingsWindow
+        delay 0.5
+        set settingsWindow to missing value
+        repeat 20 times
+            repeat with candidate in windows
+                try
+                    if (value of attribute "AXIdentifier" of candidate) is "settings-window" then
+                        set settingsWindow to contents of candidate
+                        exit repeat
+                    end if
+                end try
+            end repeat
+            if settingsWindow is missing value then exit repeat
+            delay 0.2
+        end repeat
+        if settingsWindow is not missing value then error "Settings window did not close"
+
+        set popoverWindow to missing value
+        click statusItem
+        repeat 30 times
+            delay 0.2
+            repeat with candidate in windows
+                try
+                    if (value of attribute "AXIdentifier" of candidate) is "popover" then
+                        set popoverWindow to contents of candidate
+                        exit repeat
+                    end if
+                end try
+            end repeat
+            if popoverWindow is not missing value then exit repeat
+        end repeat
+        if popoverWindow is missing value then error "popover did not reopen for the dashboard check"
+
+        set dashboardButton to my waitForIdentifier(popoverWindow, "popover-dashboard", 30)
+        if dashboardButton is missing value then error "popover Dashboard button not found"
+        click dashboardButton
+
+        repeat 40 times
+            delay 0.2
+            repeat with candidate in windows
+                try
+                    if (value of attribute "AXIdentifier" of candidate) is "dashboard-window" then
+                        set dashboardWindow to contents of candidate
+                        exit repeat
+                    end if
+                end try
+            end repeat
+            if dashboardWindow is not missing value then exit repeat
+        end repeat
+        if dashboardWindow is missing value then error "dashboard window did not open"
+        if (value of attribute "AXMain" of dashboardWindow) is not true then error "dashboard window is not the main window"
+
+        set isRegular to false
+        repeat 20 times
+            set appInfo to do shell script "lsappinfo info -app GoScope"
+            if appInfo does not contain "type=\"UIElement\"" then
+                set isRegular to true
+                exit repeat
+            end if
+            delay 0.1
+        end repeat
+        if not isRegular then error "dashboard did not switch GoScope to a regular app"
+
+        if my waitForIdentifier(dashboardWindow, "dashboard-destination-overview", 30) is missing value then error "dashboard sidebar Overview not found"
+        if my waitForIdentifier(dashboardWindow, "dashboard-destination-usageHistory", 30) is missing value then error "dashboard sidebar Usage history not found"
+        if my waitForIdentifier(dashboardWindow, "dashboard-destination-models", 30) is missing value then error "dashboard sidebar Models not found"
+        if my waitForIdentifier(dashboardWindow, "dashboard-destination-forecasts", 30) is missing value then error "dashboard sidebar Forecasts not found"
+
+        click button 1 of dashboardWindow
+        set isAccessory to false
+        repeat 30 times
+            set appInfo to do shell script "lsappinfo info -app GoScope"
+            if appInfo contains "type=\"UIElement\"" then
+                set isAccessory to true
+                exit repeat
+            end if
+            delay 0.1
+        end repeat
+        if not isAccessory then error "closing the dashboard did not return GoScope to UIElement"
+
+        set statusStillThere to false
+        repeat with itemRef in menu bar items of menu bar 2
+            try
+                if (value of attribute "AXIdentifier" of itemRef) is "status-item" then
+                    set statusStillThere to true
+                    exit repeat
+                end if
+            end try
+        end repeat
+        if not statusStillThere then error "status item disappeared after closing the dashboard"
+
+        return "PASS status item, popover width 360, Settings main window, Edit menu, UIElement, key field focus, paste enables Add, Cancel closes, dashboard main window, regular activation round trip, sidebar destinations. No key submitted."
     end tell
 end tell

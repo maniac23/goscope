@@ -3,12 +3,13 @@
 Automated coverage lives in `swift test`, `./scripts/check.sh` (including the
 UI-token lint), and `./scripts/qa-ui.sh` (on an unlocked interactive desktop).
 The scripts cover tests, build, signing, entitlements, `LSUIElement`, the macOS
-26 floor, the status item, popover, Settings, focus, paste, and activation
-policy. This list
+26 floor, the status item, popover, Settings, dashboard sidebar, focus, paste,
+and the dashboard activation round trip. This list
 records the #28 run, the #29 follow-up, the #30 durable-history check, the #31
-freshness checks, and the #32 cadence checks, plus the remaining human-only
-checks: real sleep/wake, real OpenCode Go responses, Keychain prompts, privacy
-inspection, and the Liquid Glass appearance checks.
+freshness checks, the #32 cadence checks, the #33 connection and limit checks,
+and the #34 dashboard checks, plus the remaining human-only checks: real
+sleep/wake, real OpenCode Go responses, Keychain prompts, privacy inspection,
+and the Liquid Glass appearance checks.
 
 ## Staging limits and errors
 
@@ -176,6 +177,52 @@ VoiceOver, and both appearances.
 - [x] VoiceOver on the status item reads **GoScope** plus the state word, including **key rejected**, **at limit**, **near limit**, **stale**, **offline**, **no usage access**, and **up to date**, then **Opens GoScope**; the tooltip uses the same sentence, and a state change is announced without relying on the dot colour. Launching silently seeds the label without announcing **not connected**.
 - [x] VoiceOver on each notice reads the title, key ending, and detail as one element; the Settings and Console controls remain separately reachable.
 - [x] Light and Dark appearance: the red rejected/at-limit notice, the amber no-access/near-limit notice, the alert ink, and the meter tones stay legible, and Increase Contrast does not wash them out.
+
+## Dashboard shell, Overview, and live meter band (#34)
+
+The Overview summary, forecast placeholder, destination placeholders, band
+labels, band detail formatting, stale/date formatting, rate-limited fills, and
+accessibility labels are covered by deterministic tests in
+`DashboardPresentationTests`. These checks confirm the live window, focus, and
+activation round trip. Run them on a machine where the app can keep focus.
+
+- [ ] **Dashboard** in the popover footer and **Open Dashboard** in the status
+  menu both open one resizable dashboard window. `qa-ui.sh` covers the footer
+  path and the four sidebar identifiers; the status-menu path is still a human
+  check.
+- [x] While the dashboard is open, `lsappinfo info -app GoScope` reports a
+  regular app rather than `type="UIElement"`. Closing the dashboard returns the
+  process to `type="UIElement"` and the status item stays in the menu bar.
+  Covered by `./scripts/qa-ui.sh`; the Dock tile itself remains a visual check.
+- [ ] Move and resize the dashboard, quit, relaunch, and reopen it: the frame
+  comes back. Settings still restores its own frame separately.
+- [ ] The band shows all three windows at equal weight with compact 5% cells and
+  a freshness line. Hovering a window reveals its reset detail and freshness;
+  moving away restores the status line.
+- [ ] Clicking a window pins its detail. Clicking it again unpins. Clicking a
+  different window moves the pin. Arrow keys move between the three windows,
+  Home/End behaviour is not required, and the focused window draws a visible
+  ring while Tab reaches each item.
+- [ ] Escape clears a pinned or hovered band detail without closing the window.
+  A second Escape does not close the dashboard.
+- [ ] Overview shows the three windows at full size, the monthly forecast
+  placeholder, and the Usage history, Models, and Forecasts entry rows. Each
+  row lands on its destination, and unbuilt destinations show honest
+  placeholders rather than empty charts.
+- [ ] A rejected key or a key without usage access still shows the remaining
+  windows and the connection notice; with no reading, Overview explains that
+  live allowance is paused while history and models remain available.
+- [ ] Command-R refreshes from the dashboard and Command-comma opens Settings
+  without closing the dashboard. Opening Settings from the dashboard leaves the
+  dashboard intact.
+- [ ] Normal motion: band fills calibrate with a scale rise and a single
+  transform/opacity sweep after a refresh. Reduce Motion makes fills immediate
+  and removes the sweep. Neither animates layout height.
+- [ ] Light and Dark appearance, Increase Contrast, and Reduce Transparency keep
+  the band, full-size meters, notices, and entry rows legible.
+- [ ] VoiceOver reads each band item as one element with window name,
+  percentage, reset, and freshness; the readout reads the active detail or the
+  status line. The sidebar destinations are reachable and named.
 
 ## Findings from the #31 QA run
 

@@ -1,0 +1,263 @@
+import Foundation
+import Testing
+import GoScopeTestSupport
+@testable import GoScopeCore
+
+@Suite("Dashboard presentation")
+struct DashboardPresentationTests {
+    private let utc = ResetTimeFormat(
+        timeZone: TimeZone(identifier: "UTC")!,
+        locale: Locale(identifier: "en_US")
+    )
+    private let freshness = FreshnessFormat(
+        timeZone: TimeZone(identifier: "UTC")!,
+        locale: Locale(identifier: "en_US")
+    )
+
+    private func date(_ value: String) -> Date {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter.date(from: value)!
+    }
+
+    private var now: Date {
+        date("2026-12-07T14:40:00Z")
+    }
+
+    private func reading(observedAt: Date? = nil) -> MeterReading {
+        Builders.reading(
+            observedAt: observedAt ?? date("2026-12-07T14:38:00Z"),
+            rolling: Builders.window(percent: 34, resetsAt: date("2026-12-07T14:40:00Z")),
+            weekly: Builders.window(percent: 40, resetsAt: date("2026-12-07T00:00:00Z")),
+            monthly: Builders.window(percent: 51, resetsAt: date("2026-12-13T14:00:00Z"))
+        )
+    }
+
+    // MARK: Overview
+
+    @Test("Overview carries the three windows, the forecast area, and three ways deeper")
+    func overviewSummary() {
+        let summary = OverviewSummary.derive(
+            connection: .connected,
+            reading: reading(),
+            now: now,
+            resetFormat: utc,
+            freshnessFormat: freshness
+        )
+
+        #expect(summary.title == "Overview")
+        #expect(summary.subtitle == "Live from the meter. History comes from your daily OpenCode export.")
+        #expect(summary.showsWindows)
+        #expect(summary.unavailableMessage == nil)
+        #expect(summary.forecast == .standard)
+        #expect(summary.forecast.title == "Monthly forecast")
+        #expect(summary.forecast.headline == "Not enough history yet")
+        #expect(summary.destinations == [.usageHistory, .models, .forecasts])
+        #expect(summary.destinations.compactMap(\.summary).count == 3)
+
+        guard case .rows(let rows) = summary.content else {
+            Issue.record("Expected overview windows, got \(summary.content).")
+            return
+        }
+        #expect(rows.map(\.percent) == [34, 40, 51])
+        #expect(rows.map(\.window) == UsageWindow.allCases)
+    }
+
+    @Test("a blocked meter keeps history and models honest instead of showing live rows")
+    func overviewBlocked() {
+        let rejected = OverviewSummary.derive(
+            connection: .rejected,
+            reading: nil,
+            now: now,
+            resetFormat: utc,
+            freshnessFormat: freshness
+        )
+
+        #expect(!rejected.showsWindows)
+        #expect(rejected.unavailableMessage?.contains("Live allowance is paused") == true)
+        #expect(rejected.unavailableMessage?.contains("History and models remain available") == true)
+        #expect(rejected.forecast.headline == "Forecast paused")
+        #expect(rejected.destinations == [.usageHistory, .models, .forecasts])
+
+        let noAccess = OverviewSummary.derive(
+            connection: .noUsageAccess,
+            reading: nil,
+            now: now,
+            resetFormat: utc,
+            freshnessFormat: freshness
+        )
+        #expect(!noAccess.showsWindows)
+        #expect(noAccess.unavailableMessage?.contains("History and models remain available") == true)
+    }
+
+    @Test("Overview explains a missing key and a not-yet-reading meter")
+    func overviewSetupStates() {
+        let noKey = OverviewSummary.derive(
+            connection: .notConnected,
+            reading: nil,
+            now: now,
+            resetFormat: utc,
+            freshnessFormat: freshness
+        )
+        #expect(noKey.unavailableMessage?.contains("read-only key") == true)
+        #expect(noKey.unavailableMessage?.contains("History and models") == true)
+
+        let noReadings = OverviewSummary.derive(
+            connection: .connected,
+            reading: nil,
+            now: now,
+            resetFormat: utc,
+            freshnessFormat: freshness
+        )
+        #expect(noReadings.unavailableMessage?.contains("hasn’t received a reading") == true)
+    }
+
+    @Test("Overview keeps the at-limit notice and the three windows")
+    func overviewAtLimit() {
+        let summary = OverviewSummary.derive(
+            connection: .connected,
+            reading: Builders.reading(
+                observedAt: now,
+                monthly: Builders.window(percent: 100)
+            ),
+            now: now,
+            resetFormat: utc,
+            freshnessFormat: freshness
+        )
+
+        #expect(summary.showsWindows)
+        guard case .atLimit(let notice, let rows) = summary.content else {
+            Issue.record("Expected the at-limit state, got \(summary.content).")
+            return
+        }
+        #expect(notice.windows == [.monthly])
+        #expect(rows.count == 3)
+    }
+
+    // MARK: Band
+
+    @Test("band detail pairs each reset with the meter's freshness")
+    func bandDetailFormatting() {
+        let presentation = MeterBandPresentation.derive(
+            connection: .connected,
+            reading: reading(),
+            isRefreshing: false,
+            now: now,
+            resetFormat: utc,
+            freshnessFormat: freshness
+        )
+
+        #expect(presentation.items.map(\.window) == UsageWindow.allCases)
+        #expect(presentation.items.map(\.label) == ["5 hr", "Week", "Month"])
+        #expect(presentation.items.map(\.percent) == [34, 40, 51])
+        #expect(presentation.items.allSatisfy { $0.cells.count == 20 })
+        #expect(presentation.statusText == "Updated 2 min ago")
+        #expect(presentation.isFresh)
+
+        #expect(
+            presentation.items[0].detailText
+                == "5 hr · Resets 14:40 · Updated 2 min ago"
+        )
+        #expect(
+            presentation.items[1].detailText
+                == "Week · Resets Mon 00:00 local · anchor Mon 00:00 UTC · Updated 2 min ago"
+        )
+        #expect(
+            presentation.items[2].detailText
+                == "Month · Resets Sun, Dec 13, 14:00 local · Updated 2 min ago"
+        )
+    }
+
+    @Test("band detail dates a reading from an earlier local day and says it is stale")
+    func bandStaleDetail() {
+        let presentation = MeterBandPresentation.derive(
+            connection: .offline,
+            reading: reading(observedAt: date("2026-12-06T23:00:00Z")),
+            isRefreshing: false,
+            now: now,
+            resetFormat: utc,
+            freshnessFormat: freshness
+        )
+
+        #expect(presentation.statusText == "Stale · Updated Dec 6, 23:00")
+        #expect(presentation.tone == .amber)
+        #expect(
+            presentation.items[0].detailText
+                == "5 hr · Resets 14:40 · Updated Dec 6, 23:00"
+        )
+    }
+
+    @Test("a missing reading keeps all three tracks and names the gap")
+    func bandWithoutReading() {
+        let presentation = MeterBandPresentation.derive(
+            connection: .connected,
+            reading: nil,
+            isRefreshing: false,
+            now: now,
+            resetFormat: utc,
+            freshnessFormat: freshness
+        )
+
+        #expect(presentation.items.count == 3)
+        #expect(presentation.items.map(\.percent) == [nil, nil, nil])
+        #expect(presentation.items.map(\.percentText) == ["—", "—", "—"])
+        #expect(presentation.items.allSatisfy { $0.cells == Array(repeating: 0, count: 20) })
+        #expect(presentation.items[0].detailText == "5 hr · No reading yet")
+        #expect(presentation.statusText == "No readings yet")
+    }
+
+    @Test("the band shows a rate-limited window as full and marks monthly attention")
+    func bandLimitPresentation() {
+        let presentation = MeterBandPresentation.derive(
+            connection: .connected,
+            reading: Builders.reading(
+                observedAt: now,
+                rolling: Builders.window(percent: 5, status: .rateLimited),
+                monthly: Builders.window(percent: 85)
+            ),
+            isRefreshing: false,
+            now: now,
+            resetFormat: utc,
+            freshnessFormat: freshness
+        )
+
+        #expect(presentation.items[0].percent == 100)
+        #expect(presentation.items[0].cells == Array(repeating: 1, count: 20))
+        #expect(presentation.items[0].attentionTone == nil)
+        #expect(presentation.items[2].attentionTone == .amber)
+    }
+
+    @Test("band accessibility names the percentage, reset, and freshness")
+    func bandAccessibility() {
+        let presentation = MeterBandPresentation.derive(
+            connection: .connected,
+            reading: reading(),
+            isRefreshing: false,
+            now: now,
+            resetFormat: utc,
+            freshnessFormat: freshness
+        )
+
+        #expect(
+            presentation.items[0].accessibilityLabel
+                == "5-hour window, 34 percent used. Resets 14:40. Updated 2 min ago."
+        )
+    }
+
+    // MARK: Destinations
+
+    @Test("unbuilt destinations carry honest placeholders")
+    func destinationPlaceholders() {
+        #expect(DashboardDestination.overview.placeholderTitle == nil)
+        #expect(DashboardDestination.overview.placeholderDetail == nil)
+
+        for destination in [DashboardDestination.usageHistory, .models, .forecasts] {
+            #expect(destination.placeholderTitle?.isEmpty == false)
+            #expect(destination.placeholderDetail?.isEmpty == false)
+            #expect(destination.summary?.isEmpty == false)
+        }
+        #expect(DashboardDestination.usageHistory.placeholderDetail?.contains("usage export") == true)
+        #expect(DashboardDestination.models.placeholderDetail?.contains("never by allowance") == true)
+        #expect(DashboardDestination.forecasts.placeholderDetail?.contains("monthly forecast area") == true)
+    }
+}

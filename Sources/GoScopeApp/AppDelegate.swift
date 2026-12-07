@@ -7,9 +7,11 @@ import GoScopeCore
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var store: GoScopeStore!
     private let navigation = SettingsNavigation()
+    private let dashboardNavigation = DashboardNavigation()
     private var statusItem: NSStatusItem!
     private var panel: PopoverPanel!
     private var settingsController: SettingsWindowController?
+    private var dashboardController: DashboardWindowController?
     private var keyMonitor: Any?
     private var meterTimer: Timer?
     private var sleepObserver: NSObjectProtocol?
@@ -107,6 +109,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         hidePanel()
         let menu = NSMenu()
 
+        let dashboard = NSMenuItem(
+            title: "Open Dashboard",
+            action: #selector(openDashboardAction),
+            keyEquivalent: ""
+        )
+        dashboard.target = self
+        menu.addItem(dashboard)
+
         let settings = NSMenuItem(
             title: "Settings…",
             action: #selector(openSettingsAction),
@@ -145,9 +155,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     // MARK: Popover panel
 
     private func buildPanel() {
-        let root = PopoverView(store: store) { [weak self] tab in
-            self?.openSettings(tab)
-        }
+        let root = PopoverView(
+            store: store,
+            openSettings: { [weak self] tab in
+                self?.openSettings(tab)
+            },
+            openDashboard: { [weak self] destination in
+                self?.openDashboard(destination: destination)
+            }
+        )
         let hosting = NSHostingView(rootView: root)
         hosting.frame = NSRect(x: 0, y: 0, width: PanelMetrics.width, height: 200)
 
@@ -271,6 +287,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
 
+    // MARK: Dashboard
+
+    private func openDashboard(destination: DashboardDestination = .overview) {
+        hidePanel()
+
+        if dashboardController == nil {
+            dashboardController = DashboardWindowController(
+                store: store,
+                navigation: dashboardNavigation,
+                openSettings: { [weak self] tab in
+                    self?.openSettings(tab)
+                },
+                onClose: { [weak self] in
+                    self?.dashboardDidClose()
+                }
+            )
+        }
+
+        dashboardController?.window?.appearance = preferredAppearance
+        dashboardController?.show(destination: destination)
+    }
+
+    private func dashboardDidClose() {
+        // The status item stays alive in accessory mode after the dashboard
+        // closes; Settings keeps the app a UIElement as well.
+        NSApp.setActivationPolicy(.accessory)
+    }
+
     // MARK: Settings
 
     private func openSettings(_ tab: SettingsTab) {
@@ -285,6 +329,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     // MARK: Menu actions
+
+    @objc private func openDashboardAction() {
+        openDashboard()
+    }
 
     @objc private func openSettingsAction() {
         openSettings(navigation.tab)
@@ -310,6 +358,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             keyEquivalent: ""
         )
         appMenu.addItem(.separator())
+
+        let dashboard = NSMenuItem(
+            title: "Open Dashboard",
+            action: #selector(openDashboardAction),
+            keyEquivalent: "d"
+        )
+        dashboard.target = self
+        appMenu.addItem(dashboard)
 
         let settings = NSMenuItem(
             title: "Settings…",
@@ -404,6 +460,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func applyAppearance() {
         panel?.appearance = preferredAppearance
         settingsController?.window?.appearance = preferredAppearance
+        dashboardController?.window?.appearance = preferredAppearance
     }
 
     private var preferredAppearance: NSAppearance? {

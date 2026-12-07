@@ -5,10 +5,11 @@ quiet status item, reads the live meter with a Read only key, and never sends
 inference requests or changes the OpenCode setup. It requires macOS 26 or later;
 the popover shell uses Liquid Glass.
 
-This repository is at the three-window popover slice: menu bar shell, read-only
-key connection, meter parsing, Settings, and the rolling five-hour, weekly, and
-monthly allowance meter. The dashboard, usage history, and forecast arrive in
-later slices.
+This repository is at the dashboard shell slice: menu bar shell, read-only key
+connection, meter parsing, Settings, the rolling five-hour, weekly, and monthly
+allowance meter, and a dashboard with Overview and a persistent live band. Usage
+history, the model ledger, and the forecast page arrive in later slices and
+currently show honest placeholders.
 
 ## Development
 
@@ -34,8 +35,8 @@ touches the network, Keychain, or SwiftData on disk:
   boundary, status derivation, and the single observable store.
 - `GoScopeData` — SwiftData schema v1 and the meter-history adapter.
 - `GoScopeTestSupport` — fixtures and hand-written fakes, linked only by tests.
-- `GoScopeApp` — status item, popover panel, Settings window, and the system
-  adapters for Keychain, preferences, clock, and URLSession.
+- `GoScopeApp` — status item, popover panel, dashboard window, Settings window,
+  and the system adapters for Keychain, preferences, clock, and URLSession.
 
 Captured API fixtures live in `Fixtures/` and are copied into
 `GoScopeTestSupport/Resources` for tests.
@@ -44,7 +45,8 @@ Captured API fixtures live in `Fixtures/` and are copied into
 
 `./scripts/check.sh` covers tests, build, signing, entitlements, and
 `LSUIElement`. `./scripts/qa-ui.sh` covers the status item, popover, Settings,
-focus, paste, and activation policy. See
+dashboard sidebar and activation round trip, focus, paste, and activation
+policy. See
 [`docs/manual-qa.md`](./docs/manual-qa.md) for the remaining human-only checks:
 real OpenCode Go responses, Keychain prompts, and privacy inspection.
 
