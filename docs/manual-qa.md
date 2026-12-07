@@ -1,4 +1,4 @@
-# Manual QA — walking skeleton (#28), three-window popover (#29), durable history (#30), freshness and refresh (#31), automatic cadence (#32), connection and limit states (#33), dashboard history (#35)
+# Manual QA — walking skeleton (#28), three-window popover (#29), durable history (#30), freshness and refresh (#31), automatic cadence (#32), connection and limit states (#33), dashboard history (#35), Usage history A · Ledger (#43)
 
 Automated coverage lives in `swift test`, `./scripts/check.sh` (including the
 UI-token lint), and `./scripts/qa-ui.sh` (on an unlocked interactive desktop).
@@ -259,6 +259,57 @@ activation round trip. Run them on a machine where the app can keep focus.
 - [ ] Still human-only after the parser fix: a visual pass over a populated
   History page, selected-day click, both ranges, table rows, 429 retry
   countdown, 401/403 Check Again, and VoiceOver labels.
+
+## Usage history, A · Ledger (#43)
+
+Automated checks: `swift test -q` covers `HistoryPresentation` (ranges, gaps,
+partial today, model shares); `./scripts/check.sh` covers the UI-token lint,
+build, signing, entitlements, and the macOS 26 floor. An agent visual pass on
+7 Dec 2026 covered a populated 30-day page in dark and light, a 7-day page in
+both appearances, hover and bar selection (Sun, 6 Dec), the conditional gap
+legend, and the 840 × 560 minimum window. These remaining checks are
+human-only:
+
+- [ ] Open Usage history with a populated 30-day export. The four cards read
+  Requests, Tokens, List price, and Days with records, with their captions
+  "in this range", "all token types", "estimated at list", and "of 30 days".
+  Switch to 7 days through the green range pill: every value and the "of 7
+  days" caption recompute; the range pill and the native Requests/Tokens
+  selector both remain keyboard-operable.
+- [ ] At the minimum dashboard window size (840 × 560), the activity card and
+  the metric cards fill the content width without horizontal scrolling or
+  clipping. Compare against Overview, which keeps its 780 pt cap.
+- [ ] Hover every bar in both ranges. The native material tooltip appears with
+  the local day and value, stays inside the chart edges, follows the pointer
+  from bar to bar, and never blocks the click. Hover a gap day: the tooltip
+  says "No records" or "Before export window" instead of zero.
+- [ ] Click a bar. It takes the violet fill and the 1 pt ink halo with a 3 pt
+  gap; the peak bar stays green when it is not selected. The selected-day card
+  updates to that date. Today is selected on first open. VoiceOver announces
+  each bar as selected and the chart summary names the metric, recorded days,
+  and peak.
+- [ ] Create a range with gaps. The gap legend appears with a hollow dot for
+  "No records" and a dashed capsule for "Before export window", matching the
+  marks in the chart; the gap sentence stays. A gap-free range hides the legend
+  entirely.
+- [ ] In both light and dark appearance, at 7 and 30 days: capsule bars use the
+  Requests blue or Tokens teal, the peak is green, the selection is violet, the
+  axis has only one baseline rule, and the date ticks stay sparse (every day
+  for 7; first, middle, last, with the last reading "Today", for 30).
+- [ ] Increase Contrast and Reduce Motion: the violet selection plus ink halo
+  and the `.isSelected` trait still distinguish the selected bar; no layout,
+  height, or chart animation runs.
+- [ ] Partial today still reads "Today so far", the selected-day card still
+  shows requests, input, output, cache, list price, and the top three models by
+  tokens with name, optional "Free", share, and token count, and Other appears
+  only when it has a share.
+- [ ] Empty history, waiting-for-export, paused, and notice states still read
+  honestly: no missing record is rendered as zero, and the local-day note,
+  table, and "What am I looking at?" disclosures remain available.
+
+An exit 2 from `./scripts/qa-ui.sh` or `./scripts/qa-window.sh --keep-open` is
+an environment SKIP (locked session, missing Screen Recording), not an app
+failure. Record the SKIP here and continue with the remaining items.
 
 ## Findings from the #34 QA run
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-04T14:02:35Z",
+  "generatedAt": "2026-12-07T17:20:37Z",
   "title": "GoScope — menu bar popover",
   "extensions": {
     "colorMeta": {
@@ -203,6 +203,126 @@
         "role": "tertiary",
         "displayName": "Fresh Green (Dark)",
         "canonical": "#30D158",
+        "tonalRamp": [
+          "#04240F",
+          "#0A4A1F",
+          "#137A33",
+          "#22A347",
+          "#30D158",
+          "#6FDA8C",
+          "#A8EDBB",
+          "#DDF7E4"
+        ]
+      },
+      "green-ink": {
+        "role": "tertiary",
+        "displayName": "Green Ink",
+        "canonical": "#1D7A38",
+        "tonalRamp": [
+          "#04240F",
+          "#0A4A1F",
+          "#137A33",
+          "#1D7A38",
+          "#22A347",
+          "#34C759",
+          "#6FDA8C",
+          "#DDF7E4"
+        ]
+      },
+      "green-ink-dark": {
+        "role": "tertiary",
+        "displayName": "Green Ink (Dark)",
+        "canonical": "#30D158",
+        "tonalRamp": [
+          "#04240F",
+          "#0A4A1F",
+          "#137A33",
+          "#22A347",
+          "#30D158",
+          "#6FDA8C",
+          "#A8EDBB",
+          "#DDF7E4"
+        ]
+      },
+      "chart-teal": {
+        "role": "secondary",
+        "displayName": "Chart Teal",
+        "canonical": "#009E96",
+        "tonalRamp": [
+          "#002B29",
+          "#004F4B",
+          "#00736E",
+          "#009E96",
+          "#12B8AF",
+          "#4DCDC5",
+          "#8FE1DB",
+          "#D2F4F1"
+        ]
+      },
+      "chart-teal-dark": {
+        "role": "secondary",
+        "displayName": "Chart Teal (Dark)",
+        "canonical": "#3BD1C4",
+        "tonalRamp": [
+          "#002B29",
+          "#004F4B",
+          "#00736E",
+          "#009E96",
+          "#16B5AC",
+          "#3BD1C4",
+          "#78E2D9",
+          "#C8F5F0"
+        ]
+      },
+      "chart-violet": {
+        "role": "secondary",
+        "displayName": "Chart Violet",
+        "canonical": "#6B4FD8",
+        "tonalRamp": [
+          "#160B3D",
+          "#2A166E",
+          "#40239E",
+          "#5636C2",
+          "#6B4FD8",
+          "#8D77E4",
+          "#B7A1FF",
+          "#E3DBFF"
+        ]
+      },
+      "chart-violet-dark": {
+        "role": "secondary",
+        "displayName": "Chart Violet (Dark)",
+        "canonical": "#B7A1FF",
+        "tonalRamp": [
+          "#160B3D",
+          "#2A166E",
+          "#40239E",
+          "#6B4FD8",
+          "#8D77E4",
+          "#B7A1FF",
+          "#D3C6FF",
+          "#EFE9FF"
+        ]
+      },
+      "range-pill-bg": {
+        "role": "tertiary",
+        "displayName": "Range Pill Fill",
+        "canonical": "rgba(52, 199, 89, 0.14)",
+        "tonalRamp": [
+          "#04240F",
+          "#0A4A1F",
+          "#137A33",
+          "#22A347",
+          "#34C759",
+          "#6FDA8C",
+          "#A8EDBB",
+          "#DDF7E4"
+        ]
+      },
+      "range-pill-bg-dark": {
+        "role": "tertiary",
+        "displayName": "Range Pill Fill (Dark)",
+        "canonical": "rgba(48, 209, 88, 0.14)",
         "tonalRamp": [
           "#04240F",
           "#0A4A1F",
@@ -422,6 +542,22 @@
         "weight": 500,
         "lineHeight": 1.3,
         "usage": "Disclosure labels and inline emphasis"
+      },
+      "metric": {
+        "size": "24px",
+        "weight": 600,
+        "lineHeight": 1.1,
+        "letterSpacing": "-0.02em",
+        "feature": "tnum",
+        "usage": "Usage history metric-card values"
+      },
+      "metric-hero": {
+        "size": "36px",
+        "weight": 600,
+        "lineHeight": 1.05,
+        "letterSpacing": "-0.02em",
+        "feature": "tnum",
+        "usage": "Usage history peak value in the activity card"
       }
     },
     "shadows": [
@@ -523,6 +659,54 @@
       "description": "A hairline, an Open Dashboard link, and a right-aligned Settings gear. The popover's only navigation.",
       "html": "<div class=\"ds-footer\"><button class=\"ds-link\" type=\"button\">Open Dashboard</button><button class=\"ds-gear\" type=\"button\" aria-label=\"Settings\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M4 7h16M4 12h16M4 17h16\"/><circle cx=\"9\" cy=\"7\" r=\"2\"/><circle cx=\"15\" cy=\"12\" r=\"2\"/><circle cx=\"9\" cy=\"17\" r=\"2\"/></svg></button></div>",
       "css": ".ds-footer{display:flex;align-items:center;justify-content:space-between;width:328px;padding-top:9px;border-top:.5px solid rgba(60,60,67,.13);font-family:-apple-system,BlinkMacSystemFont,\"SF Pro Text\",sans-serif}\n.ds-link{border:0;background:none;padding:7px 0;font:inherit;font-size:12px;font-weight:500;color:#0066CC;cursor:pointer}\n.ds-link:hover{text-decoration:underline}\n.ds-gear{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin:-6px -6px -6px 0;border:0;border-radius:5px;background:none;color:#6E6E73;cursor:pointer}\n.ds-gear:hover{background:rgba(120,120,128,.1);color:#1D1D1F}\n.ds-link:focus-visible,.ds-gear:focus-visible{outline:2px solid #0A84FF;outline-offset:2px}"
+    },
+    {
+      "name": "Metric card",
+      "kind": "data-card",
+      "refersTo": "metric-card",
+      "description": "One of four equal cards on Usage history: 22 pt tinted icon tile, 11 pt label, 24 pt tabular value, 11 pt caption. Requests blue, Tokens teal, List price and Days neutral.",
+      "html": "<div class=\"ds-metrics\"><div class=\"ds-metric\"><div class=\"ds-metric-icon requests\">↕</div><div class=\"ds-metric-label\">Requests</div><div class=\"ds-metric-value\">46,648</div><div class=\"ds-metric-caption\">in this range</div></div><div class=\"ds-metric\"><div class=\"ds-metric-icon tokens\">⬡</div><div class=\"ds-metric-label\">Tokens</div><div class=\"ds-metric-value\">333M</div><div class=\"ds-metric-caption\">all token types</div></div><div class=\"ds-metric\"><div class=\"ds-metric-icon neutral\">$</div><div class=\"ds-metric-label\">List price</div><div class=\"ds-metric-value\">$459.23</div><div class=\"ds-metric-caption\">estimated at list</div></div><div class=\"ds-metric\"><div class=\"ds-metric-icon neutral\">▦</div><div class=\"ds-metric-label\">Days with records</div><div class=\"ds-metric-value\">29</div><div class=\"ds-metric-caption\">of 30 days</div></div></div>",
+      "css": ".ds-metrics{display:flex;gap:9px;width:720px;font-family:-apple-system,BlinkMacSystemFont,\"SF Pro Text\",sans-serif}\n.ds-metric{flex:1;padding:14px;border-radius:12px;border:.5px solid rgba(60,60,67,.13);background:rgba(120,120,128,.1)}\n.ds-metric-icon{display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:7px;font-size:10px;font-weight:600}\n.ds-metric-icon.requests{background:rgba(10,132,255,.13);color:#0A84FF}\n.ds-metric-icon.tokens{background:rgba(0,158,150,.13);color:#009E96}\n.ds-metric-icon.neutral{background:rgba(110,110,115,.13);color:#6E6E73}\n.ds-metric-label{margin-top:9px;font-size:11px;color:#6E6E73}\n.ds-metric-value{margin-top:2px;font-size:24px;font-weight:600;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:#1D1D1F}\n.ds-metric-caption{font-size:11px;color:rgba(60,60,67,.42)}"
+    },
+    {
+      "name": "Activity card",
+      "kind": "container",
+      "refersTo": "activity-card",
+      "description": "Full-width Usage history card: header, peak line, axis-free capsule chart with one baseline, peak green, violet selection with ink halo, gap marks, sparse ticks, and a conditional gap legend.",
+      "html": "<section class=\"ds-activity\"><header><div><span class=\"ds-activity-title\">Usage activity</span> <span class=\"ds-activity-sub\">local days</span></div><div class=\"ds-seg\"><b>Requests</b><span>Tokens</span></div></header><div class=\"ds-peak\"><div><span class=\"ds-peak-value\">2,588</span><span class=\"ds-peak-dot\"></span><span class=\"ds-peak-caption\">Peak requests · Nov 28</span></div><button class=\"ds-range\">30 days ⌄</button></div><div class=\"ds-bars\"><i style=\"height:40%\"></i><i style=\"height:62%\"></i><i class=\"peak\" style=\"height:100%\"></i><i style=\"height:48%\"></i><i class=\"selected\" style=\"height:58%\"></i><i style=\"height:22%\"></i><i class=\"gap\"></i><i style=\"height:31%\"></i></div><footer><span>1 day has no records.</span><span class=\"ds-legend\"><i></i>No records</span></footer></section>",
+      "css": ".ds-activity{width:720px;box-sizing:border-box;padding:14px;border-radius:12px;border:.5px solid rgba(60,60,67,.13);background:rgba(120,120,128,.1);font-family:-apple-system,BlinkMacSystemFont,\"SF Pro Text\",sans-serif}\n.ds-activity header{display:flex;align-items:flex-start;justify-content:space-between;gap:9px}\n.ds-activity-title{font-size:15px;font-weight:600;color:#1D1D1F}\n.ds-activity-sub{font-size:11px;color:rgba(60,60,67,.42)}\n.ds-seg{font-size:11px;color:#6E6E73;border-radius:7px;background:rgba(120,120,128,.1);padding:2px}\n.ds-seg b{background:#FFF;border-radius:5px;padding:2px 9px;color:#1D1D1F}\n.ds-seg span{padding:2px 9px}\n.ds-peak{display:flex;align-items:flex-end;justify-content:space-between;margin-top:9px}\n.ds-peak-value{font-size:36px;font-weight:600;line-height:1.05;letter-spacing:-.02em;font-variant-numeric:tabular-nums}\n.ds-peak-dot{display:inline-block;width:6px;height:6px;margin:0 4px 3px;border-radius:50%;background:#34C759}\n.ds-peak-caption{font-size:11px;color:#6E6E73}\n.ds-range{border:0;border-radius:999px;padding:4px 9px;background:rgba(52,199,89,.14);color:#1D7A38;font:600 11px inherit;cursor:pointer}\n.ds-bars{display:flex;align-items:flex-end;gap:0;height:196px;margin-top:10px;box-sizing:border-box;padding-bottom:24px;border-bottom:.5px solid rgba(60,60,67,.13)}\n.ds-bars i{flex:1;margin:0 auto;max-width:18px;min-height:2px;border-radius:999px;background:#0A84FF}\n.ds-bars i.selected{background:#6B4FD8;outline:1px solid #1D1D1F;outline-offset:3px}\n.ds-bars i.peak{background:#34C759}\n.ds-bars i.gap{height:2px;background:rgba(60,60,67,.42)}\n.ds-activity footer{display:flex;justify-content:space-between;margin-top:9px;font-size:11px;color:rgba(60,60,67,.42)}\n.ds-legend i{display:inline-block;width:4px;height:4px;margin-right:4px;border-radius:50%;border:1px solid rgba(60,60,67,.6)}"
+    },
+    {
+      "name": "Range pill",
+      "kind": "control",
+      "refersTo": "range-pill",
+      "description": "24 pt green-ink pill on a 14% green capsule that wraps a native Menu. Carries the 7-day and 30-day ranges without a second picker.",
+      "html": "<button class=\"ds-range\" type=\"button\" aria-haspopup=\"menu\">30 days <svg width=\"9\" height=\"9\" viewBox=\"0 0 12 12\" aria-hidden=\"true\"><path d=\"M2 4l4 4 4-4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/></svg></button>",
+      "css": ".ds-range{display:inline-flex;align-items:center;gap:3px;height:24px;padding:0 9px;border:0;border-radius:999px;background:rgba(52,199,89,.14);color:#1D7A38;font-family:-apple-system,BlinkMacSystemFont,\"SF Pro Text\",sans-serif;font-size:11px;font-weight:500;cursor:pointer}\n.ds-range:focus-visible{outline:2px solid #0A84FF;outline-offset:2px}"
+    },
+    {
+      "name": "Day card",
+      "kind": "data-card",
+      "refersTo": "day-card",
+      "description": "Selected-day card: date and 'Today so far', five metric columns, a hairline, then top models by tokens. Gaps keep the date and an honest note, never zeros.",
+      "html": "<section class=\"ds-day\"><header><h3>Mon, Dec 7</h3><span>Today so far</span></header><div class=\"ds-day-metrics\"><div><span>Requests</span><b>780</b></div><div><span>Input</span><b>2.0M</b></div><div><span>Output</span><b>826K</b></div><div><span>Cache</span><b>9.0M</b></div><div><span>List price</span><b>$16.46</b></div></div><div class=\"ds-hairline\"></div><div class=\"ds-day-models\"><span>Top models</span><span>by tokens</span><b>11.8M tokens</b></div></section>",
+      "css": ".ds-day{width:720px;box-sizing:border-box;padding:14px;border-radius:7px;background:rgba(120,120,128,.1);font-family:-apple-system,BlinkMacSystemFont,\"SF Pro Text\",sans-serif;color:#1D1D1F}\n.ds-day header{display:flex;align-items:baseline;gap:9px}\n.ds-day h3{margin:0;font-size:15px;font-weight:600}\n.ds-day header span{font-size:11px;color:#6E6E73}\n.ds-day-metrics{display:flex;gap:16px;margin-top:9px}\n.ds-day-metrics div{display:flex;flex-direction:column;gap:2px}\n.ds-day-metrics span{font-size:11px;color:#6E6E73}\n.ds-day-metrics b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}\n.ds-hairline{height:.5px;margin:9px 0;background:rgba(60,60,67,.13)}\n.ds-day-models{display:flex;align-items:baseline;gap:9px;font-size:11px;color:#6E6E73}\n.ds-day-models b{margin-left:auto;font-size:11px;font-weight:500}"
+    },
+    {
+      "name": "Model share row",
+      "kind": "data-row",
+      "refersTo": "model-share-row",
+      "description": "Top-model row ranked by tokens: 6 pt tinted marker, name, optional Free, 3 pt share track, percent, compact tokens. Tints are blue, teal, violet, grey.",
+      "html": "<div class=\"ds-model\"><i style=\"background:#0A84FF\"></i><span class=\"ds-model-name\">claude-sonnet-4.5</span><span class=\"ds-free\">Free</span><div class=\"ds-track\"><i style=\"width:47%;background:#0A84FF\"></i></div><span class=\"ds-pct\">47%</span><span class=\"ds-tokens\">5.5M</span></div>",
+      "css": ".ds-model{display:flex;align-items:center;gap:9px;width:600px;font-family:-apple-system,BlinkMacSystemFont,\"SF Pro Text\",sans-serif;color:#1D1D1F}\n.ds-model>i{width:6px;height:6px;border-radius:1px;flex:none}\n.ds-model-name{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.ds-free{font-size:11px;font-weight:500;color:#6E6E73}\n.ds-track{flex:1;height:3px;border-radius:1px;background:rgba(60,60,67,.14);overflow:hidden}\n.ds-track i{display:block;height:100%;border-radius:1px}\n.ds-pct{width:34px;text-align:right;font-size:11px;font-weight:500;font-variant-numeric:tabular-nums;color:#6E6E73}\n.ds-tokens{width:44px;text-align:right;font-size:11px;font-variant-numeric:tabular-nums;color:rgba(60,60,67,.42)}"
+    },
+    {
+      "name": "Chart tooltip",
+      "kind": "feedback",
+      "refersTo": "chart-tooltip",
+      "description": "Native regularMaterial tooltip on hover: local day in secondary ink, value in 12 pt tabular semibold or the gap word. Never hit-testable, hidden from accessibility.",
+      "html": "<div class=\"ds-tip\"><span>Fri, Nov 28</span><b>2,588</b></div>",
+      "css": ".ds-tip{display:inline-flex;flex-direction:column;gap:1px;padding:4px 7px;border-radius:7px;border:.5px solid rgba(60,60,67,.13);background:rgba(250,250,250,.9);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);font-family:-apple-system,BlinkMacSystemFont,\"SF Pro Text\",sans-serif;font-size:11px;color:#6E6E73}\n.ds-tip b{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:#1D1D1F}"
     }
   ],
   "narrative": {
@@ -533,7 +717,8 @@
       "Twenty cells of five percent as the only repeated geometry.",
       "One amber, reserved for attention and the monthly window.",
       "System type, system controls, system materials.",
-      "Every state named, dated, and given a next action."
+      "Every state named, dated, and given a next action.",
+      "Usage history is a full-width ledger: four metric cards, one axis-free activity chart, and an honest selected day."
     ],
     "rules": [
       {
@@ -585,6 +770,26 @@
         "name": "Hierarchy is ink and size, not elevation.",
         "body": "",
         "section": "Elevation & Depth"
+      },
+      {
+        "name": "History uses the full width.",
+        "body": "Usage history fills the detail pane and separates groups with 22 pt; the 780 pt cap stays on Overview.",
+        "section": "Usage history"
+      },
+      {
+        "name": "Chart accents are chart-only.",
+        "body": "Requests blue, tokens teal, peak green, selection violet, model blue/teal/violet/grey. None replaces a semantic status colour.",
+        "section": "Usage history"
+      },
+      {
+        "name": "Selection is violet, never a status colour.",
+        "body": "The selected bar takes a violet fill and a 1 pt ink halo 3 pt off the bar, and carries the selected accessibility trait.",
+        "section": "Usage history"
+      },
+      {
+        "name": "Gaps are drawn, not smoothed.",
+        "body": "A hollow dot means no records; a dashed capsule means before the export window. The legend appears only when a gap exists.",
+        "section": "Usage history"
       }
     ],
     "dos": [
@@ -595,13 +800,16 @@
       "Do pair every colour with a word; no state is colour-only.",
       "Do use system materials, system type, SF Symbols, and stock control shapes.",
       "Do keep every animation to transform and opacity, and honour Reduce Motion.",
-      "Do keep text at 11 pt or larger."
+      "Do keep text at 11 pt or larger.",
+      "Do keep the chart accents inside Usage history: requests Meter Blue, tokens Chart Teal, peak Fresh Green, selection Chart Violet, model rows blue/teal/violet/grey.",
+      "Do keep the selected bar violet with an ink halo, and say 'selected' in accessibility, so selection never depends on colour alone."
     ],
     "donts": [
       "Don't put a percentage in the menu bar label.",
       "Don't merge meter percentages with export dollars into one claimed number.",
       "Don't show a time-to-limit date; show a range and a confidence word.",
-      "Don't add a third accent, a gradient, or an illustration.",
+      "Don't add a status accent beyond Signal Amber and Fresh Green, a gradient, or an illustration.",
+      "Don't use a chart accent for status, or a semantic status colour for chart selection.",
       "Don't stack cards, add inner shadows, or lift content off the panel.",
       "Don't animate layout, height, or the panel itself."
     ]

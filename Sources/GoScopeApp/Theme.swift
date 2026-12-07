@@ -15,6 +15,7 @@ enum Palette {
     static let green = adaptive(light: 0x34C759, dark: 0x30D158)
     static let red = adaptive(light: 0xFF3B30, dark: 0xFF453A)
     static let grey = Color(nsColor: .systemGray)
+    static let greenInk = adaptive(light: 0x1D7A38, dark: 0x30D158)
 
     static let cellEmpty = adaptive(light: 0x3C3C43, dark: 0xEBEBF5, lightAlpha: 0.14, darkAlpha: 0.14)
     static let inset = Color(nsColor: rgb(0x787880, 0.10))
@@ -32,7 +33,9 @@ enum Palette {
         )
     }
 
-    private static func adaptive(
+    /// Appearance-aware colour for tokens that need a different ink in each mode.
+    /// Chart accents use this so they never borrow a semantic status colour.
+    static func adaptive(
         light: UInt32,
         dark: UInt32,
         lightAlpha: CGFloat = 1,
@@ -43,6 +46,31 @@ enum Palette {
                 ? rgb(dark, darkAlpha)
                 : rgb(light, lightAlpha)
         })
+    }
+}
+
+/// Chart-only accents. These are deliberately separate from `Palette`'s
+/// semantic status colours: a violet selection is not a warning, and the
+/// activity chart's teal is not the green "fresh" state.
+enum ChartPalette {
+    static let requests = Palette.meterBlue
+    static let requestsHover = Palette.meterFill
+    static let tokens = Palette.adaptive(light: 0x009E96, dark: 0x3BD1C4)
+    static let tokensHover = Palette.adaptive(light: 0x007E78, dark: 0x63E0D2)
+    static let peak = Palette.green
+    static let peakHover = Palette.adaptive(light: 0x2BA84A, dark: 0x26B94D)
+    static let selection = Palette.adaptive(light: 0x6B4FD8, dark: 0xB7A1FF)
+    static let rangePillFill = Palette.adaptive(
+        light: 0x34C759,
+        dark: 0x30D158,
+        lightAlpha: 0.14,
+        darkAlpha: 0.14
+    )
+
+    static let models: [Color] = [requests, tokens, selection, Palette.grey]
+
+    static func model(_ index: Int) -> Color {
+        models[min(index, models.count - 1)]
     }
 }
 
@@ -73,6 +101,12 @@ extension Font {
     static let gsLabel = Font.system(size: 11, weight: .regular)
     static let gsMicro = Font.system(size: 11, weight: .medium)
     static let gsIcon = Font.system(size: 12, weight: .medium)
+    static let gsTileIcon = Font.system(size: 10, weight: .semibold)
+
+    /// Tabular figures for metric values that sit in columns or update in place.
+    static func gsNumber(_ size: CGFloat, weight: Font.Weight = .semibold) -> Font {
+        .system(size: size, weight: weight).monospacedDigit()
+    }
 }
 
 // MARK: - Layout tokens
@@ -86,6 +120,8 @@ enum Spacing {
     static let base: CGFloat = 9
     static let inset: CGFloat = 14
     static let frame: CGFloat = 16
+    /// The gap between top-level groups on a full-width page (History).
+    static let section: CGFloat = 22
 }
 
 enum Radius {

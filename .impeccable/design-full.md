@@ -11,6 +11,14 @@ colors:
   link-dark: "#4DA3FF"
   fresh-green: "#34C759"
   fresh-green-dark: "#30D158"
+  green-ink: "#1D7A38"
+  green-ink-dark: "#30D158"
+  chart-teal: "#009E96"
+  chart-teal-dark: "#3BD1C4"
+  chart-violet: "#6B4FD8"
+  chart-violet-dark: "#B7A1FF"
+  range-pill-bg: "rgba(52, 199, 89, 0.14)"
+  range-pill-bg-dark: "rgba(48, 209, 88, 0.14)"
   stopped-red: "#FF3B30"
   stopped-red-dark: "#FF453A"
   ink: "#1D1D1F"
@@ -65,6 +73,20 @@ typography:
     fontSize: 11px
     fontWeight: 500
     lineHeight: 1.3
+  metric:
+    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif"
+    fontSize: 24px
+    fontWeight: 600
+    lineHeight: 1.1
+    letterSpacing: -0.02em
+    fontFeature: "tnum"
+  metric-hero:
+    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif"
+    fontSize: 36px
+    fontWeight: 600
+    lineHeight: 1.05
+    letterSpacing: -0.02em
+    fontFeature: "tnum"
 rounded:
   panel: 12px
   control: 7px
@@ -78,6 +100,7 @@ spacing:
   base: 9px
   inset: 14px
   frame: 16px
+  section: 22px
 components:
   panel:
     material: "{materials.panel}"
@@ -134,6 +157,47 @@ components:
     typography: "{typography.label}"
     rounded: "{rounded.control}"
     padding: "6px 9px"
+  metric-card:
+    backgroundColor: "{colors.inset}"
+    border: "{colors.separator}"
+    borderWidth: "{materials.panel-border-width}"
+    rounded: "{rounded.panel}"
+    padding: "{spacing.inset}"
+    label: "{typography.label}"
+    value: "{typography.metric}"
+    caption: "{typography.label}"
+    icon-tile: 22px
+  activity-card:
+    backgroundColor: "{colors.inset}"
+    border: "{colors.separator}"
+    borderWidth: "{materials.panel-border-width}"
+    rounded: "{rounded.panel}"
+    padding: "{spacing.inset}"
+    chart-height: 196px
+    peak-value: "{typography.metric-hero}"
+  range-pill:
+    backgroundColor: "{colors.range-pill-bg}"
+    textColor: "{colors.green-ink}"
+    typography: "{typography.micro}"
+    rounded: "{rounded.pill}"
+    height: 24px
+  day-card:
+    backgroundColor: "{colors.inset}"
+    rounded: "{rounded.control}"
+    padding: "{spacing.inset}"
+  model-share-row:
+    marker: 6px
+    track-height: 3px
+    percent-width: 34px
+    tokens-width: 44px
+    typography: "{typography.label}"
+  chart-tooltip:
+    material: "regularMaterial"
+    border: "{colors.separator}"
+    borderWidth: "{materials.panel-border-width}"
+    rounded: "{rounded.control}"
+    padding: "4px 7px"
+    typography: "{typography.micro}"
 ---
 
 # GoScope Design System
@@ -193,6 +257,17 @@ white text).
 **Stopped Red** (`#FF3B30`, `#FF453A` dark) means a window is exhausted or a key was
 rejected. It is never decorative.
 
+### Chart — Usage history
+
+Usage history adds accents that exist only inside its chart and cards. **Chart
+Teal** (`#009E96`, `#3BD1C4` dark) is the Tokens series; **Chart Violet**
+(`#6B4FD8`, `#B7A1FF` dark) is the selected bar and the third model tint. The
+activity chart reuses Meter Blue for Requests, Fresh Green for the peak bar, and
+Grey for the Other models. Green ink (`#1D7A38`, `#30D158` dark) is the range pill
+label on a 14 % green capsule. None of these replace a semantic status colour:
+selection is violet because violet means "chosen here", not because anything is
+wrong.
+
 ### Neutral — Frosted Graphite
 
 The ground is a regular Liquid Glass plane: the desktop shows through with the
@@ -226,6 +301,8 @@ never moves horizontally as it changes, because every figure is tabular.
 | Title | 13 px | 600 | Product wordmark |
 | Body | 12 px | 400 | Buttons, percent sign, inline copy |
 | Label | 11 px | 400 | Window names, reset times, freshness, help |
+| Metric | 24 px | 600 | History metric-card values, tabular |
+| Metric hero | 36 px | 600 | History peak value, tabular |
 
 The percent sign is 12 px and secondary ink, set beside the 26 px figure with a 1 px
 gap — the number is the message, the unit is a whisper.
@@ -252,8 +329,14 @@ The track is always twenty cells, 4 pt tall with 2 pt gaps and 1 pt corners. The
 same scale serves the live value and the projection, so a forecast cell sits exactly
 where that percentage would sit.
 
-Spacing runs 2 / 4 / 7 / 9 / 14 / 16 pt. There is no responsive reflow: the popover
-has one width, and its height follows content.
+Spacing runs 2 / 4 / 7 / 9 / 14 / 16 pt in the popover. There is no responsive
+reflow: the popover has one width, and its height follows content.
+
+**Usage history** is the exception in width, not in temperament. It uses the full
+detail-pane content width instead of the 780 pt Overview cap, and it separates its
+top-level groups with 22 pt (`Spacing.section`). The column stays flat: header,
+metric cards, activity card, selected-day card, notes, disclosures. Cards are
+inset surfaces with hairlines, never stacked or raised.
 
 ## Elevation & Depth
 
@@ -340,6 +423,73 @@ red for a reached limit. Holds one sentence and, when useful, one inline button.
 **Footer.** A hairline, then an "Open Dashboard" link in Link Blue and a Settings
 gear pushed right. The only navigation in the popover.
 
+**Metric card.** One of four equal cards on Usage history. Inset surface, 12 pt
+panel radius, hairline border, 14 pt padding. A 22 pt tinted icon tile with a 10 pt
+semibold symbol, an 11 pt label, a 24 pt tabular value, and an 11 pt caption.
+Requests is blue, Tokens is teal, List price and Days are neutral ink. The row is
+about comparison, so all four cards stay the same size.
+
+**Activity card.** The widest card on Usage history: 196 pt chart, inset surface,
+hairline border. Header carries "Usage activity", "local days", the native
+Requests/Tokens picker, and the green range pill. One peak line, then an axis-free
+capsule chart with a single baseline, sparse date ticks, hollow no-record dots, and
+dashed before-window marks. Hover uses a native material tooltip; click selects.
+
+**Range pill.** A 24 pt green-ink pill on a 14 % green capsule with a chevron. It
+wraps a real `Menu` so the 7-day and 30-day ranges keep native menu behaviour,
+keyboard access, and a visible focus ring. It never becomes a second picker.
+
+**Day card.** The selected-day card on Usage history. Inset surface, 7 pt control
+radius, 14 pt padding. Date in headline with "Today so far" when partial; five
+metric columns; a hairline; "Top models" ranked by tokens; and share rows. Gaps
+keep the date and the honest note rather than showing zeros.
+
+**Model share row.** A 6 pt tinted marker, model name, optional "Free", a 3 pt
+share track on the empty-cell fill, a 34 pt percent, and a 44 pt compact token
+count. Tints run blue, teal, violet, grey from `ChartPalette.model(index)`. Other
+appears only when it has a share.
+
+**Chart tooltip.** A native `.regularMaterial` tooltip with a hairline and 7 pt
+corners. Day in secondary ink, value in 12 pt tabular semibold, or the gap word.
+It is not hit-testable and is hidden from accessibility, because the bar itself
+carries the label.
+
+## Usage history
+
+Usage history is one flat, full-width column. Its anatomy is: page header; four
+equal metric cards; the activity card; the selected-day card; the coverage and
+gaps note; the local-day note; then the table and explainer disclosures. The
+default selected day is Today, and the existing 7-day and 30-day ranges, manual
+refresh, freshness, notice, empty, and paused states all stay.
+
+The four cards are Requests (caption "in this range"), Tokens ("all token types"),
+List price ("estimated at list"), and Days with records ("of N days"). Values and
+captions recompute for each range. List price is always an estimate at list, never
+claimed spend.
+
+The activity card keeps both metrics behind a native segmented picker and the
+range behind the green pill. The peak line names the metric and the day:
+"Peak requests · Nov 28". Bars take 38 % of the slot, capped at 56 pt for 7 days
+and 18 pt for 30 days, with a 2 pt minimum. There is no y-axis and no grid: one
+baseline rule, capsule bars, a green peak, and sparse ticks (every day for 7 days;
+first, middle, last for 30, with the last reading "Today"). Hover shows the
+tooltip; click selects.
+
+Selection is violet with a 1 pt ink halo 3 pt off the bar, and it outranks the
+peak green. Violet is chart-only, and the accessibility trait `.isSelected`
+carries the same fact for VoiceOver and Increase Contrast.
+
+Gaps stay honest. A day before the export window gets a dashed capsule; a missing
+recorded day gets a hollow dot. The legend appears only when there are gaps,
+naming "No records" and "Before export window" beside the gap sentence. Empty,
+partial-today, paused, and notice states keep their existing words; a missing
+record never becomes a zero.
+
+The selected-day card shows requests, input, output, cache, and list price, then
+the top three models by tokens with name, optional "Free", share, and token count.
+Other follows only when it has a share. The table and explainer remain
+disclosures at the bottom of the page.
+
 ## Do's and Don'ts
 
 - Do present the three windows at equal weight; the reader compares, the design does not rank.
@@ -351,10 +501,13 @@ gear pushed right. The only navigation in the popover.
 - Do keep meter tracks, notices, forecast insets, and Settings data cards on tonal fills.
 - Do keep every animation to transform and opacity, and honour Reduce Motion.
 - Do keep text at 11 pt or larger.
+- Do keep the chart accents inside Usage history: requests Meter Blue, tokens Chart Teal, peak Fresh Green, selection Chart Violet, model rows blue/teal/violet/grey.
+- Do keep the selected bar violet with an ink halo, and say "selected" in accessibility, so selection never depends on colour alone.
 - Don't apply custom glass to meter tracks, notices, forecast insets, Settings data cards, or nest custom glass surfaces.
 - Don't put a percentage in the menu bar label.
 - Don't merge meter percentages with export dollars into one claimed number.
 - Don't show a time-to-limit date; show a range and a confidence word.
-- Don't add a third accent, a gradient, or an illustration.
+- Don't add a status accent beyond Signal Amber and Fresh Green, a gradient, or an illustration.
+- Don't use a chart accent for status, or a semantic status colour for chart selection.
 - Don't stack cards, add inner shadows, or lift content off the panel.
 - Don't animate layout, height, or the panel itself.

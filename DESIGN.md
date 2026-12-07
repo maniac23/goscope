@@ -11,6 +11,14 @@ colors:
   link-dark: "#4DA3FF"
   fresh-green: "#34C759"
   fresh-green-dark: "#30D158"
+  green-ink: "#1D7A38"
+  green-ink-dark: "#30D158"
+  chart-teal: "#009E96"
+  chart-teal-dark: "#3BD1C4"
+  chart-violet: "#6B4FD8"
+  chart-violet-dark: "#B7A1FF"
+  range-pill-bg: "rgba(52, 199, 89, 0.14)"
+  range-pill-bg-dark: "rgba(48, 209, 88, 0.14)"
   stopped-red: "#FF3B30"
   stopped-red-dark: "#FF453A"
   ink: "#1D1D1F"
@@ -65,6 +73,20 @@ typography:
     fontSize: 11px
     fontWeight: 500
     lineHeight: 1.3
+  metric:
+    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif"
+    fontSize: 24px
+    fontWeight: 600
+    lineHeight: 1.1
+    letterSpacing: -0.02em
+    fontFeature: "tnum"
+  metric-hero:
+    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif"
+    fontSize: 36px
+    fontWeight: 600
+    lineHeight: 1.05
+    letterSpacing: -0.02em
+    fontFeature: "tnum"
 rounded:
   panel: 12px
   control: 7px
@@ -78,6 +100,7 @@ spacing:
   base: 9px
   inset: 14px
   frame: 16px
+  section: 22px
 components:
   panel:
     material: "{materials.panel}"
@@ -134,15 +157,57 @@ components:
     typography: "{typography.label}"
     rounded: "{rounded.control}"
     padding: "6px 9px"
+  metric-card:
+    backgroundColor: "{colors.inset}"
+    border: "{colors.separator}"
+    borderWidth: "{materials.panel-border-width}"
+    rounded: "{rounded.panel}"
+    padding: "{spacing.inset}"
+    label: "{typography.label}"
+    value: "{typography.metric}"
+    caption: "{typography.label}"
+    icon-tile: 22px
+  activity-card:
+    backgroundColor: "{colors.inset}"
+    border: "{colors.separator}"
+    borderWidth: "{materials.panel-border-width}"
+    rounded: "{rounded.panel}"
+    padding: "{spacing.inset}"
+    chart-height: 196px
+    peak-value: "{typography.metric-hero}"
+  range-pill:
+    backgroundColor: "{colors.range-pill-bg}"
+    textColor: "{colors.green-ink}"
+    typography: "{typography.micro}"
+    rounded: "{rounded.pill}"
+    height: 24px
+  day-card:
+    backgroundColor: "{colors.inset}"
+    rounded: "{rounded.control}"
+    padding: "{spacing.inset}"
+  model-share-row:
+    marker: 6px
+    track-height: 3px
+    percent-width: 34px
+    tokens-width: 44px
+    typography: "{typography.label}"
+  chart-tooltip:
+    material: "regularMaterial"
+    border: "{colors.separator}"
+    borderWidth: "{materials.panel-border-width}"
+    rounded: "{rounded.control}"
+    padding: "4px 7px"
+    typography: "{typography.micro}"
 ---
 
 # GoScope Design System
 
 <!-- impeccable:design-map -->
 Name: GoScope
-Colors: primary: signal-amber #FF9500; secondary: meter-blue #0A84FF; tertiary: fresh-green #34C759; neutral: ink #1D1D1F; primary: signal-amber-dark #FF9F0A; secondary: meter-fill #0066CC (+19 more in the sidecar)
-Fonts: -apple-system (display, headline, title, body, label, micro)
-Spacing: gap 2px, micro 4px, tight 7px, base 9px, inset 14px, frame 16px
+Colors: primary: signal-amber #FF9500; secondary: meter-blue #0A84FF; tertiary: fresh-green #34C759; neutral: ink #1D1D1F; primary: signal-amber-dark #FF9F0A; secondary: meter-fill #0066CC (+25 more in the sidecar)
+Chart accents: requests meter-blue; tokens chart-teal #009E96; peak fresh-green; selection chart-violet #6B4FD8; models blue/teal/violet/grey
+Fonts: -apple-system (display, headline, title, body, label, micro, metric, metric-hero)
+Spacing: gap 2px, micro 4px, tight 7px, base 9px, inset 14px, frame 16px, section 22px
 Radius: panel 12px, control 7px, icon-target 5px, cell 1px, pill 999px
 Elevation:
 - Window shadow — system-provided, outside the content, the only shadow in the system.
@@ -155,7 +220,8 @@ Don't:
 - Don't put a percentage in the menu bar label.
 - Don't merge meter percentages with export dollars into one claimed number.
 - Don't show a time-to-limit date; show a range and a confidence word.
-- Don't add a third accent, a gradient, or an illustration.
+- Don't add a status accent beyond Signal Amber and Fresh Green, a gradient, or an illustration.
+- Don't use a chart accent for status, or a semantic status colour for chart selection.
 - Don't stack cards, add inner shadows, or lift content off the panel.
 - Don't put custom glass on meter tracks, notices, forecast insets, Settings data cards, or inside another custom glass surface.
 - Don't animate layout, height, or the panel itself.
@@ -171,6 +237,8 @@ Do:
 - Do use `PrimaryActionButton` for primary actions; it applies prominent system glass with the meter tint.
 - Do keep every animation to transform and opacity, and honour Reduce Motion.
 - Do keep text at 11 pt or larger.
+- Do keep the chart accents inside Usage history: requests Meter Blue, tokens Chart Teal, peak Fresh Green, selection Chart Violet, model rows blue/teal/violet/grey.
+- Do keep the selected bar purple with an ink halo, and say "selected" in accessibility, so selection never depends on colour alone.
 Full: .impeccable/design-full.md (read a section when you need its detail)
 
 ## Liquid Glass
@@ -199,3 +267,108 @@ percentage, and reset text in a row above the track, then draw all tracks in a
 single row so a wrapped reset cannot pull one window out of line. Check the
 alignment at the minimum window width, where the longest reset is most likely to
 wrap.
+
+## Usage history
+
+Usage history is one flat, full-width column. It does not cap its content at the
+Overview width, and it does not nest cards inside cards. Groups are separated by
+`Spacing.section` (22 pt); everything inside a card uses `Spacing.base` or
+`Spacing.inset`.
+
+Anatomy, in order:
+
+1. Page header: "Usage history", the export subtitle, the status-toned freshness
+   dot and text, and the manual refresh icon button.
+2. Four equal-width metric cards.
+3. Activity card, full content width.
+4. Selected-day card.
+5. Coverage and gaps note.
+6. Local-day note.
+7. "Show as table" and "What am I looking at?" disclosures.
+
+### Metric cards
+
+Four cards share the row and split it equally: Requests, Tokens, List price, and
+Days with records. Each card uses the inset surface, a hairline border, panel
+radius, and `Spacing.inset` padding. The card holds a 22 pt tinted icon tile
+(10 pt semibold symbol), an 11 pt label, a 24 pt tabular value, and an 11 pt
+caption. Values recount for 7 and 30 days.
+
+- Requests: `arrow.up.arrow.down`, chart requests blue, caption "in this range".
+- Tokens: `circle.hexagongrid`, chart tokens teal, caption "all token types".
+- List price: `dollarsign`, neutral ink, caption "estimated at list". Never call
+  it actual spend.
+- Days with records: `calendar`, neutral ink, caption "of N days" for the
+  selected range.
+
+Accessibility reads label, value, and caption as one element. Number and money
+values use tabular figures so 7-day and 30-day cards do not shift.
+
+### Activity card
+
+The activity card is the widest object on the page and keeps a fixed 196 pt
+chart. Its header is "Usage activity" in headline, "local days" in tertiary
+label, a native Requests/Tokens segmented picker, and a green range pill. The
+range pill is the only range control on History; it opens the existing 7-day and
+30-day ranges, reads green ink on a 14 % green capsule, and never replaces the
+native menu semantics.
+
+Below the header is one peak line: the large tabular peak value, a 6 pt green
+dot, and "Peak requests · Nov 28" (or "Peak tokens · …"). The date is the day the
+range peaked, not today.
+
+The chart has no y-axis and no grid. It draws one baseline hairline, capsule
+bars, a green peak bar, and sparse date ticks: every day for 7 days, first,
+middle, and last for 30 days, with the last reading "Today". Bars use 38 % of the
+slot, capped at 56 pt for 7 days and 18 pt for 30 days, with a 2 pt minimum so a
+small day still exists. Requests bars use Meter Blue; Tokens bars use Chart
+Teal.
+
+Selection is the one violet thing in the product. The selected bar takes
+`ChartPalette.selection` with a 1 pt ink halo set 3 pt off the bar, always ahead
+of the peak green. The halo and the accessibility `.isSelected` trait mean
+selection is never carried by colour alone.
+
+Gaps are drawn, not smoothed over. A day before the export window gets a dashed
+capsule at the baseline; a missing recorded day gets a hollow dot. Hovering
+shows a native material tooltip with the local day and value or gap word, and
+clicking selects that day. The tooltip never captures the pointer.
+
+The gap legend appears only when the range has gaps. It names "No records" with
+a hollow dot and "Before export window" with a dashed mark, matching the chart.
+The gap sentence stays next to it; neither replaces the other.
+
+### Selected day
+
+The selected-day card keeps the existing selected-day default of Today and the
+existing presentation data. It shows the date, "Today so far" when the day is
+partial, and then requests, input, output, cache, and list price. A hairline
+separates a "Top models" block headed "by tokens" and the day's token total.
+
+Model rows are ranked by tokens and show the top three, then Other only when it
+has a share. Each row is a 6 pt tinted marker, the model name, an optional
+"Free" tag, a 3 pt share track, the percent, and a compact token count. Model
+tints come from `ChartPalette.model`: blue, teal, violet, then grey. Gaps keep
+the date and the honest note instead of zero metrics.
+
+### Chart tokens and copy
+
+The chart palette is chart-only. `ChartPalette.requests` is Meter Blue;
+`ChartPalette.tokens` is Chart Teal; `ChartPalette.peak` is Fresh Green;
+`ChartPalette.selection` is Chart Violet; model tints are blue, teal, violet,
+grey. These never stand in for `.recorded`, `.noRecords`, `.notCovered`,
+`.notExported`, freshness, or notices. Semantic colours keep their meanings.
+
+Use these words exactly:
+
+- "local days" and the local-day note, because exports are local-day buckets.
+- "Peak requests · Nov 28" / "Peak tokens · Nov 28", with the day it happened.
+- "in this range", "all token types", "estimated at list", "of 30 days".
+- "Today so far" for a partial today.
+- "No records" for a missing recorded day; "Before export window" for a day
+  older than the export covers.
+- "Show as table" and "What am I looking at?" for the disclosures.
+
+Empty, waiting-for-export, notice, paused, and rate-limited states keep their
+existing copy and keep the page honest: a missing record is never rendered as
+zero usage.
