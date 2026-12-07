@@ -23,6 +23,10 @@ report 'cornerRadius:[[:space:]]*[0-9]' 'use Radius.* instead of a numeric corne
 report 'radius:[[:space:]]*[0-9]' 'use Radius.* instead of a numeric border radius'
 report '\.padding\([^)]*[0-9]' 'use Spacing.* instead of a numeric padding value'
 
+# A constant sidebar-visibility binding compiles, but it leaves the native
+# collapse control with nowhere to write. Keep the binding live.
+report 'columnVisibility:[[:space:]]*\.constant\(' 'use a live binding for sidebar visibility'
+
 # Font tokens live in Theme.swift; icon sizes use Font.gsIcon.
 FONT_MATCHES="$(grep -RInE '\.font\(\.system|Font\.system' Sources/GoScopeApp --include='*.swift' \
   | grep -v '^Sources/GoScopeApp/Theme.swift:' || true)"
@@ -37,4 +41,4 @@ if (( fail )); then
   exit 1
 fi
 
-echo "lint-ui passed: no raw spacing, radius, padding, or font literals in views"
+echo "lint-ui passed: no raw layout tokens, font literals, or inert sidebar visibility"

@@ -95,3 +95,8 @@ if (( menu_bar_count < 2 )); then
 fi
 
 osascript scripts/qa-ui.applescript
+
+# Optional visual artifact for the exact UI the behavior checks just drove.
+if [[ -n "${GOSCOPE_QA_SCREENSHOT:-}" ]]; then
+  ./scripts/qa-window.sh "$GOSCOPE_QA_SCREENSHOT"
+fi

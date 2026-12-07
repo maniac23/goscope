@@ -161,6 +161,7 @@ Don't:
 - Don't animate layout, height, or the panel itself.
 Do:
 - Do present the three windows at equal weight; the reader compares, the design does not rank.
+- Do keep meters that sit side by side on one track baseline; let reset text wrap without moving a track.
 - Do show freshness in every data state, and date the last reading when it is not today.
 - Do draw the forecast on the same 5 % scale as the value, as outlined cells.
 - Do keep Signal Amber for attention and the monthly window only.
@@ -190,3 +191,11 @@ Glass must stay legible under Reduce Transparency, Increase Contrast, and both
 appearances. State is always carried by ink and words, never by translucency
 alone. Never nest custom glass surfaces or use glass to separate rows; system
 glass controls may sit on the popover plane.
+
+## Meters
+
+Meters that sit side by side share one track baseline. Keep the label,
+percentage, and reset text in a row above the track, then draw all tracks in a
+single row so a wrapped reset cannot pull one window out of line. Check the
+alignment at the minimum window width, where the longest reset is most likely to
+wrap.

@@ -241,10 +241,13 @@ activation round trip. Run them on a machine where the app can keep focus.
 
 - The AppKit shell is driven by `./scripts/qa-ui.sh` through System Events;
   screen capture and VoiceOver inspection remain environment-dependent.
-- Use `./scripts/qa-screenshot.sh --menu-bar` (or a window region) for visual
-  checks. It downscales to 1600 px so a full-screen capture does not flood the
-  agent context. Prefer accessibility assertions over screenshots for layout
-  values such as the 360 pt width.
+- Use `./scripts/qa-screenshot.sh --menu-bar` for menu bar checks and
+  `./scripts/qa-window.sh --keep-open` for the dashboard. The window helper
+  captures by window ID, so it reaches a dashboard restored on a second display
+  and does not include Finder or other apps. Both helpers downscale to 1600 px
+  after capture so an image does not flood the agent context. Prefer
+  accessibility assertions over screenshots for layout values such as the 360 pt
+  width.
 - Screen Recording is granted for OpenCode. Captured the popover in light and
   dark appearance, Reduce Transparency, and Increase Contrast, plus the Settings
   window and template status item. The prominent primary-action states (no key,

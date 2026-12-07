@@ -20,13 +20,15 @@ swift test                    # deterministic core + SwiftData tests
 ./scripts/build-app.sh --no-open
 ./scripts/qa-ui.sh            # build, relaunch, and drive the AppKit shell
 ./scripts/qa-screenshot.sh --menu-bar  # small capture for visual checks
+./scripts/qa-window.sh --keep-open     # capture just the dashboard window
 ```
 
 `qa-ui.sh` needs Accessibility permission for your terminal or OpenCode in
 System Settings > Privacy & Security > Accessibility, an unlocked interactive
 desktop, and an approved Keychain item. It exits 2 with a skip message when a
 security prompt is in front or the LSUIElement status item is not reachable
-through System Events; use [`docs/manual-qa.md`](./docs/manual-qa.md) then.
+through System Events; use [`docs/manual-qa.md`](./docs/manual-qa.md) then. Set
+`GOSCOPE_QA_SCREENSHOT=path` to capture the dashboard after a passing run.
 
 The app is a local Swift package plus a thin AppKit shell. `swift test` never
 touches the network, Keychain, or SwiftData on disk:

@@ -38,6 +38,7 @@ struct SettingsView: View {
     let store: GoScopeStore
     @Bindable var navigation: SettingsNavigation
 
+    @State private var columnVisibility: NavigationSplitViewVisibility = .all
     @State private var navigationHistory: [SettingsTab] = []
     @State private var historyIndex = 0
     @State private var isHistoryNavigation = false
@@ -54,7 +55,7 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        NavigationSplitView(columnVisibility: .constant(.all)) {
+        NavigationSplitView(columnVisibility: $columnVisibility) {
             SettingsSidebarView(selectedTab: selectedTab)
                 .frame(minWidth: 220, idealWidth: 220, maxWidth: 260)
                 .navigationSplitViewColumnWidth(min: 220, ideal: 220, max: 260)
