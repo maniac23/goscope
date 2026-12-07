@@ -282,7 +282,7 @@ Anatomy, in order:
 2. Four equal-width metric cards.
 3. Activity card, full content width.
 4. Selected-day card.
-5. Coverage and gaps note.
+5. Gaps note; the Days card carries recorded-day coverage.
 6. Local-day note.
 7. "Show as table" and "What am I looking at?" disclosures.
 
@@ -311,7 +311,8 @@ chart. Its header is "Usage activity" in headline, "local days" in tertiary
 label, a native Requests/Tokens segmented picker, and a green range pill. The
 range pill is the only range control on History; it opens the existing 7-day and
 30-day ranges, reads green ink on a 14 % green capsule, and never replaces the
-native menu semantics.
+native menu semantics. It stays visible in the empty state, where the activity
+card has nothing to draw.
 
 Below the header is one peak line: the large tabular peak value, a 6 pt green
 dot, and "Peak requests · Nov 28" (or "Peak tokens · …"). The date is the day the

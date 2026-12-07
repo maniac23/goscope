@@ -304,8 +304,9 @@ human-only:
   tokens with name, optional "Free", share, and token count, and Other appears
   only when it has a share.
 - [ ] Empty history, waiting-for-export, paused, and notice states still read
-  honestly: no missing record is rendered as zero, and the local-day note,
-  table, and "What am I looking at?" disclosures remain available.
+  honestly: no missing record is rendered as zero, the empty card keeps the
+  range pill, and the local-day note, table, and "What am I looking at?"
+  disclosures remain available.
 
 An exit 2 from `./scripts/qa-ui.sh` or `./scripts/qa-window.sh --keep-open` is
 an environment SKIP (locked session, missing Screen Recording), not an app

@@ -457,10 +457,12 @@ carries the label.
 ## Usage history
 
 Usage history is one flat, full-width column. Its anatomy is: page header; four
-equal metric cards; the activity card; the selected-day card; the coverage and
-gaps note; the local-day note; then the table and explainer disclosures. The
-default selected day is Today, and the existing 7-day and 30-day ranges, manual
-refresh, freshness, notice, empty, and paused states all stay.
+equal metric cards; the activity card; the selected-day card; the gaps note,
+with recorded-day coverage in the Days card; the local-day note; then the table
+and explainer disclosures. The default selected day is Today, and the existing
+7-day and 30-day ranges, manual refresh, freshness, notice, empty, and paused
+states all stay. In the empty state the range pill remains, because the activity
+card has nothing to draw.
 
 The four cards are Requests (caption "in this range"), Tokens ("all token types"),
 List price ("estimated at list"), and Days with records ("of N days"). Values and

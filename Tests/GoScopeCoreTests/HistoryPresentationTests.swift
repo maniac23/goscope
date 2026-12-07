@@ -196,6 +196,7 @@ struct HistoryPresentationTests {
 
         #expect(models.map(\.model) == ["large", "medium", "small", "tiny"])
         #expect(abs(presentation.share(of: models[0], in: day) - 90.0 / 155.0) < 0.000_001)
+        #expect(presentation.otherModelsTokens(in: day) == 5)
         #expect(abs(presentation.otherModelsShare(in: day) - 5.0 / 155.0) < 0.000_001)
     }
 
@@ -279,6 +280,7 @@ struct HistoryPresentationTests {
         )
         #expect(paused.isEnabled == false)
         #expect(paused.action == nil)
+        #expect(paused.showsTitle == false)
 
         let retryDue = HistoryRefreshControl.derive(
             status: .rateLimited(lastSuccess: Self.now, retryAt: retryAt),

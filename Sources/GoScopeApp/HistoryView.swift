@@ -115,7 +115,6 @@ struct HistoryView: View {
 
     private var refreshButton: some View {
         let control = store.historyRefreshControl
-        let showsTitle = control.title != "Refresh history"
         return Button {
             switch control.action {
             case .checkAgain:
@@ -129,7 +128,7 @@ struct HistoryView: View {
             HStack(spacing: Spacing.micro) {
                 Image(systemName: "arrow.clockwise")
                     .font(.gsIcon)
-                if showsTitle {
+                if control.showsTitle {
                     Text(control.title)
                         .font(.gsBody)
                 }
@@ -149,16 +148,23 @@ struct HistoryView: View {
 
     private func emptyState(_ presentation: HistoryPresentation) -> some View {
         VStack(alignment: .leading, spacing: Spacing.tight) {
-            Text("No usage history yet")
-                .font(.gsTitle)
-                .foregroundStyle(Palette.ink)
-            Text("No usage export has succeeded for this account. The first export usually appears within a minute. Your meter and forecast are unaffected.")
-                .font(.gsBody)
-                .foregroundStyle(Palette.inkSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(presentation.freshnessText ?? "Last attempt: none yet.")
-                .font(.gsLabel)
-                .foregroundStyle(Palette.inkTertiary)
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.base) {
+                Text("No usage history yet")
+                    .font(.gsTitle)
+                    .foregroundStyle(Palette.ink)
+                Spacer(minLength: Spacing.base)
+                HistoryRangePill(range: $range)
+            }
+            VStack(alignment: .leading, spacing: Spacing.tight) {
+                Text("No usage export has succeeded for this account. The first export usually appears within a minute. Your meter and forecast are unaffected.")
+                    .font(.gsBody)
+                    .foregroundStyle(Palette.inkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(presentation.freshnessText ?? "Last attempt: none yet.")
+                    .font(.gsLabel)
+                    .foregroundStyle(Palette.inkTertiary)
+            }
+            .accessibilityElement(children: .combine)
         }
         .padding(Spacing.inset)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -166,7 +172,7 @@ struct HistoryView: View {
             Palette.inset,
             in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
         )
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("history-empty")
     }
 
@@ -255,7 +261,7 @@ struct HistoryView: View {
             Text(date)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(requests)
-                .frame(width: 100, alignment: .trailing)
+                .frame(width: 128, alignment: .trailing)
             Text(tokens)
                 .frame(width: 90, alignment: .trailing)
             Text(price)
@@ -309,50 +315,50 @@ private enum HistoryChartMetric: String, CaseIterable, Identifiable {
     case requests
     case tokens
 
+    private struct Style {
+        let label: String
+        let tint: Color
+        let scaleStep: Double
+        let chart: KeyPath<HistoryPresentation, HistoryChart>
+        let isCompact: Bool
+    }
+
     var id: String { rawValue }
 
-    var label: String {
+    private var style: Style {
         switch self {
-        case .requests: "Requests"
-        case .tokens: "Tokens"
+        case .requests:
+            Style(
+                label: "Requests",
+                tint: ChartPalette.requests,
+                scaleStep: 500,
+                chart: \.requestsChart,
+                isCompact: false
+            )
+        case .tokens:
+            Style(
+                label: "Tokens",
+                tint: ChartPalette.tokens,
+                scaleStep: 5_000_000,
+                chart: \.tokensChart,
+                isCompact: true
+            )
         }
     }
 
-    var tint: Color {
-        switch self {
-        case .requests: ChartPalette.requests
-        case .tokens: ChartPalette.tokens
-        }
-    }
-
-    var hoverTint: Color {
-        switch self {
-        case .requests: ChartPalette.requestsHover
-        case .tokens: ChartPalette.tokensHover
-        }
-    }
+    var label: String { style.label }
+    var tint: Color { style.tint }
 
     /// The chart rounds its top to a round step so the bars stay comparable
     /// between refreshes instead of rescaling to one noisy peak.
-    var scaleStep: Double {
-        switch self {
-        case .requests: 500
-        case .tokens: 5_000_000
-        }
-    }
+    var scaleStep: Double { style.scaleStep }
 
     func chart(in presentation: HistoryPresentation) -> HistoryChart {
-        switch self {
-        case .requests: presentation.requestsChart
-        case .tokens: presentation.tokensChart
-        }
+        presentation[keyPath: style.chart]
     }
 
     func valueLabel(_ value: Int) -> String {
-        switch self {
-        case .requests: HistoryFormat.number(value)
-        case .tokens: HistoryFormat.compact(value)
-        }
+        style.isCompact ? HistoryFormat.compact(value) : HistoryFormat.number(value)
     }
 }
 
@@ -413,7 +419,7 @@ private struct HistoryMetricCards: View {
             HStack(spacing: Spacing.tight) {
                 ZStack {
                     RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
-                        .fill(tint.opacity(0.13))
+                        .fill(tint.opacity(ChartPalette.iconTileWash))
                     Image(systemName: icon)
                         .font(.gsTileIcon)
                         .foregroundStyle(tint)
@@ -728,7 +734,7 @@ private struct HistoryActivityChart: View {
             }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(metric.label) chart")
+        .accessibilityLabel("\(chart.title) chart")
         .accessibilityValue(accessibilityValue)
         .accessibilityIdentifier("history-chart-\(metric.rawValue)")
     }
@@ -781,7 +787,6 @@ private struct HistoryActivityChart: View {
         scale: Double
     ) -> some View {
         let isSelected = selectedDate == point.date
-        let isHovered = hoveredDate == point.date
 
         return Button {
             onSelect(point.date)
@@ -790,7 +795,7 @@ private struct HistoryActivityChart: View {
                 if let value = point.value {
                     let height = barHeight(value, plotHeight: plotHeight, scale: scale)
                     Capsule()
-                        .fill(fill(for: point, isSelected: isSelected, isHovered: isHovered))
+                        .fill(fill(for: point, isSelected: isSelected))
                         .frame(width: barWidth, height: height)
                         .overlay {
                             // Centred, so the halo sits 3 pt off the bar on every
@@ -823,16 +828,10 @@ private struct HistoryActivityChart: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    private func fill(
-        for point: HistoryChartPoint,
-        isSelected: Bool,
-        isHovered: Bool
-    ) -> Color {
+    private func fill(for point: HistoryChartPoint, isSelected: Bool) -> Color {
         if isSelected { return ChartPalette.selection }
-        if peakPoint?.date == point.date {
-            return isHovered ? ChartPalette.peakHover : ChartPalette.peak
-        }
-        return isHovered ? metric.hoverTint : metric.tint
+        if peakPoint?.date == point.date { return ChartPalette.peak }
+        return metric.tint
     }
 
     private func barLabel(for point: HistoryChartPoint) -> String {
@@ -1058,8 +1057,7 @@ private struct HistoryModelRows: View {
     }
 
     private var otherTokens: Int {
-        let shown = shownModels.reduce(0) { $0 + $1.tokens }
-        return max(0, (day.metrics?.totalTokens ?? 0) - shown)
+        presentation.otherModelsTokens(in: day)
     }
 
     var body: some View {
@@ -1074,7 +1072,7 @@ private struct HistoryModelRows: View {
 
             if otherShare > 0.0001 {
                 HStack(spacing: Spacing.base) {
-                    HStack(spacing: Spacing.micro + 2) {
+                    HStack(spacing: Spacing.micro + Spacing.gap) {
                         RoundedRectangle(cornerRadius: Radius.cell, style: .continuous)
                             .fill(Palette.grey)
                             .frame(width: 6, height: 6)
@@ -1107,7 +1105,7 @@ private struct HistoryModelRows: View {
         share: Double
     ) -> some View {
         HStack(spacing: Spacing.base) {
-            HStack(spacing: Spacing.micro + 2) {
+            HStack(spacing: Spacing.micro + Spacing.gap) {
                 RoundedRectangle(cornerRadius: Radius.cell, style: .continuous)
                     .fill(tint)
                     .frame(width: 6, height: 6)
@@ -1130,7 +1128,7 @@ private struct HistoryModelRows: View {
                     Rectangle()
                         .fill(Palette.cellEmpty)
                     Rectangle()
-                        .fill(tint.opacity(0.92))
+                        .fill(tint.opacity(ChartPalette.modelShareBar))
                         .frame(width: geometry.size.width * share)
                 }
             }
@@ -1214,12 +1212,12 @@ enum HistoryFormat {
         date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
     }
 
-    /// The short word the chart, legend, and table use for a day without metrics.
+    /// The word the chart, legend, and table use for a day without metrics.
     static func gapWord(_ availability: HistoryDayAvailability) -> String {
         switch availability {
         case .recorded: ""
         case .noRecords: "No records"
-        case .notCovered: "Before window"
+        case .notCovered: "Before export window"
         case .notExported: "Not exported"
         }
     }

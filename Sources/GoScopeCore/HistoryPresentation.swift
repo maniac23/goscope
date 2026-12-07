@@ -175,6 +175,9 @@ public struct HistoryRefreshControl: Equatable, Sendable {
     public let title: String
     public let help: String
     public let action: Action?
+    /// Whether the header should show the title beside the icon. The default
+    /// refresh action is icon-only; retries and in-flight refreshes keep words.
+    public let showsTitle: Bool
 
     public var isEnabled: Bool { action != nil }
 
@@ -187,7 +190,8 @@ public struct HistoryRefreshControl: Equatable, Sendable {
             return HistoryRefreshControl(
                 title: "Refreshing…",
                 help: "Fetching the latest OpenCode usage export",
-                action: nil
+                action: nil,
+                showsTitle: true
             )
         }
 
@@ -196,26 +200,30 @@ public struct HistoryRefreshControl: Equatable, Sendable {
             return HistoryRefreshControl(
                 title: "Check Again",
                 help: "Check again after updating the key or its permissions",
-                action: .checkAgain
+                action: .checkAgain,
+                showsTitle: true
             )
         case .rateLimited(_, let retryAt):
             if let retryAt, retryAt > now {
                 return HistoryRefreshControl(
                     title: "Refresh history",
                     help: "OpenCode is rate-limiting the export; retry after the listed time",
-                    action: nil
+                    action: nil,
+                    showsTitle: false
                 )
             }
             return HistoryRefreshControl(
                 title: "Refresh history",
                 help: "Fetch the latest OpenCode usage export",
-                action: .refreshExport
+                action: .refreshExport,
+                showsTitle: false
             )
         case .waitingForFirstExport, .fresh, .stale, .unavailable:
             return HistoryRefreshControl(
                 title: "Refresh history",
                 help: "Fetch the latest OpenCode usage export",
-                action: .refreshExport
+                action: .refreshExport,
+                showsTitle: false
             )
         }
     }
@@ -449,10 +457,15 @@ public struct HistoryPresentation: Equatable, Sendable {
         return Double(model.tokens) / Double(total)
     }
 
-    public func otherModelsShare(in day: HistoryDay) -> Double {
-        guard let metrics = day.metrics, metrics.totalTokens > 0 else { return 0 }
+    public func otherModelsTokens(in day: HistoryDay) -> Int {
+        guard let metrics = day.metrics else { return 0 }
         let shown = day.models.prefix(3).reduce(0) { $0 + $1.tokens }
-        return Double(max(0, metrics.totalTokens - shown)) / Double(metrics.totalTokens)
+        return max(0, metrics.totalTokens - shown)
+    }
+
+    public func otherModelsShare(in day: HistoryDay) -> Double {
+        guard let total = day.metrics?.totalTokens, total > 0 else { return 0 }
+        return Double(otherModelsTokens(in: day)) / Double(total)
     }
 
     // MARK: Derivation helpers

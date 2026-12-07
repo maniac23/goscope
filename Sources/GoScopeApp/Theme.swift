@@ -54,12 +54,13 @@ enum Palette {
 /// activity chart's teal is not the green "fresh" state.
 enum ChartPalette {
     static let requests = Palette.meterBlue
-    static let requestsHover = Palette.meterFill
     static let tokens = Palette.adaptive(light: 0x009E96, dark: 0x3BD1C4)
-    static let tokensHover = Palette.adaptive(light: 0x007E78, dark: 0x63E0D2)
     static let peak = Palette.green
-    static let peakHover = Palette.adaptive(light: 0x2BA84A, dark: 0x26B94D)
     static let selection = Palette.adaptive(light: 0x6B4FD8, dark: 0xB7A1FF)
+    /// Tint washes used inside chart cards. Named here so the view does not
+    /// invent one-off alpha values.
+    static let iconTileWash = 0.13
+    static let modelShareBar = 0.92
     static let rangePillFill = Palette.adaptive(
         light: 0x34C759,
         dark: 0x30D158,
