@@ -29,6 +29,12 @@ colors:
   separator: "rgba(60, 60, 67, 0.13)"
   cell-empty: "rgba(60, 60, 67, 0.14)"
   inset: "rgba(120, 120, 128, 0.10)"
+  meter-wash-top: "rgba(10, 132, 255, 0.09)"
+  meter-wash-top-dark: "rgba(10, 132, 255, 0.20)"
+  meter-wash-mid: "rgba(0, 102, 204, 0.025)"
+  meter-wash-mid-dark: "rgba(10, 106, 214, 0.06)"
+  meter-border-top: "rgba(10, 132, 255, 0.22)"
+  meter-border-top-dark: "rgba(10, 132, 255, 0.34)"
   notice-amber-bg: "rgba(255, 149, 0, 0.12)"
   notice-amber-ink: "#8A5300"
   notice-red-bg: "rgba(255, 59, 48, 0.10)"
@@ -85,6 +91,13 @@ typography:
     fontSize: 36px
     fontWeight: 600
     lineHeight: 1.05
+    letterSpacing: -0.02em
+    fontFeature: "tnum"
+  meter-readout:
+    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif"
+    fontSize: 44px
+    fontWeight: 600
+    lineHeight: 1.1
     letterSpacing: -0.02em
     fontFeature: "tnum"
 rounded:
@@ -191,6 +204,24 @@ components:
     percent-width: 34px
     tokens-width: 44px
     typography: "{typography.label}"
+  allowance-card:
+    backgroundColor: "{colors.inset}"
+    wash: "{colors.meter-wash-top} -> {colors.meter-wash-mid} -> transparent"
+    wash-dark: "{colors.meter-wash-top-dark} -> {colors.meter-wash-mid-dark} -> transparent"
+    border: "{colors.meter-border-top} -> {colors.separator}"
+    border-dark: "{colors.meter-border-top-dark} -> {colors.separator}"
+    borderWidth: "{materials.panel-border-width}"
+    rounded: "{rounded.panel}"
+    padding: "{spacing.inset}"
+    minHeight: 158px
+    readout: "{typography.meter-readout}"
+    trackHeight: 14px
+    trackSheen: "cell tone at 68% to the flat tone, top to bottom"
+    cellSheenTop: 0.68
+  destination-ledger:
+    width: 300px
+    rowPadding: "{spacing.base}"
+    typography: "{typography.label}"
   chart-tooltip:
     material: "regularMaterial"
     border: "{colors.separator}"
@@ -232,6 +263,35 @@ into ornament.
 - System type, system controls, system materials.
 - Every state named, dated, and given a next action.
 
+### Dashboard Overview
+
+The dashboard's Overview is a full-width Meterboard, not the 360 pt popover. It
+has no content cap, uses `Spacing.section` (22 pt) between groups and
+`Spacing.base` (9 pt) between cards, and presents, in order: a page header with
+the live status at the trailing edge, the "Live allowance" heading, three equal
+allowance cards, and a lower section with the monthly forecast and the
+"Go deeper" destination ledger.
+
+The compact meter band is hidden on Overview only; Usage history, Models, and
+Forecasts keep it unchanged. Live status and meter freshness come from the
+existing `MeterBandPresentation` derivation and appear once, in the header. The
+separate Overview history-freshness line is gone.
+
+Three equal cards share the row, at least 158 pt tall. Each holds the window
+label, an optional monthly attention word, a 44 pt tabular percent with a 13 pt
+`%`, a full 20-cell track 14 pt tall, and the reset text. Tracks share one
+baseline even when reset text wraps. The surface is `Palette.inset` with a
+single-hue Meter Blue wash from the top-leading corner and a matching hairline
+border, panel radius, no shadow, glass, or nested surface. Filled cells take a
+top-to-bottom sheen from 68 % of their tone to the flat tone.
+
+At detail widths of 640 pt and above the forecast and a 300 pt ledger sit side
+by side; below that the forecast stacks above the full-width ledger, and an
+absent forecast lets the ledger use the full width. Connection and at-limit
+notices stay above the cards; when `showsWindows` is false the page renders the
+existing full-width unavailable panel instead of an empty card row, while the
+header keeps live status.
+
 ## Colors
 
 **Frosted Graphite** — a translucent near-white ground, graphite ink, and one
@@ -250,6 +310,14 @@ usage. It is fill and outline, never text on the panel ground.
 ring. Text-link and button fills use darker variants for contrast: **Link Blue**
 (`#0066CC`, `#4DA3FF` dark) and **Fill Blue** (`#0066CC`, `#0A6AD6` dark, always with
 white text).
+
+**The one gradient exception.** The dashboard Overview allowance cards may carry a
+single-hue Meter Blue wash from the top-leading corner and their filled cells may
+carry a matching sheen; nothing else uses a gradient. The wash runs Meter Blue at
+9 % light / 20 % dark, then Meter Fill at 2.5 % / 6 %, then clear. The card border
+runs Meter Blue at 22 % / 34 % to the separator. The cell sheen runs from 68 % of
+the cell tone to the flat tone, top to bottom. No second hue, glow, illustration,
+shadow, or custom glass joins them.
 
 ### Tertiary — Status
 
@@ -303,9 +371,11 @@ never moves horizontally as it changes, because every figure is tabular.
 | Label | 11 px | 400 | Window names, reset times, freshness, help |
 | Metric | 24 px | 600 | History metric-card values, tabular |
 | Metric hero | 36 px | 600 | History peak value, tabular |
+| Meter readout | 44 px | 600 | Overview allowance card percentage, tabular |
 
 The percent sign is 12 px and secondary ink, set beside the 26 px figure with a 1 px
-gap — the number is the message, the unit is a whisper.
+gap — the number is the message, the unit is a whisper. On the dashboard Overview
+the figure is 44 pt (`meter-readout`) and the sign is 13 pt.
 
 ### Named Rules
 
@@ -332,11 +402,11 @@ where that percentage would sit.
 Spacing runs 2 / 4 / 7 / 9 / 14 / 16 pt in the popover. There is no responsive
 reflow: the popover has one width, and its height follows content.
 
-**Usage history** is the exception in width, not in temperament. It uses the full
-detail-pane content width instead of the 780 pt Overview cap, and it separates its
-top-level groups with 22 pt (`Spacing.section`). The column stays flat: header,
-metric cards, activity card, selected-day card, notes, disclosures. Cards are
-inset surfaces with hairlines, never stacked or raised.
+**Overview and Usage history** use the full detail-pane content width; Overview has
+no cap and separates its groups with 22 pt (`Spacing.section`). Usage history is the
+same width and separates its top-level groups with 22 pt (`Spacing.section`). The
+column stays flat: header, metric cards, activity card, selected-day card, notes,
+disclosures. Cards are inset surfaces with hairlines, never stacked or raised.
 
 ## Elevation & Depth
 
@@ -408,6 +478,19 @@ with a 9 ms stagger after a refresh.
 confidence disclosure opposite in 11 pt secondary. The disclosure is a real button
 with an info glyph and an inline help panel; stale and offline carry their own
 "Low confidence" variant with the reason stated first.
+
+**Allowance card.** One of three equal dashboard Overview cards on the inset
+surface with the Meter Blue wash and hairline border, panel radius, `Spacing.inset`
+padding, and a 158 pt minimum height. The card holds the window label, an optional
+monthly attention word, a 44 pt tabular percent with a 13 pt `%`, a full 20-cell
+track 14 pt tall, and the reset text. The track is hidden from accessibility and
+the card reads as one element. Monthly near limit and at limit use the amber and
+red attention tones for the number and track; all other windows stay Meter Blue.
+
+**Destination ledger.** The "Go deeper" block beside the Overview forecast, 300 pt
+wide. Each row is a 14 pt Meter Blue icon, a 12 pt destination title, a 3-line
+11 pt summary, and an 8 pt chevron, separated by hairlines with 9 pt vertical
+padding. The three entries keep their existing copy and navigation.
 
 **Primary button.** Prominent Liquid Glass tinted with Blue, white 12 pt text,
 7 pt corners, system control padding. Used for one action per state only:
@@ -495,6 +578,8 @@ disclosures at the bottom of the page.
 ## Do's and Don'ts
 
 - Do present the three windows at equal weight; the reader compares, the design does not rank.
+- Do keep the Overview allowance wash single-hue Meter Blue, on the cards only, and keep every filled cell's sheen within its own tone.
+- Do keep the compact meter band off Overview and unchanged on Usage history, Models, and Forecasts.
 - Do show freshness in every data state, and date the last reading when it is not today.
 - Do draw the forecast on the same 5 % scale as the value, as outlined cells.
 - Do keep Signal Amber for attention and the monthly window only.
@@ -509,7 +594,7 @@ disclosures at the bottom of the page.
 - Don't put a percentage in the menu bar label.
 - Don't merge meter percentages with export dollars into one claimed number.
 - Don't show a time-to-limit date; show a range and a confidence word.
-- Don't add a status accent beyond Signal Amber and Fresh Green, a gradient, or an illustration.
+- Don't add a status accent beyond Signal Amber and Fresh Green, an illustration, or a gradient outside the Overview allowance wash and cell sheen.
 - Don't use a chart accent for status, or a semantic status colour for chart selection.
 - Don't stack cards, add inner shadows, or lift content off the panel.
 - Don't animate layout, height, or the panel itself.

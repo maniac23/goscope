@@ -1,4 +1,4 @@
-# Manual QA — walking skeleton (#28), three-window popover (#29), durable history (#30), freshness and refresh (#31), automatic cadence (#32), connection and limit states (#33), dashboard history (#35), Usage history A · Ledger (#43)
+# Manual QA — walking skeleton (#28), three-window popover (#29), durable history (#30), freshness and refresh (#31), automatic cadence (#32), connection and limit states (#33), dashboard history (#35), Usage history A · Ledger (#43), Overview A · Meterboard (#44)
 
 Automated coverage lives in `swift test`, `./scripts/check.sh` (including the
 UI-token lint), and `./scripts/qa-ui.sh` (on an unlocked interactive desktop).
@@ -278,7 +278,7 @@ human-only:
   selector both remain keyboard-operable.
 - [ ] At the minimum dashboard window size (840 × 560), the activity card and
   the metric cards fill the content width without horizontal scrolling or
-  clipping. Compare against Overview, which keeps its 780 pt cap.
+  clipping. Compare against Overview, which also fills the content width.
 - [ ] Hover every bar in both ranges. The native material tooltip appears with
   the local day and value, stays inside the chart edges, follows the pointer
   from bar to bar, and never blocks the click. Hover a gap day: the tooltip
@@ -311,6 +311,55 @@ human-only:
 An exit 2 from `./scripts/qa-ui.sh` or `./scripts/qa-window.sh --keep-open` is
 an environment SKIP (locked session, missing Screen Recording), not an app
 failure. Record the SKIP here and continue with the remaining items.
+
+## Overview, A · Meterboard (#44)
+
+Automated checks: `swift test -q` covers the existing presentation contracts;
+`./scripts/check.sh` covers the UI-token lint, build, signing, entitlements, and
+the macOS 26 floor. An agent visual pass on 7 Dec 2026 opened a populated
+Overview in dark and light at the default window and in light at the 840 × 560
+minimum window. These remaining checks are human-only:
+
+- [ ] Open Overview. The compact meter band and its separator are absent; the
+  "Overview" heading and the existing subtitle remain. Open Usage history,
+  Models, and Forecasts: the band, its separator, its hover/pin/arrow behavior,
+  and its freshness line are unchanged on all three.
+- [ ] Live status appears once, at the trailing edge of the Overview header, with
+  the status word, dot, and freshness from the same derivation as the band. The
+  separate Overview history-freshness line is gone. VoiceOver reads the header
+  status as one element.
+- [ ] "Live allowance" heads the three cards. The 5-hour, weekly, and monthly
+  cards are equal width, share one 20-cell track baseline, and stay aligned in
+  light and dark even when the longest reset text wraps to two lines. Each card
+  shows its label, integer percent with a 13 pt `%`, a full 20-cell track, and
+  reset text. VoiceOver reads each card as one combined label and skips the
+  track.
+- [ ] Stage the monthly window at 84 %, 85–99 %, and 100 %. The card and track
+  stay Meter Blue at 84 %, turn amber with "Near limit" at 85–99 %, and red with
+  "At limit" at 100 %. Rolling and weekly at-limit states stay red notices with
+  their existing words; other cards do not change tone.
+- [ ] In light and dark appearance, inspect the card wash: a single-hue Meter
+  Blue glow from the top-leading corner (subtle in light, stronger in dark), a
+  matching hairline border fading into the separator, and a top-to-bottom sheen
+  on filled cells. No second hue, glow, illustration, or shadow appears.
+- [ ] Increase Contrast: the 44 pt readout, labels, reset text, hairline border,
+  and filled cells remain legible, and the wash does not turn into a flat block.
+  Reduce Transparency: the cards, forecast inset, and ledger stay readable on
+  their tonal fills; no glass or translucency carries state.
+- [ ] The page fills the available detail width at default size. At 840 × 560 the
+  lower section stacks the forecast above the full-width ledger, both use the
+  full width, the page scrolls to the last destination entry, and nothing clips
+  horizontally. Above the split width the ledger returns to 300 pt beside the
+  forecast.
+- [ ] A rejected key or a key without usage access keeps the connection notice
+  above the cards and still shows the calculated cards. With no key, checking, no
+  readings, or an unavailable meter, Overview shows its existing full-width
+  panel with the existing copy and recovery actions, no empty card row, and live
+  status still in the header.
+- [ ] The forecast keeps its placeholder copy and action, and is suppressed at
+  the monthly limit. When it is absent the ledger uses the full width rather than
+  leaving an empty column. All three destination entries keep their summaries and
+  navigation.
 
 ## Findings from the #34 QA run
 

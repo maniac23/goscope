@@ -124,10 +124,15 @@ private struct DashboardDetailView: View {
 
     var body: some View {
         VStack(spacing: Spacing.none) {
-            MeterBandView(store: store, navigation: navigation)
-            Rectangle()
-                .fill(Palette.separator)
-                .frame(height: SurfaceMetrics.borderWidth)
+            // Overview carries its readings in the allowance cards and its
+            // status in the page header, so the compact band is only shown on
+            // the destinations that do not have a meter of their own.
+            if navigation.destination != .overview {
+                MeterBandView(store: store, navigation: navigation)
+                Rectangle()
+                    .fill(Palette.separator)
+                    .frame(height: SurfaceMetrics.borderWidth)
+            }
             ScrollView {
                 destinationContent
                     .padding(Spacing.frame)
@@ -349,13 +354,11 @@ struct MeterBandView: View {
     }
 
     private func indicatorColor(_ presentation: MeterBandPresentation) -> Color {
-        if store.isRefreshing || store.connection == .checking {
-            return Palette.meterBlue
-        }
-        if presentation.isFresh {
-            return Palette.green
-        }
-        return presentation.tone?.color ?? Palette.inkTertiary
+        meterStatusColor(
+            presentation,
+            isRefreshing: store.isRefreshing,
+            connection: store.connection
+        )
     }
 
     private func moveFocus(from window: UsageWindow, by offset: Int) {
@@ -486,158 +489,152 @@ private struct OverviewView: View {
     let openSettings: (SettingsTab) -> Void
     let openDestination: (DashboardDestination) -> Void
 
+    @State private var contentWidth: CGFloat = 0
+
+    /// The lower section splits only when the forecast has room beside the
+    /// 300 pt ledger. Below this, both stack and use the full width.
+    private static let splitThreshold: CGFloat = 640
+
     var body: some View {
         TimelineView(.periodic(from: .now, by: StatusDerivation.headerRefreshInterval)) { context in
             let summary = OverviewSummary.derive(
                 connection: store.connection,
                 reading: store.currentReading,
-                now: context.date,
-                historyFreshnessText: store.historyStatusText
+                now: context.date
+            )
+            // The Overview header and the compact band share one derivation;
+            // hiding the band does not create a second status source.
+            let status = MeterBandPresentation.derive(
+                connection: store.connection,
+                reading: store.currentReading,
+                isRefreshing: store.isRefreshing,
+                now: context.date
             )
 
-            VStack(alignment: .leading, spacing: Spacing.inset) {
-                heading(summary)
+            VStack(alignment: .leading, spacing: Spacing.section) {
+                heading(summary, status: status)
 
                 if summary.showsWindows {
-                    if let notice = ConnectionNotice.derive(
-                        connection: store.connection,
-                        keySuffix: store.keySuffix
-                    ) {
-                        ConnectionNoticeView(notice: notice, openSettings: openSettings)
-                    }
-                    windows(summary)
+                    allowance(summary)
                 } else {
                     unavailable(summary)
                 }
 
-                if let forecast = summary.forecast {
-                    forecastView(forecast)
-                }
-                deeperEntries(summary.destinations)
+                lowerSection(summary)
             }
-            .frame(maxWidth: 780, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.size.width
+            } action: { width in
+                contentWidth = width
+            }
+        }
+        .accessibilityIdentifier("overview-page")
+    }
+
+    private func heading(
+        _ summary: OverviewSummary,
+        status: MeterBandPresentation
+    ) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.inset) {
+            VStack(alignment: .leading, spacing: Spacing.tight) {
+                Text(summary.title)
+                    .font(.gsHeadline)
+                    .foregroundStyle(Palette.ink)
+                Text(summary.subtitle)
+                    .font(.gsLabel)
+                    .foregroundStyle(Palette.inkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer(minLength: Spacing.inset)
+
+            liveStatus(status)
         }
     }
 
-    private func heading(_ summary: OverviewSummary) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.micro) {
-            Text(summary.title)
-                .font(.gsHeadline)
-                .foregroundStyle(Palette.ink)
-            Text(summary.subtitle)
+    private func liveStatus(_ presentation: MeterBandPresentation) -> some View {
+        HStack(spacing: Spacing.micro) {
+            Circle()
+                .fill(
+                    meterStatusColor(
+                        presentation,
+                        isRefreshing: store.isRefreshing,
+                        connection: store.connection
+                    )
+                )
+                .frame(width: 6, height: 6)
+                .accessibilityHidden(true)
+
+            Text(presentation.statusText)
                 .font(.gsLabel)
                 .foregroundStyle(Palette.inkSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-            if let historyFreshnessText = summary.historyFreshnessText {
-                Text(historyFreshnessText)
-                    .font(.gsLabel)
-                    .foregroundStyle(Palette.inkTertiary)
-                    .monospacedDigit()
-                    .accessibilityIdentifier("overview-history-freshness")
-            }
+                .monospacedDigit()
+                .lineLimit(1)
+                .truncationMode(.tail)
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(presentation.statusText)
+        .accessibilityIdentifier("overview-live-status")
     }
 
-    private func windows(_ summary: OverviewSummary) -> some View {
-        let rows: [MeterRowDisplay]
-        switch summary.content {
-        case .rows(let value), .atLimit(_, let value):
-            rows = value
-        case .noKey, .checking, .noReadings, .unavailable:
-            rows = []
-        }
+    private func allowance(_ summary: OverviewSummary) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.base) {
+            if let notice = ConnectionNotice.derive(
+                connection: store.connection,
+                keySuffix: store.keySuffix
+            ) {
+                ConnectionNoticeView(notice: notice, openSettings: openSettings)
+            }
 
-        return VStack(spacing: Spacing.none) {
             if case .atLimit(let notice, _) = summary.content {
                 NoticeView(tone: .red, title: notice.title, text: notice.detail)
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel(notice.accessibilityLabel)
-                    .padding(.bottom, Spacing.inset)
             }
 
-            VStack(spacing: Spacing.none) {
-                HStack(alignment: .top, spacing: Spacing.none) {
-                    ForEach(rows, id: \.window) { row in
-                        windowText(row)
-                        if row.window != UsageWindow.allCases.last {
-                            columnDivider
-                        }
-                    }
-                }
-
-                HStack(spacing: Spacing.none) {
-                    ForEach(rows, id: \.window) { row in
-                        windowTrack(row)
-                        if row.window != UsageWindow.allCases.last {
-                            columnDivider
-                        }
-                    }
-                }
-            }
-            .padding(.vertical, Spacing.inset)
-            .overlay(alignment: .top) {
-                hairline
-            }
-            .overlay(alignment: .bottom) {
-                hairline
-            }
-        }
-    }
-
-    private func windowText(_ row: MeterRowDisplay) -> some View {
-        let attention = row.attentionTone?.color
-        return VStack(alignment: .leading, spacing: Spacing.gap) {
-            HStack(spacing: Spacing.micro) {
-                Text(row.window.accessibleLabel)
-                    .font(.gsMicro)
-                    .foregroundStyle(Palette.inkSecondary)
-                if let word = row.attentionWord {
-                    Text(word)
-                        .font(.gsMicro)
-                        .foregroundStyle(attention ?? Palette.inkSecondary)
-                }
-            }
-
-            HStack(alignment: .firstTextBaseline, spacing: Spacing.gap) {
-                Text("\(row.percent)")
-                    .font(.gsDisplay)
-                    .monospacedDigit()
-                    .foregroundStyle(attention ?? Palette.ink)
-                Text("%")
-                    .font(.gsLabel)
-                    .foregroundStyle(Palette.inkSecondary)
-            }
-            .padding(.top, Spacing.gap)
-
-            Text(row.resetText)
-                .font(.gsLabel)
+            Text("Live allowance")
+                .font(.gsMicro)
                 .foregroundStyle(Palette.inkSecondary)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+
+            HStack(alignment: .top, spacing: Spacing.base) {
+                ForEach(meterRows(summary), id: \.window) { row in
+                    AllowanceCard(row: row)
+                }
+            }
         }
-        .padding(.horizontal, Spacing.inset)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(row.accessibilityLabel)
     }
 
-    private func windowTrack(_ row: MeterRowDisplay) -> some View {
-        let attention = row.attentionTone?.color
-        return CellTrack(
-            fractions: row.cells,
-            color: attention ?? Palette.meterBlue,
-            height: 14
-        )
-        .padding(.horizontal, Spacing.inset)
-        .padding(.top, Spacing.micro)
-        .accessibilityHidden(true)
+    private func meterRows(_ summary: OverviewSummary) -> [MeterRowDisplay] {
+        switch summary.content {
+        case .rows(let rows), .atLimit(_, let rows):
+            rows
+        case .noKey, .checking, .noReadings, .unavailable:
+            []
+        }
     }
 
-    private var columnDivider: some View {
-        Divider()
-            .overlay(Palette.separator)
-            .accessibilityHidden(true)
+    @ViewBuilder
+    private func lowerSection(_ summary: OverviewSummary) -> some View {
+        if let forecast = summary.forecast {
+            if contentWidth >= Self.splitThreshold {
+                HStack(alignment: .top, spacing: Spacing.section) {
+                    forecastView(forecast)
+                        .frame(maxWidth: .infinity, alignment: .topLeading)
+
+                    deeperEntries(summary.destinations)
+                        .frame(width: 300, alignment: .topLeading)
+                }
+            } else {
+                VStack(alignment: .leading, spacing: Spacing.section) {
+                    forecastView(forecast)
+                    deeperEntries(summary.destinations)
+                }
+            }
+        } else {
+            deeperEntries(summary.destinations)
+        }
     }
 
     private func unavailable(_ summary: OverviewSummary) -> some View {
@@ -724,13 +721,21 @@ private struct OverviewView: View {
     }
 
     private func forecastView(_ forecast: MonthlyForecastPlaceholder) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.micro) {
-            Text(forecast.title)
-                .font(.gsMicro)
-                .foregroundStyle(Palette.inkSecondary)
+        VStack(alignment: .leading, spacing: Spacing.tight) {
+            HStack(spacing: Spacing.micro) {
+                Image(systemName: "chart.line.uptrend.xyaxis")
+                    .font(.gsIcon)
+                    .foregroundStyle(Palette.meterBlue)
+                    .accessibilityHidden(true)
+
+                Text(forecast.title)
+                    .font(.gsMicro)
+                    .foregroundStyle(Palette.inkSecondary)
+            }
+            .accessibilityElement(children: .combine)
 
             Text(forecast.headline)
-                .font(.gsBody)
+                .font(.gsHeadline)
                 .foregroundStyle(Palette.ink)
 
             Text(forecast.detail)
@@ -744,9 +749,9 @@ private struct OverviewView: View {
                 HStack(spacing: Spacing.micro) {
                     Text(forecast.actionTitle)
                     Image(systemName: "chevron.right")
-                        .font(.gsLabel)
+                        .font(.gsChevron)
                 }
-                .font(.gsMicro)
+                .font(.gsLabel)
                 .foregroundStyle(Palette.link)
                 .contentShape(Rectangle())
             }
@@ -755,66 +760,186 @@ private struct OverviewView: View {
             .accessibilityIdentifier("overview-forecast")
         }
         .padding(Spacing.inset)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
         .background(
             Palette.inset,
-            in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
+            in: RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
         )
+        .overlay {
+            RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
+                .strokeBorder(Palette.separator, lineWidth: SurfaceMetrics.borderWidth)
+        }
     }
 
     private func deeperEntries(_ destinations: [DashboardDestination]) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.micro) {
+        VStack(alignment: .leading, spacing: Spacing.none) {
             Text("Go deeper")
                 .font(.gsMicro)
                 .foregroundStyle(Palette.inkSecondary)
+                .padding(.bottom, Spacing.tight)
 
-            VStack(spacing: Spacing.none) {
-                ForEach(destinations) { destination in
-                    Button {
-                        openDestination(destination)
-                    } label: {
-                        HStack(spacing: Spacing.base) {
-                            VStack(alignment: .leading, spacing: Spacing.gap) {
-                                Text(destination.title)
-                                    .font(.gsBody)
-                                    .fontWeight(.medium)
-                                    .foregroundStyle(Palette.ink)
-                                if let summary = destination.summary {
-                                    Text(summary)
-                                        .font(.gsLabel)
-                                        .foregroundStyle(Palette.inkSecondary)
-                                }
+            ForEach(destinations) { destination in
+                Button {
+                    openDestination(destination)
+                } label: {
+                    HStack(alignment: .top, spacing: Spacing.tight) {
+                        Image(systemName: destination.systemImage)
+                            .font(.gsIcon)
+                            .foregroundStyle(Palette.meterBlue)
+                            .frame(width: 14, height: 14)
+                            .padding(.top, Spacing.gap)
+                            .accessibilityHidden(true)
+
+                        VStack(alignment: .leading, spacing: Spacing.gap) {
+                            Text(destination.title)
+                                .font(.gsBody)
+                                .foregroundStyle(Palette.ink)
+                            if let summary = destination.summary {
+                                Text(summary)
+                                    .font(.gsLabel)
+                                    .foregroundStyle(Palette.inkSecondary)
+                                    .lineLimit(3)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
-                            Spacer(minLength: Spacing.base)
-                            Image(systemName: "chevron.right")
-                                .font(.gsIcon)
-                                .foregroundStyle(Palette.inkTertiary)
                         }
-                        .padding(.vertical, Spacing.base)
-                        .padding(.horizontal, Spacing.base)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("overview-\(destination.rawValue)")
 
-                    if destination != destinations.last {
-                        Rectangle()
-                            .fill(Palette.separator)
-                            .frame(height: SurfaceMetrics.borderWidth)
+                        Spacer(minLength: Spacing.tight)
+
+                        Image(systemName: "chevron.right")
+                            .font(.gsChevron)
+                            .foregroundStyle(Palette.inkTertiary)
+                            .padding(.top, Spacing.micro)
                             .accessibilityHidden(true)
                     }
+                    .padding(.vertical, Spacing.base)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("overview-\(destination.rawValue)")
+
+                if destination != destinations.last {
+                    Rectangle()
+                        .fill(Palette.separator)
+                        .frame(height: SurfaceMetrics.borderWidth)
+                        .accessibilityHidden(true)
                 }
             }
         }
     }
+}
 
-    private var hairline: some View {
-        Rectangle()
-            .fill(Palette.separator)
-            .frame(height: SurfaceMetrics.borderWidth)
-            .accessibilityHidden(true)
+// MARK: - Allowance card
+
+/// One of the three equal Overview allowance cards. The label, readout, and
+/// track share the same vertical order in every card, so the tracks hold one
+/// baseline even when reset text wraps.
+private struct AllowanceCard: View {
+    let row: MeterRowDisplay
+
+    private var attention: Color? {
+        row.attentionTone?.color
     }
 
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.tight) {
+            HStack(spacing: Spacing.micro) {
+                Text(row.window.accessibleLabel)
+                    .font(.gsMicro)
+                    .foregroundStyle(Palette.inkSecondary)
+
+                if let word = row.attentionWord {
+                    Text(word)
+                        .font(.gsMicro)
+                        .foregroundStyle(attention ?? Palette.inkSecondary)
+                }
+            }
+
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.gap) {
+                Text("\(row.percent)")
+                    .font(.gsMeterReadout)
+                    .foregroundStyle(attention ?? Palette.ink)
+                Text("%")
+                    .font(.gsTitle)
+                    .foregroundStyle(Palette.inkSecondary)
+            }
+
+            CellTrack(
+                fractions: row.cells,
+                color: attention ?? Palette.meterBlue,
+                height: AllowanceCardTokens.trackHeight,
+                sheen: true
+            )
+            .padding(.top, Spacing.gap)
+            .accessibilityHidden(true)
+
+            Text(row.resetText)
+                .font(.gsLabel)
+                .foregroundStyle(Palette.inkTertiary)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(Spacing.inset)
+        .frame(
+            maxWidth: .infinity,
+            minHeight: AllowanceCardTokens.minHeight,
+            alignment: .topLeading
+        )
+        .background(AllowanceCardSurface())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(row.accessibilityLabel)
+    }
+}
+
+/// The prototype's inset card with a single-hue meter wash from the top-leading
+/// corner and a matching hairline border. The only card gradient in the app.
+private struct AllowanceCardSurface: View {
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
+    }
+
+    var body: some View {
+        shape
+            .fill(Palette.inset)
+            .overlay {
+                shape.fill(
+                    LinearGradient(
+                        colors: [
+                            Palette.allowanceWashTop,
+                            Palette.allowanceWashMid,
+                            .clear
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+            }
+            .overlay {
+                shape.strokeBorder(
+                    LinearGradient(
+                        colors: [Palette.allowanceBorderTop, Palette.separator],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: SurfaceMetrics.borderWidth
+                )
+            }
+    }
+}
+
+/// One dot colour for the live meter status, shared by the band and the
+/// Overview header so the two never disagree.
+private func meterStatusColor(
+    _ presentation: MeterBandPresentation,
+    isRefreshing: Bool,
+    connection: ConnectionState
+) -> Color {
+    if isRefreshing || connection == .checking {
+        return Palette.meterBlue
+    }
+    if presentation.isFresh {
+        return Palette.green
+    }
+    return presentation.tone?.color ?? Palette.inkTertiary
 }
 
 // MARK: - Placeholder

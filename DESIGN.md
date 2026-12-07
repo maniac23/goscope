@@ -29,6 +29,12 @@ colors:
   separator: "rgba(60, 60, 67, 0.13)"
   cell-empty: "rgba(60, 60, 67, 0.14)"
   inset: "rgba(120, 120, 128, 0.10)"
+  meter-wash-top: "rgba(10, 132, 255, 0.09)"
+  meter-wash-top-dark: "rgba(10, 132, 255, 0.20)"
+  meter-wash-mid: "rgba(0, 102, 204, 0.025)"
+  meter-wash-mid-dark: "rgba(10, 106, 214, 0.06)"
+  meter-border-top: "rgba(10, 132, 255, 0.22)"
+  meter-border-top-dark: "rgba(10, 132, 255, 0.34)"
   notice-amber-bg: "rgba(255, 149, 0, 0.12)"
   notice-amber-ink: "#8A5300"
   notice-red-bg: "rgba(255, 59, 48, 0.10)"
@@ -85,6 +91,13 @@ typography:
     fontSize: 36px
     fontWeight: 600
     lineHeight: 1.05
+    letterSpacing: -0.02em
+    fontFeature: "tnum"
+  meter-readout:
+    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif"
+    fontSize: 44px
+    fontWeight: 600
+    lineHeight: 1.1
     letterSpacing: -0.02em
     fontFeature: "tnum"
 rounded:
@@ -191,6 +204,24 @@ components:
     percent-width: 34px
     tokens-width: 44px
     typography: "{typography.label}"
+  allowance-card:
+    backgroundColor: "{colors.inset}"
+    wash: "{colors.meter-wash-top} -> {colors.meter-wash-mid} -> transparent"
+    wash-dark: "{colors.meter-wash-top-dark} -> {colors.meter-wash-mid-dark} -> transparent"
+    border: "{colors.meter-border-top} -> {colors.separator}"
+    border-dark: "{colors.meter-border-top-dark} -> {colors.separator}"
+    borderWidth: "{materials.panel-border-width}"
+    rounded: "{rounded.panel}"
+    padding: "{spacing.inset}"
+    minHeight: 158px
+    readout: "{typography.meter-readout}"
+    trackHeight: 14px
+    trackSheen: "cell tone at 68% to the flat tone, top to bottom"
+    cellSheenTop: 0.68
+  destination-ledger:
+    width: 300px
+    rowPadding: "{spacing.base}"
+    typography: "{typography.label}"
   chart-tooltip:
     material: "regularMaterial"
     border: "{colors.separator}"
@@ -206,7 +237,7 @@ components:
 Name: GoScope
 Colors: primary: signal-amber #FF9500; secondary: meter-blue #0A84FF; tertiary: fresh-green #34C759; neutral: ink #1D1D1F; primary: signal-amber-dark #FF9F0A; secondary: meter-fill #0066CC (+25 more in the sidecar)
 Chart accents: requests meter-blue; tokens chart-teal #009E96; peak fresh-green; selection chart-violet #6B4FD8; models blue/teal/violet/grey
-Fonts: -apple-system (display, headline, title, body, label, micro, metric, metric-hero)
+Fonts: -apple-system (display, headline, title, body, label, micro, metric, metric-hero, meter-readout)
 Spacing: gap 2px, micro 4px, tight 7px, base 9px, inset 14px, frame 16px, section 22px
 Radius: panel 12px, control 7px, icon-target 5px, cell 1px, pill 999px
 Elevation:
@@ -220,13 +251,15 @@ Don't:
 - Don't put a percentage in the menu bar label.
 - Don't merge meter percentages with export dollars into one claimed number.
 - Don't show a time-to-limit date; show a range and a confidence word.
-- Don't add a status accent beyond Signal Amber and Fresh Green, a gradient, or an illustration.
+- Don't add a status accent beyond Signal Amber and Fresh Green, an illustration, or a gradient outside the Overview allowance wash and cell sheen.
 - Don't use a chart accent for status, or a semantic status colour for chart selection.
 - Don't stack cards, add inner shadows, or lift content off the panel.
 - Don't put custom glass on meter tracks, notices, forecast insets, Settings data cards, or inside another custom glass surface.
 - Don't animate layout, height, or the panel itself.
 Do:
 - Do present the three windows at equal weight; the reader compares, the design does not rank.
+- Do keep the Overview allowance wash single-hue Meter Blue, on the cards only, and keep every filled cell's sheen within its own tone.
+- Do keep the compact meter band off Overview and unchanged on Usage history, Models, and Forecasts.
 - Do keep meters that sit side by side on one track baseline; let reset text wrap without moving a track.
 - Do show freshness in every data state, and date the last reading when it is not today.
 - Do draw the forecast on the same 5 % scale as the value, as outlined cells.
@@ -260,18 +293,81 @@ appearances. State is always carried by ink and words, never by translucency
 alone. Never nest custom glass surfaces or use glass to separate rows; system
 glass controls may sit on the popover plane.
 
-## Meters
+## Overview
 
-Meters that sit side by side share one track baseline. Keep the label,
-percentage, and reset text in a row above the track, then draw all tracks in a
-single row so a wrapped reset cannot pull one window out of line. Check the
-alignment at the minimum window width, where the longest reset is most likely to
-wrap.
+Overview is the dashboard's landing page and, like Usage history, uses the full
+detail width; it has no content cap. It is one flat column with
+`Spacing.section` (22 pt) between groups and `Spacing.base` (9 pt) between
+allowance cards.
+
+Anatomy, in order:
+
+1. Page header: "Overview" and the meter subtitle, with the live status at the
+   trailing edge. The dot and text come from `MeterBandPresentation` — the same
+   derivation the compact band uses — so Overview has no second status source.
+2. "Live allowance" section heading.
+3. Three equal allowance cards.
+4. The monthly forecast card and the "Go deeper" destination ledger. At detail
+   widths of 640 pt and above they sit side by side with the ledger at 300 pt;
+   below that the forecast stacks above the full-width ledger. When the forecast
+   is absent, the ledger takes the full width instead of reserving an empty
+   column.
+5. Connection and at-limit notices above the cards.
+
+The compact meter band is hidden on Overview only, because the cards carry the
+readings. Usage history, Models, and Forecasts keep the band, its separator, and
+all of its behavior unchanged. The separate Overview history-freshness line is
+gone; history freshness stays inside the band on the destinations that show it.
+Live status and meter freshness appear once, in the Overview header.
+
+### Allowance cards
+
+Three equal cards share the row, all at least 158 pt tall, so the tracks hold one
+baseline and reset text can wrap without moving a track. Each card contains, in
+order: the window label, an optional monthly attention word, a 44 pt tabular
+percent with a 13 pt `%`, one full 20-cell track 14 pt tall, and the reset text.
+The track is the existing `MeterRowDisplay.cells` scale: twenty cells worth five
+percent each, with a partial last cell. Filled cells use Meter Blue, or the row's
+attention tone for monthly near-limit and at-limit states. The track is hidden
+from accessibility; the card reads as one element with the row's accessibility
+label.
+
+The card surface is `Palette.inset` with a single-hue Meter Blue wash from the
+top-leading corner and a hairline border in the same hue. It uses panel radius,
+`Spacing.inset` padding, and no shadow, glass, or nested surface.
+
+The gradient exception is exact and narrow:
+
+- Wash: Meter Blue at 9 % light / 20 % dark, then Meter Fill at 2.5 % light /
+  6 % dark, then clear.
+- Border: Meter Blue at 22 % light / 34 % dark, then the separator.
+- Filled cell sheen, top to bottom: the cell tone at 68 %, then the flat tone.
+
+Nothing else may add a gradient. No second hue, rainbow, glow, illustration,
+shadow, or custom glass joins the wash or the sheen.
+
+### States
+
+When `showsWindows` is false, Overview renders the existing full-width
+unavailable panel rather than an empty card row, and the header keeps the live
+status. When it is true, connection and at-limit notices stay above the cards,
+and rejected or no-usage-access keys still show the calculated cards. Monthly
+attention keeps its amber near-limit and red at-limit treatment; rolling and
+weekly at-limit states remain named by the existing notices. Copy and recovery
+actions are unchanged, and an absent forecast never leaves an empty column.
+
+### Live meter band
+
+The band appears on Usage history, Models, and Forecasts. Meters that sit side by
+side share one track baseline. Keep the label, percentage, and reset text in a
+row above the track, then draw all tracks in a single row so a wrapped reset
+cannot pull one window out of line. Check the alignment at the minimum window
+width, where the longest reset is most likely to wrap.
 
 ## Usage history
 
-Usage history is one flat, full-width column. It does not cap its content at the
-Overview width, and it does not nest cards inside cards. Groups are separated by
+Usage history is one flat, full-width column, like Overview. It does not nest
+cards inside cards. Groups are separated by
 `Spacing.section` (22 pt); everything inside a card uses `Spacing.base` or
 `Spacing.inset`.
 

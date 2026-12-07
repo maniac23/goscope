@@ -19,6 +19,28 @@ enum Palette {
 
     static let cellEmpty = adaptive(light: 0x3C3C43, dark: 0xEBEBF5, lightAlpha: 0.14, darkAlpha: 0.14)
     static let inset = Color(nsColor: rgb(0x787880, 0.10))
+
+    /// Overview allowance cards. The wash and its hairline are the only
+    /// gradients outside the filled-cell sheen; every stop is Meter Blue or
+    /// Meter Fill, so the card introduces no new hue.
+    static let allowanceWashTop = adaptive(
+        light: 0x0A84FF,
+        dark: 0x0A84FF,
+        lightAlpha: 0.09,
+        darkAlpha: 0.20
+    )
+    static let allowanceWashMid = adaptive(
+        light: 0x0066CC,
+        dark: 0x0A6AD6,
+        lightAlpha: 0.025,
+        darkAlpha: 0.06
+    )
+    static let allowanceBorderTop = adaptive(
+        light: 0x0A84FF,
+        dark: 0x0A84FF,
+        lightAlpha: 0.22,
+        darkAlpha: 0.34
+    )
     static let noticeAmberBackground = Color(nsColor: rgb(0xFF9500, 0.12))
     static let noticeAmberInk = Color(nsColor: rgb(0x8A5300))
     static let noticeRedBackground = Color(nsColor: rgb(0xFF3B30, 0.10))
@@ -102,12 +124,16 @@ extension Font {
     static let gsLabel = Font.system(size: 11, weight: .regular)
     static let gsMicro = Font.system(size: 11, weight: .medium)
     static let gsIcon = Font.system(size: 12, weight: .medium)
+    static let gsChevron = Font.system(size: 8, weight: .semibold)
     static let gsTileIcon = Font.system(size: 10, weight: .semibold)
 
     /// Tabular figures for metric values that sit in columns or update in place.
     static func gsNumber(_ size: CGFloat, weight: Font.Weight = .semibold) -> Font {
         .system(size: size, weight: weight).monospacedDigit()
     }
+
+    /// The Overview allowance card readout.
+    static let gsMeterReadout = Font.gsNumber(44)
 }
 
 // MARK: - Layout tokens
@@ -135,6 +161,14 @@ enum Radius {
 
 enum SurfaceMetrics {
     static let borderWidth: CGFloat = 0.5
+}
+
+/// Geometry and the one fill sheen for the Overview allowance cards.
+enum AllowanceCardTokens {
+    static let minHeight: CGFloat = 158
+    static let trackHeight: CGFloat = 14
+    /// The top of a filled cell's top-to-bottom sheen, below the flat tone.
+    static let cellSheenTop: CGFloat = 0.68
 }
 
 private struct PanelSurface: ViewModifier {

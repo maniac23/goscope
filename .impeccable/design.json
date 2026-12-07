@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-07T17:20:37Z",
+  "generatedAt": "2026-12-07T22:05:00Z",
   "title": "GoScope — menu bar popover",
   "extensions": {
     "colorMeta": {
@@ -439,6 +439,96 @@
           "#E5E5EA"
         ]
       },
+      "meter-wash-top": {
+        "role": "secondary",
+        "displayName": "Meter Wash Top",
+        "canonical": "rgba(10, 132, 255, 0.09)",
+        "tonalRamp": [
+          "#001B3D",
+          "#003A7A",
+          "#0057B3",
+          "#0A6AD6",
+          "#0A84FF",
+          "#4DA3FF",
+          "#8FC7FF",
+          "#CFE6FF"
+        ]
+      },
+      "meter-wash-top-dark": {
+        "role": "secondary",
+        "displayName": "Meter Wash Top (Dark)",
+        "canonical": "rgba(10, 132, 255, 0.20)",
+        "tonalRamp": [
+          "#001B3D",
+          "#003A7A",
+          "#0057B3",
+          "#0A6AD6",
+          "#0A84FF",
+          "#4DA3FF",
+          "#8FC7FF",
+          "#CFE6FF"
+        ]
+      },
+      "meter-wash-mid": {
+        "role": "secondary",
+        "displayName": "Meter Wash Mid",
+        "canonical": "rgba(0, 102, 204, 0.025)",
+        "tonalRamp": [
+          "#001B3D",
+          "#003A7A",
+          "#0057B3",
+          "#0066CC",
+          "#0A84FF",
+          "#4DA3FF",
+          "#8FC7FF",
+          "#CFE6FF"
+        ]
+      },
+      "meter-wash-mid-dark": {
+        "role": "secondary",
+        "displayName": "Meter Wash Mid (Dark)",
+        "canonical": "rgba(10, 106, 214, 0.06)",
+        "tonalRamp": [
+          "#001B3D",
+          "#003A7A",
+          "#0057B3",
+          "#0A6AD6",
+          "#0A84FF",
+          "#4DA3FF",
+          "#8FC7FF",
+          "#CFE6FF"
+        ]
+      },
+      "meter-border-top": {
+        "role": "secondary",
+        "displayName": "Meter Border Top",
+        "canonical": "rgba(10, 132, 255, 0.22)",
+        "tonalRamp": [
+          "#001B3D",
+          "#003A7A",
+          "#0057B3",
+          "#0A6AD6",
+          "#0A84FF",
+          "#4DA3FF",
+          "#8FC7FF",
+          "#CFE6FF"
+        ]
+      },
+      "meter-border-top-dark": {
+        "role": "secondary",
+        "displayName": "Meter Border Top (Dark)",
+        "canonical": "rgba(10, 132, 255, 0.34)",
+        "tonalRamp": [
+          "#001B3D",
+          "#003A7A",
+          "#0057B3",
+          "#0A6AD6",
+          "#0A84FF",
+          "#4DA3FF",
+          "#8FC7FF",
+          "#CFE6FF"
+        ]
+      },
       "notice-amber-bg": {
         "role": "primary",
         "displayName": "Amber Notice Fill",
@@ -558,6 +648,14 @@
         "letterSpacing": "-0.02em",
         "feature": "tnum",
         "usage": "Usage history peak value in the activity card"
+      },
+      "meter-readout": {
+        "size": "44px",
+        "weight": 600,
+        "lineHeight": 1.1,
+        "letterSpacing": "-0.02em",
+        "feature": "tnum",
+        "usage": "Overview allowance card percentage"
       }
     },
     "shadows": [
@@ -627,6 +725,22 @@
       "description": "The forecast range and a confidence word; the word opens an inline explanation. Stale and offline state the reason first.",
       "html": "<div class=\"ds-proj\"><span>At reset <b>85–95%</b></span><button class=\"ds-conf\" type=\"button\" aria-expanded=\"false\" aria-controls=\"ds-help\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"6.5\" fill=\"none\" stroke=\"currentColor\"/><path d=\"M8 7v4M8 5.2v.1\" stroke=\"currentColor\" stroke-linecap=\"round\"/></svg>Medium confidence</button></div><div class=\"ds-help\" id=\"ds-help\" hidden>Projection comes from your own meter readings in this window, in 5% steps.</div>",
       "css": ".ds-proj{display:flex;justify-content:space-between;align-items:baseline;gap:10px;width:328px;font-family:-apple-system,BlinkMacSystemFont,\"SF Pro Text\",sans-serif;font-size:11px;color:#6E6E73}\n.ds-proj b{font-weight:600;color:#1D1D1F;font-variant-numeric:tabular-nums}\n.ds-conf{display:inline-flex;align-items:center;gap:3px;padding:8px 0;margin:-8px 0;border:0;background:none;font:inherit;color:#6E6E73;cursor:pointer}\n.ds-conf:hover{color:#1D1D1F}\n.ds-help{margin-top:9px;padding:8px 9px;border-radius:7px;background:rgba(120,120,128,.1);font-size:11px;line-height:1.45;color:#1D1D1F}"
+    },
+    {
+      "name": "Allowance card",
+      "kind": "data-card",
+      "refersTo": "allowance-card",
+      "description": "One of three equal dashboard Overview cards: window label, optional monthly attention word, 44 pt tabular percent with a 13 pt % sign, a 14 pt twenty-cell track, and reset text. Inset surface with the single-hue Meter Blue wash and hairline border, panel radius, 158 pt minimum height.",
+      "html": "<div class=\"ds-allowance\"><div class=\"ds-allowance-head\"><span>Monthly window</span><span class=\"near\">Near limit</span></div><div class=\"ds-allowance-value\">88<span>%</span></div><div class=\"ds-allowance-track\"><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i class=\"on\"></i><i></i></div><div class=\"ds-allowance-reset\">Resets Sun, Dec 28, 03:00 local</div></div>",
+      "css": ".ds-allowance{box-sizing:border-box;width:280px;min-height:158px;padding:14px;border-radius:12px;border:.5px solid rgba(10,132,255,.22);background:linear-gradient(135deg,rgba(10,132,255,.09),rgba(0,102,204,.025) 45%,transparent 72%),rgba(120,120,128,.1);font-family:-apple-system,BlinkMacSystemFont,\"SF Pro Text\",sans-serif}\n.ds-allowance-head{display:flex;gap:4px;font-size:11px;font-weight:500;color:#6E6E73}\n.ds-allowance-head .near{color:#FF9500}\n.ds-allowance-value{margin-top:7px;font-size:44px;font-weight:600;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:#FF9500}\n.ds-allowance-value span{margin-left:2px;font-size:13px;font-weight:600;color:#6E6E73}\n.ds-allowance-track{display:flex;gap:2px;height:14px;margin-top:9px}\n.ds-allowance-track i{flex:1;border-radius:1px;background:rgba(60,60,67,.14)}\n.ds-allowance-track i.on{background:linear-gradient(180deg,rgba(255,149,0,.68),#FF9500)}\n.ds-allowance-reset{margin-top:7px;font-size:11px;color:rgba(60,60,67,.42)}\n@media (prefers-color-scheme:dark){.ds-allowance{border-color:rgba(10,132,255,.34);background:linear-gradient(135deg,rgba(10,132,255,.2),rgba(10,106,214,.06) 45%,transparent 72%),rgba(120,120,128,.1)}}"
+    },
+    {
+      "name": "Destination ledger",
+      "kind": "navigation",
+      "refersTo": "destination-ledger",
+      "description": "The 300 pt 'Go deeper' block beside the Overview forecast: 14 pt Meter Blue icon, title, 3-line summary, 8 pt chevron, hairline separators, and 9 pt row padding. Three entries with unchanged copy and actions.",
+      "html": "<nav class=\"ds-ledger\"><div class=\"ds-ledger-title\">Go deeper</div><a class=\"ds-ledger-row\" href=\"#\"><span class=\"ds-ledger-icon\">▥</span><span class=\"ds-ledger-copy\"><b>Usage history</b><small>Requests and tokens by local day, from the OpenCode usage export.</small></span><span class=\"ds-ledger-chevron\">›</span></a><a class=\"ds-ledger-row\" href=\"#\"><span class=\"ds-ledger-icon\">▦</span><span class=\"ds-ledger-copy\"><b>Models</b><small>Models used this month, ranked by tokens.</small></span><span class=\"ds-ledger-chevron\">›</span></a></nav>",
+      "css": ".ds-ledger{width:300px;font-family:-apple-system,BlinkMacSystemFont,\"SF Pro Text\",sans-serif;color:#1D1D1F}\n.ds-ledger-title{margin-bottom:7px;font-size:11px;font-weight:500;color:#6E6E73}\n.ds-ledger-row{display:flex;align-items:flex-start;gap:7px;padding:9px 0;border-top:.5px solid rgba(60,60,67,.13);text-decoration:none;color:inherit}\n.ds-ledger-icon{width:14px;font-size:12px;color:#0A84FF}\n.ds-ledger-copy{flex:1;display:flex;flex-direction:column;gap:2px}\n.ds-ledger-copy b{font-size:12px;font-weight:400}\n.ds-ledger-copy small{font-size:11px;line-height:1.4;color:#6E6E73}\n.ds-ledger-chevron{font-size:14px;color:rgba(60,60,67,.42)}"
     },
     {
       "name": "Primary button",
@@ -711,14 +825,15 @@
   ],
   "narrative": {
     "northStar": "The Calibrated Meter.",
-    "overview": "GoScope is a meter, not a dashboard. The popover presents three usage windows at equal weight, each as a percentage and a track of twenty cells worth five percent each. The number is the subject; the track is its calibration. Nothing else in the panel competes for that role.\n\nThe voice is precise, quiet, and plain-spoken. Sentences state what a thing is and stop. State is named rather than implied: refreshing, stale, offline, at the limit, rejected key, no Go access. The system prefers one honest number over a composed impression, and a range with a confidence word over a fabricated date.\n\nDensity is deliberate but low. A data state is 209–379 pt tall at 360 pt wide, sized to its contents rather than padded to a fixed frame. Surfaces are translucent, borders are hairlines, and motion is limited to a reading arriving.",
+    "overview": "GoScope is a meter, not a dashboard. The popover presents three usage windows at equal weight, each as a percentage and a track of twenty cells worth five percent each. The number is the subject; the track is its calibration. Nothing else in the panel competes for that role.\n\nThe dashboard's Overview carries the same three windows as equal allowance cards across the full detail width, with live status in the header and the compact band reserved for the other destinations. A single-hue Meter Blue wash and a matching cell sheen are the only gradients in the system.\n\nThe voice is precise, quiet, and plain-spoken. Sentences state what a thing is and stop. State is named rather than implied: refreshing, stale, offline, at the limit, rejected key, no Go access. The system prefers one honest number over a composed impression, and a range with a confidence word over a fabricated date.\n\nDensity is deliberate but low. A data state is 209–379 pt tall at 360 pt wide, sized to its contents rather than padded to a fixed frame. Surfaces are translucent, borders are hairlines, and motion is limited to a reading arriving.",
     "keyCharacteristics": [
       "Three windows at equal weight, never one promoted over the others.",
       "Twenty cells of five percent as the only repeated geometry.",
       "One amber, reserved for attention and the monthly window.",
       "System type, system controls, system materials.",
       "Every state named, dated, and given a next action.",
-      "Usage history is a full-width ledger: four metric cards, one axis-free activity chart, and an honest selected day."
+      "Usage history is a full-width ledger: four metric cards, one axis-free activity chart, and an honest selected day.",
+      "Overview is a full-width Meterboard: live status in the header, three equal allowance cards, then the forecast beside a 300 pt destination ledger."
     ],
     "rules": [
       {
@@ -773,8 +888,18 @@
       },
       {
         "name": "History uses the full width.",
-        "body": "Usage history fills the detail pane and separates groups with 22 pt; the 780 pt cap stays on Overview.",
+        "body": "Usage history fills the detail pane and separates groups with 22 pt.",
         "section": "Usage history"
+      },
+      {
+        "name": "Overview is a Meterboard.",
+        "body": "Overview fills the detail width and hides the compact band; three equal allowance cards carry the readings, with live status once in the header.",
+        "section": "Overview"
+      },
+      {
+        "name": "The gradient is scoped.",
+        "body": "Only the Overview allowance card wash, its border, and the filled-cell sheen may use a gradient, and only in Meter Blue and Meter Fill.",
+        "section": "Overview"
       },
       {
         "name": "Chart accents are chart-only.",
@@ -802,13 +927,15 @@
       "Do keep every animation to transform and opacity, and honour Reduce Motion.",
       "Do keep text at 11 pt or larger.",
       "Do keep the chart accents inside Usage history: requests Meter Blue, tokens Chart Teal, peak Fresh Green, selection Chart Violet, model rows blue/teal/violet/grey.",
-      "Do keep the selected bar violet with an ink halo, and say 'selected' in accessibility, so selection never depends on colour alone."
+      "Do keep the selected bar violet with an ink halo, and say 'selected' in accessibility, so selection never depends on colour alone.",
+      "Do keep the Overview allowance wash single-hue Meter Blue, on the cards only, and keep every filled cell's sheen within its own tone.",
+      "Do keep the compact meter band off Overview and unchanged on Usage history, Models, and Forecasts."
     ],
     "donts": [
       "Don't put a percentage in the menu bar label.",
       "Don't merge meter percentages with export dollars into one claimed number.",
       "Don't show a time-to-limit date; show a range and a confidence word.",
-      "Don't add a status accent beyond Signal Amber and Fresh Green, a gradient, or an illustration.",
+      "Don't add a status accent beyond Signal Amber and Fresh Green, an illustration, or a gradient outside the Overview allowance wash and cell sheen.",
       "Don't use a chart accent for status, or a semantic status colour for chart selection.",
       "Don't stack cards, add inner shadows, or lift content off the panel.",
       "Don't animate layout, height, or the panel itself."

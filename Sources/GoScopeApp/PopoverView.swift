@@ -351,11 +351,14 @@ struct CellTrack: View {
     let fractions: [Double]
     let color: Color
     var height: CGFloat = 4
+    /// Overview allowance cards draw a top-to-bottom sheen in each filled cell.
+    /// Every other track stays flat.
+    var sheen: Bool = false
 
     var body: some View {
         HStack(spacing: Spacing.gap) {
             ForEach(Array(fractions.enumerated()), id: \.offset) { index, fraction in
-                MeterCell(fraction: fraction, color: color, index: index)
+                MeterCell(fraction: fraction, color: color, index: index, sheen: sheen)
             }
         }
         .frame(height: height)
@@ -366,6 +369,7 @@ private struct MeterCell: View {
     let fraction: Double
     let color: Color
     let index: Int
+    var sheen: Bool = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var fillRise = false
@@ -376,7 +380,7 @@ private struct MeterCell: View {
                 RoundedRectangle(cornerRadius: Radius.cell, style: .continuous)
                     .fill(Palette.cellEmpty)
                 RoundedRectangle(cornerRadius: Radius.cell, style: .continuous)
-                    .fill(color)
+                    .fill(fill)
                     .frame(width: geometry.size.width * fraction)
                     .scaleEffect(y: isRaised ? 1 : 0.35, anchor: .bottom)
                     .opacity(isRaised ? 1 : 0.35)
@@ -397,6 +401,20 @@ private struct MeterCell: View {
             }
         }
         .accessibilityHidden(true)
+    }
+
+    private var fill: AnyShapeStyle {
+        if sheen {
+            AnyShapeStyle(
+                LinearGradient(
+                    colors: [color.opacity(AllowanceCardTokens.cellSheenTop), color],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            )
+        } else {
+            AnyShapeStyle(color)
+        }
     }
 
     private var isRaised: Bool {
