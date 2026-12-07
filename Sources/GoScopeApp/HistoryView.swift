@@ -48,7 +48,7 @@ struct HistoryView: View {
                     }
                     .frame(maxWidth: 780, alignment: .leading)
 
-                    if let selectedDay, selectedDay.metrics != nil {
+                    if let selectedDay {
                         dayDetail(
                             day: selectedDay,
                             presentation: presentation
@@ -95,7 +95,7 @@ struct HistoryView: View {
             HStack(alignment: .center, spacing: Spacing.base) {
                 Picker("Range", selection: $range) {
                     ForEach(HistoryRange.allCases) { range in
-                        Text("\(range.days) days").tag(range)
+                        Text(range.label).tag(range)
                     }
                 }
                 .pickerStyle(.segmented)
@@ -119,56 +119,25 @@ struct HistoryView: View {
     }
 
     private var refreshButton: some View {
-        Button {
-            switch store.exportStatus {
-            case .unauthorized, .forbidden:
+        let control = store.historyRefreshControl
+        return Button {
+            switch control.action {
+            case .checkAgain:
                 Task { await store.checkHistoryAgain() }
-            case .waitingForFirstExport, .fresh, .stale, .rateLimited, .unavailable:
+            case .refreshExport:
                 Task { await store.refreshExport() }
+            case nil:
+                break
             }
         } label: {
-            Text(refreshButtonTitle)
+            Text(control.title)
                 .font(.gsBody)
         }
         .buttonStyle(.plain)
-        .foregroundStyle(canRefresh ? Palette.link : Palette.inkTertiary)
-        .disabled(!canRefresh)
-        .help(refreshButtonHelp)
+        .foregroundStyle(control.isEnabled ? Palette.link : Palette.inkTertiary)
+        .disabled(!control.isEnabled)
+        .help(control.help)
         .accessibilityIdentifier("history-refresh")
-    }
-
-    private var refreshButtonTitle: String {
-        if store.isRefreshingExport { return "Refreshing…" }
-        switch store.exportStatus {
-        case .unauthorized, .forbidden:
-            return "Check Again"
-        case .waitingForFirstExport, .fresh, .stale, .rateLimited, .unavailable:
-            return "Refresh history"
-        }
-    }
-
-    private var refreshButtonHelp: String {
-        switch store.exportStatus {
-        case .unauthorized, .forbidden:
-            return "Check again after updating the key or its permissions"
-        case .rateLimited(_, let retryAt):
-            if let retryAt, retryAt > Date() {
-                return "OpenCode is rate-limiting the export; retry after the listed time"
-            }
-            return "Fetch the latest OpenCode usage export"
-        case .waitingForFirstExport, .fresh, .stale, .unavailable:
-            return "Fetch the latest OpenCode usage export"
-        }
-    }
-
-    private var canRefresh: Bool {
-        guard !store.isRefreshingExport else { return false }
-        switch store.exportStatus {
-        case .rateLimited(_, let retryAt):
-            return retryAt.map { $0 <= Date() } ?? false
-        case .waitingForFirstExport, .fresh, .stale, .unauthorized, .forbidden, .unavailable:
-            return true
-        }
     }
 
     // MARK: States
@@ -440,7 +409,7 @@ struct HistoryView: View {
 
     private func selectedDay(in presentation: HistoryPresentation) -> HistoryDay? {
         if let selectedDate,
-           let day = presentation.days.first(where: { $0.date == selectedDate && $0.metrics != nil }) {
+           let day = presentation.days.first(where: { $0.date == selectedDate }) {
             return day
         }
         return presentation.selectedDay
@@ -528,8 +497,9 @@ private struct HistoryBarChart: View {
         let fill = point.value.map {
             max(2, height * CGFloat($0) / CGFloat(maximum))
         } ?? height
-        let isSelected = point.value != nil
-            && selectedDate.map { Calendar.current.isDate($0, inSameDayAs: point.date) } == true
+        let isSelected = selectedDate.map {
+            Calendar.current.isDate($0, inSameDayAs: point.date)
+        } == true
 
         return Button {
             onSelect(point.date)
@@ -537,7 +507,13 @@ private struct HistoryBarChart: View {
             ZStack(alignment: .bottom) {
                 if point.value == nil {
                     RoundedRectangle(cornerRadius: Radius.cell, style: .continuous)
-                        .strokeBorder(Palette.inkTertiary.opacity(0.55), lineWidth: 1)
+                        .strokeBorder(
+                            Palette.inkTertiary,
+                            style: StrokeStyle(
+                                lineWidth: 1,
+                                dash: point.availability == .notCovered ? [2, 2] : []
+                            )
+                        )
                         .frame(height: height)
                 } else {
                     RoundedRectangle(cornerRadius: Radius.cell, style: .continuous)
@@ -565,9 +541,8 @@ private struct HistoryBarChart: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(point.value == nil)
         .accessibilityLabel(barLabel(for: point))
-        .accessibilityHint(point.value == nil ? "" : "Shows this day’s details")
+        .accessibilityHint("Shows this day’s details")
     }
 
     private func barLabel(for point: HistoryChartPoint) -> String {

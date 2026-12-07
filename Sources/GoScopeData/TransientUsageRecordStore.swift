@@ -11,12 +11,7 @@ public actor TransientUsageRecordStore: UsageRecordStore {
     public func records(from start: Date, through end: Date) async throws -> [UsageRecord] {
         records
             .filter { $0.utcDay >= start && $0.utcDay <= end }
-            .sorted {
-                if $0.utcDay != $1.utcDay { return $0.utcDay < $1.utcDay }
-                if $0.userID != $1.userID { return $0.userID < $1.userID }
-                if $0.provider != $1.provider { return $0.provider < $1.provider }
-                return $0.model < $1.model
-            }
+            .sorted()
     }
 
     public func replace(

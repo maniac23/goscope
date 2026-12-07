@@ -35,14 +35,21 @@ public actor SwiftDataUsageRecordStore: UsageRecordStore {
             predicate: #Predicate { $0.utcDay >= start && $0.utcDay <= end }
         )
         let existing = try context.fetch(descriptor)
-        var existingByKey: [Key: GoScopeSchemaV1.UsageRecordEntity] = [:]
+        var existingByKey: [UsageRecordKey: GoScopeSchemaV1.UsageRecordEntity] = [:]
         for entity in existing {
-            existingByKey[Key(entity)] = entity
+            existingByKey[
+                UsageRecordKey(
+                    utcDay: entity.utcDay,
+                    userID: entity.userID,
+                    provider: entity.provider,
+                    model: entity.model
+                )
+            ] = entity
         }
 
-        var seen: Set<Key> = []
+        var seen: Set<UsageRecordKey> = []
         for record in records where record.utcDay >= start && record.utcDay <= end {
-            let key = Key(record)
+            let key = UsageRecordKey(record: record)
             guard seen.insert(key).inserted else { continue }
             if let entity = existingByKey[key] {
                 entity.apply(record)
@@ -73,27 +80,6 @@ public actor SwiftDataUsageRecordStore: UsageRecordStore {
         let context = ModelContext(container)
         try context.delete(model: GoScopeSchemaV1.UsageRecordEntity.self)
         try context.save()
-    }
-
-    private struct Key: Hashable {
-        let utcDay: Date
-        let userID: String
-        let provider: String
-        let model: String
-
-        init(_ record: UsageRecord) {
-            utcDay = record.utcDay
-            userID = record.userID
-            provider = record.provider
-            model = record.model
-        }
-
-        init(_ entity: GoScopeSchemaV1.UsageRecordEntity) {
-            utcDay = entity.utcDay
-            userID = entity.userID
-            provider = entity.provider
-            model = entity.model
-        }
     }
 }
 

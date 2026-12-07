@@ -62,6 +62,8 @@ public enum HistoryDayAvailability: Equatable, Sendable {
     case recorded
     /// The export covers this day but has no records for it.
     case noRecords
+    /// The local day maps to a UTC day before the export's thirty-day window.
+    case notCovered
     /// Today, but the latest successful export predates today's UTC day.
     case notExported
 }
@@ -160,15 +162,61 @@ public enum HistoryStatus: Equatable, Sendable {
     case unauthorized(lastSuccess: Date?)
     case forbidden(lastSuccess: Date?)
     case unavailable(lastSuccess: Date?)
+}
 
-    public var lastSuccess: Date? {
-        switch self {
-        case .waitingForFirstExport: nil
-        case .fresh(let date), .stale(let date): date
-        case .rateLimited(let date, _),
-             .unauthorized(let date),
-             .forbidden(let date),
-             .unavailable(let date): date
+/// What the History page's single refresh control should say and do. Derived in
+/// Core so the view does not repeat export-policy switches.
+public struct HistoryRefreshControl: Equatable, Sendable {
+    public enum Action: Equatable, Sendable {
+        case refreshExport
+        case checkAgain
+    }
+
+    public let title: String
+    public let help: String
+    public let action: Action?
+
+    public var isEnabled: Bool { action != nil }
+
+    public static func derive(
+        status: HistoryStatus,
+        isRefreshing: Bool,
+        now: Date
+    ) -> HistoryRefreshControl {
+        if isRefreshing {
+            return HistoryRefreshControl(
+                title: "Refreshing…",
+                help: "Fetching the latest OpenCode usage export",
+                action: nil
+            )
+        }
+
+        switch status {
+        case .unauthorized, .forbidden:
+            return HistoryRefreshControl(
+                title: "Check Again",
+                help: "Check again after updating the key or its permissions",
+                action: .checkAgain
+            )
+        case .rateLimited(_, let retryAt):
+            if let retryAt, retryAt > now {
+                return HistoryRefreshControl(
+                    title: "Refresh history",
+                    help: "OpenCode is rate-limiting the export; retry after the listed time",
+                    action: nil
+                )
+            }
+            return HistoryRefreshControl(
+                title: "Refresh history",
+                help: "Fetch the latest OpenCode usage export",
+                action: .refreshExport
+            )
+        case .waitingForFirstExport, .fresh, .stale, .unavailable:
+            return HistoryRefreshControl(
+                title: "Refresh history",
+                help: "Fetch the latest OpenCode usage export",
+                action: .refreshExport
+            )
         }
     }
 }
@@ -248,6 +296,11 @@ public struct HistoryPresentation: Equatable, Sendable {
         let exportedToday = lastExportAt.map {
             UsageRetention.startOfUTCDay($0) >= UsageRetention.startOfUTCDay(now)
         } ?? false
+        let coverageStart = lastExportAt.map {
+            UsageRetention.startOfUTCDay($0).addingTimeInterval(
+                -Double(UsageRetention.days - 1) * 24 * 60 * 60
+            )
+        }
 
         let days = dayDates.map { date in
             let dayRecords = recordsByLocalDay[date] ?? []
@@ -257,6 +310,9 @@ public struct HistoryPresentation: Equatable, Sendable {
                 availability = .recorded
             } else if isToday && !exportedToday {
                 availability = .notExported
+            } else if let coverageStart,
+                      UsageRetention.startOfUTCDay(date) < coverageStart {
+                availability = .notCovered
             } else {
                 availability = .noRecords
             }
@@ -294,10 +350,18 @@ public struct HistoryPresentation: Equatable, Sendable {
         let missingDays = days.filter {
             $0.availability == .noRecords && !$0.isToday
         }.count
+        let uncoveredDays = days.filter { $0.availability == .notCovered }.count
         let todayNotExported = days.contains {
             $0.isToday && $0.availability == .notExported
         }
         var gapParts: [String] = []
+        if uncoveredDays > 0 {
+            gapParts.append(
+                uncoveredDays == 1
+                    ? "1 day predates the export’s thirty-day window (dotted mark)."
+                    : "\(uncoveredDays) days predate the export’s thirty-day window (dotted mark)."
+            )
+        }
         if missingDays > 0 {
             gapParts.append(
                 missingDays == 1
@@ -373,6 +437,8 @@ public struct HistoryPresentation: Equatable, Sendable {
             return nil
         case .noRecords:
             return "No records in the export for this day."
+        case .notCovered:
+            return "This day predates the export’s thirty-day window."
         case .notExported:
             return "Today’s export has not run yet. Showing the last successful export."
         }

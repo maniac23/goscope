@@ -211,12 +211,7 @@ public actor InMemoryUsageRecordStore: UsageRecordStore {
     public func records(from start: Date, through end: Date) async throws -> [UsageRecord] {
         stored
             .filter { $0.utcDay >= start && $0.utcDay <= end }
-            .sorted {
-                if $0.utcDay != $1.utcDay { return $0.utcDay < $1.utcDay }
-                if $0.userID != $1.userID { return $0.userID < $1.userID }
-                if $0.provider != $1.provider { return $0.provider < $1.provider }
-                return $0.model < $1.model
-            }
+            .sorted()
     }
 
     public func replace(
@@ -312,6 +307,9 @@ public enum StoreFactory {
 
 public enum Builders {
     public static let defaultDate = Date(timeIntervalSince1970: 1_800_000_000)
+
+    /// The shared "now" for usage-export tests: 18:00 UTC on the fixture's last day.
+    public static let historyNow = utcDay("2026-12-04").addingTimeInterval(18 * 3_600)
 
     public static func window(
         percent: Int = 0,

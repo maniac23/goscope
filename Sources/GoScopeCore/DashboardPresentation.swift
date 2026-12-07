@@ -32,7 +32,7 @@ public enum DashboardDestination: String, CaseIterable, Identifiable, Sendable {
         case .usageHistory:
             (
                 "Usage history",
-                "Last 30 days of requests and tokens, by local day.",
+                "Requests and tokens by local day, from the OpenCode usage export.",
                 nil,
                 nil
             )

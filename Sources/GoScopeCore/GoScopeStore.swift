@@ -131,32 +131,65 @@ public final class GoScopeStore {
         )
     }
 
+    /// The History page's refresh label, help, and action, derived with the clock.
+    public var historyRefreshControl: HistoryRefreshControl {
+        HistoryRefreshControl.derive(
+            status: exportStatus,
+            isRefreshing: isRefreshingExport,
+            now: clock.now()
+        )
+    }
+
     /// History freshness for the band and Overview. `nil` until the first export.
     public var historyFreshnessText: String? {
         HistoryPresentation.exportFreshnessText(lastExportAt: lastExportAt, now: clock.now())
     }
 
     /// A short status for surfaces outside the History page. Paused sources name
-    /// the reason, and a rate limit names its retry time.
+    /// the reason, and a rate limit names its retry time. Once an export has
+    /// succeeded, its last-success freshness stays visible.
     public var historyStatusText: String? {
+        let freshness = historyFreshnessText
         switch exportStatus {
         case .waitingForFirstExport:
             return nil
         case .fresh, .stale:
-            return historyFreshnessText
+            return freshness
         case .rateLimited(_, let retryAt):
             let retry = HistoryPresentation.retryDescription(
                 retryAt: retryAt,
                 now: clock.now()
             )
-            return "History paused · \(lowercasedFirst(retry))"
+            let retryPhrase = lowercasedFirst(retry).trimmingCharacters(
+                in: CharacterSet(charactersIn: ".")
+            )
+            return pausedStatus(retryPhrase, freshness: freshness)
         case .unauthorized:
-            return "History paused · key rejected"
+            return pausedStatus("key rejected", freshness: freshness)
         case .forbidden:
-            return "History paused · usage access needed"
+            return pausedStatus("usage access needed", freshness: freshness)
         case .unavailable:
-            return "History paused · export unavailable"
+            return pausedStatus("export unavailable", freshness: freshness)
         }
+    }
+
+    private func pausedStatus(_ reason: String, freshness: String?) -> String {
+        var parts = ["History paused", reason]
+        if let core = freshnessCore(freshness) {
+            parts.append(core)
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    private func freshnessCore(_ freshness: String?) -> String? {
+        guard let freshness else { return nil }
+        if freshness.hasPrefix("History updated ") {
+            return String(freshness.dropFirst("History updated ".count))
+        }
+        if freshness.hasPrefix("History · ") {
+            return String(freshness.dropFirst("History · ".count))
+        }
+        return freshness
     }
 
     private func lowercasedFirst(_ text: String) -> String {
@@ -566,11 +599,9 @@ public final class GoScopeStore {
             switch error {
             case .unauthorized:
                 connection = .rejected
-                exportFailure = .unauthorized
                 recordCheck(at: now, outcome: .rejected)
             case .forbidden:
                 connection = .noUsageAccess
-                exportFailure = .forbidden
                 recordCheck(at: now, outcome: .noUsageAccess)
             case .transport:
                 refreshFailure = .unreachable
@@ -648,7 +679,15 @@ public final class GoScopeStore {
             preferences.lastExportAt = now
             exportPausedUntil = nil
             preferences.exportPausedUntil = nil
-            log.log(.info, source: "export", message: "200")
+            if export.skippedRows == 0 {
+                log.log(.info, source: "export", message: "200")
+            } else {
+                log.log(
+                    .info,
+                    source: "export",
+                    message: "200, skipped \(export.skippedRows) malformed rows"
+                )
+            }
         } catch let error as APIError {
             guard generation == stateGeneration else { return }
             logExportFailure(error)

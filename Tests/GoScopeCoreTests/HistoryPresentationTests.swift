@@ -7,7 +7,7 @@ import GoScopeTestSupport
 struct HistoryPresentationTests {
     private static let utc = TimeZone(secondsFromGMT: 0)!
     private static let locale = Locale(identifier: "en_US")
-    private static let now = Builders.utcDay("2026-12-04").addingTimeInterval(18 * 3_600)
+    private static let now = Builders.historyNow
 
     private static func derive(
         records: [UsageRecord],
@@ -54,6 +54,27 @@ struct HistoryPresentationTests {
         let mapped = presentation.days.first { $0.metrics?.requests == 4 }
         #expect(mapped?.date == Builders.localDay("2026-12-01", in: kiritimati))
         #expect(presentation.days.first { $0.date == Builders.utcDay("2026-12-01") }?.metrics == nil)
+    }
+
+    @Test("local days before the UTC export window are not false gaps")
+    func localCoverageEdge() {
+        let kiritimati = TimeZone(identifier: "Pacific/Kiritimati")!
+        let now = Builders.utcDay("2026-12-04").addingTimeInterval(2 * 3_600)
+        let presentation = HistoryPresentation.derive(
+            records: [],
+            range: .thirtyDays,
+            now: now,
+            lastExportAt: now,
+            failure: nil,
+            timeZone: kiritimati,
+            locale: Self.locale
+        )
+
+        let oldest = presentation.days.first
+        #expect(oldest?.availability == .notCovered)
+        #expect(oldest.flatMap { presentation.note(for: $0) }?.contains("predates") == true)
+        #expect(presentation.gapsNote?.contains("predates the export’s thirty-day window") == true)
+        #expect(presentation.gapsNote?.contains("1 day has no records") == false)
     }
 
     @Test("totals exclude gap days and free models keep a zero list price")
@@ -246,5 +267,39 @@ struct HistoryPresentationTests {
         #expect(presentation.isEmpty)
         #expect(presentation.notice == nil)
         #expect(presentation.freshnessText == nil)
+    }
+
+    @Test("the refresh control disables during a rate limit and checks again after a key failure")
+    func refreshControl() {
+        let retryAt = Self.now.addingTimeInterval(120)
+        let paused = HistoryRefreshControl.derive(
+            status: .rateLimited(lastSuccess: Self.now, retryAt: retryAt),
+            isRefreshing: false,
+            now: Self.now
+        )
+        #expect(paused.isEnabled == false)
+        #expect(paused.action == nil)
+
+        let retryDue = HistoryRefreshControl.derive(
+            status: .rateLimited(lastSuccess: Self.now, retryAt: retryAt),
+            isRefreshing: false,
+            now: retryAt
+        )
+        #expect(retryDue.action == .refreshExport)
+
+        let rejected = HistoryRefreshControl.derive(
+            status: .unauthorized(lastSuccess: Self.now),
+            isRefreshing: false,
+            now: Self.now
+        )
+        #expect(rejected.title == "Check Again")
+        #expect(rejected.action == .checkAgain)
+
+        let refreshing = HistoryRefreshControl.derive(
+            status: .fresh(lastSuccess: Self.now),
+            isRefreshing: true,
+            now: Self.now
+        )
+        #expect(refreshing.isEnabled == false)
     }
 }

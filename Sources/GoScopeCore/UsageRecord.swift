@@ -2,7 +2,7 @@ import Foundation
 
 /// One row of the OpenCode usage export: a UTC day, the account and model that
 /// used it, and the requests, tokens, and list price recorded for it.
-public struct UsageRecord: Equatable, Sendable, Hashable {
+public struct UsageRecord: Equatable, Sendable, Hashable, Comparable {
     public let utcDay: Date
     public let userID: String
     public let provider: String
@@ -81,6 +81,14 @@ public struct UsageRecord: Equatable, Sendable, Hashable {
             costUSD: listCostUSD + other.listCostUSD
         )
     }
+
+    /// Stable history order: UTC day, then account, provider, and model.
+    public static func < (lhs: UsageRecord, rhs: UsageRecord) -> Bool {
+        if lhs.utcDay != rhs.utcDay { return lhs.utcDay < rhs.utcDay }
+        if lhs.userID != rhs.userID { return lhs.userID < rhs.userID }
+        if lhs.provider != rhs.provider { return lhs.provider < rhs.provider }
+        return lhs.model < rhs.model
+    }
 }
 
 /// The composite identity of a usage record. One file may repeat a key; the
@@ -96,6 +104,15 @@ public struct UsageRecordKey: Hashable, Sendable {
         self.userID = userID
         self.provider = provider
         self.model = model
+    }
+
+    public init(record: UsageRecord) {
+        self.init(
+            utcDay: record.utcDay,
+            userID: record.userID,
+            provider: record.provider,
+            model: record.model
+        )
     }
 }
 
@@ -178,7 +195,7 @@ public enum UsageExportParser {
             }
 
             guard
-                let day = dayValue(row, at: dayIndex).flatMap(parseDay),
+                let day = value(row, at: dayIndex).flatMap(parseDay),
                 let userID = value(row, at: userIndex), !userID.isEmpty,
                 let provider = value(row, at: providerIndex), !provider.isEmpty,
                 let model = value(row, at: modelIndex), !model.isEmpty,
@@ -240,10 +257,6 @@ public enum UsageExportParser {
             return micro / 100_000_000
         }
         return nil
-    }
-
-    private static func dayValue(_ row: [String], at index: Int) -> String? {
-        value(row, at: index)
     }
 
     private static func value(_ row: [String], at index: Int) -> String? {

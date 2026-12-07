@@ -6,16 +6,11 @@ import GoScopeTestSupport
 @MainActor
 @Suite("Usage export refresh")
 struct ExportRefreshTests {
-    private static let now = Builders.utcDay("2026-12-04").addingTimeInterval(18 * 3_600)
-
-    private static let csv = """
-    day,user_type,user_id,user_name,provider,model,requests,input_tokens,output_tokens,cache_read_tokens,cache_write_5m_tokens,cache_write_1h_tokens,cost_micro_cents,cost_usd
-    2026-12-03,member,user-1,a@example.com,opencode-go,deepseek-v4,4,100,20,5,1,1,0,0.25
-    """
+    private static let now = Builders.historyNow
 
     private static func transport(
         exportStatus: Int = 200,
-        exportData: Data = Data(ExportRefreshTests.csv.utf8),
+        exportData: Data? = nil,
         headers: [String: String] = [:]
     ) -> StubHTTPTransport {
         StubHTTPTransport { request in
@@ -27,7 +22,8 @@ struct ExportRefreshTests {
                     httpVersion: "HTTP/1.1",
                     headerFields: headers
                 )!
-                return (exportData, response)
+                let body = try exportData ?? Fixtures.usageExport()
+                return (body, response)
             }
             let response = HTTPURLResponse(
                 url: request.url!,
@@ -44,7 +40,8 @@ struct ExportRefreshTests {
         usageHistory: InMemoryUsageRecordStore = InMemoryUsageRecordStore(),
         credentials: FakeCredentialStore = FakeCredentialStore(storedKey: "sk-test"),
         preferences: FakePreferenceStore = FakePreferenceStore(),
-        clock: ManualClock = ManualClock(ExportRefreshTests.now)
+        clock: ManualClock = ManualClock(ExportRefreshTests.now),
+        exportDue: Bool = true
     ) -> GoScopeStore {
         StoreFactory.make(
             transport: transport,
@@ -52,7 +49,7 @@ struct ExportRefreshTests {
             preferences: preferences,
             usageHistory: usageHistory,
             clock: clock,
-            exportDue: true
+            exportDue: exportDue
         )
     }
 
@@ -74,8 +71,10 @@ struct ExportRefreshTests {
         await store.start()
 
         let records = await usageHistory.snapshot()
-        #expect(records.map(\.model) == ["deepseek-v4"])
-        #expect(records.first?.requests == 4)
+        #expect(records.count == 62)
+        #expect(records.contains { $0.model == "deepseek-v4.1-flash" })
+        #expect(records.contains { $0.model == "removed-model" } == false)
+        #expect(records.contains { $0.model == "expired-model" } == false)
         #expect(store.lastExportAt == clock.now())
         #expect(preferences.lastExportAt == clock.now())
         #expect(await usageHistory.replaceCount == 1)
@@ -133,7 +132,7 @@ struct ExportRefreshTests {
             retryAt: clock.now().addingTimeInterval(600)
         ))
         #expect(store.shouldAutoRefreshExport == false)
-        #expect(store.historyStatusText == "History paused · retry in 10 minutes.")
+        #expect(store.historyStatusText == "History paused · retry in 10 minutes")
 
         clock.advance(by: 301)
         await store.handleTick()
@@ -145,6 +144,49 @@ struct ExportRefreshTests {
         clock.advance(by: 300)
         await store.refreshExport()
         #expect(await transport.requests.count == requests.count + 1)
+    }
+
+    @Test("a meter rejection does not pause a working export")
+    func meterRejectionDoesNotPauseExport() async throws {
+        let csv = try Fixtures.usageExport()
+        let transport = StubHTTPTransport { request in
+            let url = request.url!
+            let status = url.path.contains("usage/export") ? 200 : 401
+            let body = status == 200 ? csv : Data()
+            let response = HTTPURLResponse(
+                url: url,
+                statusCode: status,
+                httpVersion: "HTTP/1.1",
+                headerFields: ["Content-Type": status == 200 ? "text/csv" : "application/json"]
+            )!
+            return (body, response)
+        }
+        let store = Self.store(transport: transport)
+
+        await store.start()
+
+        #expect(store.connection == .rejected)
+        #expect(store.exportStatus == .fresh(lastSuccess: Self.now))
+        #expect(store.shouldAutoRefreshExport == false) // not due yet, not paused
+    }
+
+    @Test("a paused export keeps the last success visible in the band summary")
+    func pausedStatusKeepsFreshness() async {
+        let lastSuccess = Self.now.addingTimeInterval(-2 * 3_600)
+        let preferences = FakePreferenceStore(lastExportAt: lastSuccess)
+        let store = Self.store(
+            transport: Self.transport(
+                exportStatus: 429,
+                exportData: Data(),
+                headers: ["Retry-After": "600"]
+            ),
+            preferences: preferences,
+            exportDue: false
+        )
+
+        await store.start()
+
+        #expect(store.historyStatusText == "History paused · retry in 10 minutes · 2 hr ago")
     }
 
     @Test("a rejected key stops automatic export refresh but keeps history")
@@ -202,7 +244,7 @@ struct ExportRefreshTests {
         let stored = await store.addKey("sk-new-key")
 
         #expect(stored)
-        #expect(await usageHistory.snapshot().map(\.model) == ["deepseek-v4"])
+        #expect(await usageHistory.snapshot().contains { $0.model == "deepseek-v4.1-flash" })
         #expect(store.lastExportAt != nil)
     }
 
