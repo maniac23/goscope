@@ -474,11 +474,11 @@ page and the glance surfaces read one forecast state. `DashboardPresentationTest
 covers the built destination summaries. Agent run on 8 Dec 2026:
 `./scripts/qa-window.sh --destination forecasts --size 1200x800 --position 80,80
 --keep-open` captured the live page in Dark and Light. The hero read **At reset
-35–85%** with **Medium confidence**, the chart showed the observed line, the
-dashed projection, the amber band, and both markers, and the four meta facts fit
-on one row. `./scripts/qa-ui.sh` was skipped because System Events saw 0 menu
-bars in that session (environment SKIP, not an app failure). The long-range,
-Reduce Motion, and VoiceOver checks remain human-only:
+35–90%** with **Medium confidence**, the chart showed the observed line, the
+dashed projection, the amber band, both markers, and **65%** at the projection
+endpoint, and the four meta facts fit on one row. `./scripts/qa-ui.sh` passed the
+status item, popover, Settings, dashboard, activation, and sidebar checks. The
+long-range, Reduce Motion, and VoiceOver checks remain human-only:
 
 - [ ] The chart draws the observed line, the dashed projection to the reset, the
   projected percent at its endpoint, the amber range band, the dashed Today
