@@ -1015,7 +1015,7 @@
     "dos": [
       "Do present the three windows at equal weight; the reader compares, the design does not rank.",
       "Do show freshness in every data state, and date the last reading when it is not today.",
-      "Do draw the forecast on the same 5 % scale as the value, as outlined cells.",
+      "Do draw the forecast on the same 5 % scale as the value, as amber cells with a translucent fill and a 1 pt outline.",
       "Do keep Signal Amber for attention and the monthly window only.",
       "Do pair every colour with a word; no state is colour-only.",
       "Do use system materials, system type, SF Symbols, and stock control shapes.",

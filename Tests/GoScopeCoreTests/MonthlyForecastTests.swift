@@ -51,7 +51,7 @@ struct MonthlyForecastTests {
         #expect(state(readings, now: date("2026-12-07T18:00:00Z")) == .notEnoughHistory)
         #expect(display.state == .warmUp)
         #expect(display.headline == "Not enough history yet")
-        #expect(display.annotation == "Needs 12 hours")
+        #expect(display.annotation == "Needs 12 hours and 3 increases")
         #expect(display.confidence == nil)
         #expect(display.outlinedCells.isEmpty)
     }
@@ -157,8 +157,8 @@ struct MonthlyForecastTests {
         #expect(display.annotation == "Medium confidence")
     }
 
-    @Test("a gap between observed days is spread across the days it covers")
-    func gapSampleIsSpread() {
+    @Test("a gap between observed days does not manufacture a daily sample")
+    func gapDaysDoNotManufactureSamples() {
         let readings = [
             reading("2026-12-05T00:00:00Z", 5),
             reading("2026-12-06T00:00:00Z", 10),
@@ -170,9 +170,32 @@ struct MonthlyForecastTests {
             Issue.record("Expected a ready forecast.")
             return
         }
-        // 20 points over two days is 10%/day, not a 20%/day spike.
+        // Only Dec 6 follows an observed day; the Dec 8 jump spans a gap and
+        // cannot be attributed to one day. Pace 5%/day → 90%.
         #expect(estimate.pacePerDay == 5)
-        #expect(estimate.range?.fast == .value(100))
+        #expect(estimate.range == nil)
+        #expect(estimate.projected == .value(90))
+    }
+
+    @Test("idle days are excluded from the daily samples")
+    func idleDaysAreExcluded() {
+        let readings = [
+            reading("2026-12-06T00:00:00Z", 10),
+            reading("2026-12-06T12:00:00Z", 15),
+            reading("2026-12-07T00:00:00Z", 25),
+            reading("2026-12-08T00:00:00Z", 25),
+            reading("2026-12-09T00:00:00Z", 35)
+        ]
+
+        guard case .ready(let estimate) = state(readings, now: date("2026-12-09T00:00:00Z")) else {
+            Issue.record("Expected a ready forecast.")
+            return
+        }
+        // Dec 8 used nothing, so it is not a 0%/day sample. The only daily
+        // sample equals the 10%/day pace, so the range collapses.
+        #expect(estimate.pacePerDay == 10)
+        #expect(estimate.range == nil)
+        #expect(estimate.confidence == .medium)
     }
 
     @Test("a range that rounds to one cell is omitted and the point projection stands")
@@ -269,6 +292,42 @@ struct MonthlyForecastTests {
         #expect(estimate.confidence == .low)
     }
 
+    @Test("a zero slow sample forces low confidence")
+    func zeroSlowSampleForcesLow() {
+        let readings = [
+            reading("2026-12-06T00:00:00Z", 10),
+            reading("2026-12-06T12:00:00Z", 12),
+            reading("2026-12-06T18:00:00Z", 16),
+            reading("2026-12-07T00:00:00Z", 20),
+            reading("2026-12-08T00:00:00Z", 20)
+        ]
+
+        guard case .ready(let estimate) = state(readings, now: date("2026-12-08T00:00:00Z")) else {
+            Issue.record("Expected a ready forecast.")
+            return
+        }
+        // The trailing day is flat, so its pace is 0, which forces Low.
+        #expect(estimate.pacePerDay == 0)
+        #expect(estimate.confidence == .low)
+    }
+
+    @Test("exactly ten observed days with a narrow spread is high confidence")
+    func tenObservedDaysIsHigh() {
+        let readings = (0...9).map { offset in
+            reading(
+                String(format: "2026-12-%02dT00:00:00Z", 6 + offset),
+                20 + offset * 2
+            )
+        }
+
+        guard case .ready(let estimate) = state(readings, now: date("2026-12-15T00:00:00Z")) else {
+            Issue.record("Expected a ready forecast.")
+            return
+        }
+        #expect(estimate.observedDays == 10)
+        #expect(estimate.confidence == .high)
+    }
+
     @Test("ten observed days with a narrow spread is high confidence")
     func highConfidence() {
         let readings = (0...10).map { offset in
@@ -311,6 +370,8 @@ struct MonthlyForecastTests {
         #expect(display.state == .stale)
         #expect(display.headline.hasPrefix("At reset "))
         #expect(display.annotation == "As of 00:00 · Low confidence")
+        #expect(display.summary.contains("As of 00:00"))
+        #expect(display.summary.contains("Low confidence"))
     }
 
     // MARK: Scope

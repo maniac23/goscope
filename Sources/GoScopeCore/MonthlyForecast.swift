@@ -22,15 +22,17 @@ public enum ForecastPercent: Equatable, Sendable {
     /// Rounds to the nearest five percent. 100% stays exact and anything below
     /// five percent is "under 5%".
     public static func rounded(_ raw: Double) -> ForecastPercent {
-        let clamped = min(max(raw, 0), 100)
-        if clamped < 5 { return .underFive }
-        if clamped >= 100 { return .value(100) }
-        let steps = Int((clamped / 5).rounded())
-        return .value(min(max(steps * 5, 5), 100))
+        let step = Double(MeterCells.step)
+        let maximum = MeterCells.count * MeterCells.step
+        let clamped = min(max(raw, 0), Double(maximum))
+        if clamped < step { return .underFive }
+        if clamped >= Double(maximum) { return .value(maximum) }
+        let steps = Int((clamped / step).rounded())
+        return .value(min(max(steps * MeterCells.step, MeterCells.step), maximum))
     }
 
-    /// The step on the twenty-cell scale. "Under 5%" occupies the first cell.
-    public var step: Int {
+    /// The percent at the start of this value's cell. "Under 5%" starts at 0.
+    public var scaleBoundary: Int {
         switch self {
         case .underFive: 0
         case .value(let percent): percent
@@ -50,7 +52,7 @@ public enum ForecastPercent: Equatable, Sendable {
         case .underFive:
             return 0
         case .value(let percent):
-            let index = percent / 5 - 1
+            let index = percent / MeterCells.step - 1
             return (0..<MeterCells.count).contains(index) ? index : nil
         }
     }
@@ -82,8 +84,8 @@ public struct ForecastRange: Equatable, Sendable {
     /// The five-percent cells that lie inside the range. A range from 45% to
     /// 55% outlines the two cells between those boundaries.
     public var outlinedCells: [Int] {
-        let start = min(slow.step / 5, MeterCells.count - 1)
-        let end = min(fast.step / 5, MeterCells.count)
+        let start = min(slow.scaleBoundary / MeterCells.step, MeterCells.count - 1)
+        let end = min(fast.scaleBoundary / MeterCells.step, MeterCells.count)
         guard end > start else { return [] }
         return Array(start..<end)
     }
@@ -252,12 +254,12 @@ public enum MonthlyForecastEngine {
         let elapsedDays = latest.observedAt.timeIntervalSince(baseline.observedAt) / 86_400
         guard elapsedDays > 0 else { return 0 }
         let delta = latest.monthly.percent - baseline.monthly.percent
-        return max(0, Double(delta) / elapsedDays)
+        return Double(delta) / elapsedDays
     }
 
     /// Usage per day for each completed local day that lies inside the segment
-    /// and shows at least one percent of usage. A gap between observed days is
-    /// spread across the days it covers rather than counted as one spike.
+    /// and shows at least one percent of usage. Idle days have no sample, and a
+    /// gap between observed days cannot be attributed to a single day.
     private static func completedDaySamples(
         segment: [MeterReading],
         reference: Date,
@@ -283,16 +285,14 @@ public enum MonthlyForecastEngine {
                 dayEnd <= reference
             else { continue }
 
-            let days = max(
-                1,
-                calendar.dateComponents([.day], from: previous.day, to: current.day).day ?? 1
-            )
-            let delta = max(
-                0,
-                current.reading.monthly.percent - previous.reading.monthly.percent
-            )
-            let sample = Double(delta) / Double(days)
-            if sample >= 1 { samples.append(sample) }
+            let dayGap = calendar.dateComponents(
+                [.day],
+                from: previous.day,
+                to: current.day
+            ).day ?? 0
+            guard dayGap == 1 else { continue }
+            let delta = current.reading.monthly.percent - previous.reading.monthly.percent
+            if delta >= 1 { samples.append(Double(delta)) }
         }
         return samples
     }
@@ -384,7 +384,9 @@ public struct MonthlyForecastDisplay: Equatable, Sendable {
                 detail: detail,
                 confidence: estimate.confidence,
                 outlinedCells: cells,
-                summary: "\(headline), \(estimate.confidence.word)"
+                summary: estimate.isStale
+                    ? "\(headline), \(annotation)"
+                    : "\(headline), \(estimate.confidence.word)"
             )
 
         case .notEnoughHistory:
@@ -392,7 +394,7 @@ public struct MonthlyForecastDisplay: Equatable, Sendable {
                 state: .warmUp,
                 title: "Monthly forecast",
                 headline: "Not enough history yet",
-                annotation: "Needs 12 hours",
+                annotation: "Needs 12 hours and 3 increases",
                 detail: "The forecast appears after 12 hours of readings, with at least three increases.",
                 confidence: nil,
                 outlinedCells: [],

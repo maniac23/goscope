@@ -102,6 +102,32 @@ public final class GoScopeStore {
         )
     }
 
+    /// The forecast state shown by the glance surfaces. Like the popover's
+    /// limit notice, it suppresses the forecast when any window is at a limit.
+    public func glanceForecastState(
+        now: Date,
+        timeZone: TimeZone = .current
+    ) -> MonthlyForecastState {
+        guard let currentReading else { return .notEnoughHistory }
+        if currentReading.windowAtLimit != nil { return .atLimit }
+        return monthlyForecast(now: now, timeZone: timeZone)
+    }
+
+    /// The band and Overview forecast display, or nil when a limit notice owns
+    /// the surface and there is no forecast to show.
+    public func glanceMonthlyForecast(
+        now: Date,
+        timeZone: TimeZone = .current
+    ) -> MonthlyForecastDisplay? {
+        guard let currentReading, currentReading.windowAtLimit == nil else {
+            return nil
+        }
+        return MonthlyForecastDisplay.derive(
+            glanceForecastState(now: now, timeZone: timeZone),
+            now: now
+        )
+    }
+
     public var statusWord: String {
         statusItemPresentation.word
     }

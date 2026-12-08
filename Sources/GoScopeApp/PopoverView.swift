@@ -233,6 +233,7 @@ struct PopoverView: View {
             ForEach(rows, id: \.window) { row in
                 MeterRowView(
                     row: row,
+                    forecast: row.window == .monthly ? forecast : nil,
                     outlineCells: row.window == .monthly
                         ? (forecast?.outlinedCells ?? [])
                         : []
@@ -320,6 +321,7 @@ struct PopoverView: View {
 
 struct MeterRowView: View {
     let row: MeterRowDisplay
+    var forecast: MonthlyForecastDisplay?
     var outlineCells: [Int] = []
 
     var body: some View {
@@ -360,7 +362,11 @@ struct MeterRowView: View {
             .padding(.top, Spacing.tight)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(row.accessibilityLabel)
+        .accessibilityLabel(
+            [row.accessibilityLabel, forecast?.accessibilityLabel]
+                .compactMap { $0 }
+                .joined(separator: " ")
+        )
     }
 
     private var attentionColor: Color? {
@@ -443,8 +449,8 @@ private struct MeterCell: View {
                         .fill(Palette.forecastCellFill)
                     RoundedRectangle(cornerRadius: Radius.cell, style: .continuous)
                         .strokeBorder(
-                            Palette.forecastCellRing,
-                            lineWidth: AllowanceCardTokens.forecastRingWidth
+                            Palette.amber,
+                            lineWidth: MeterCellTokens.forecastRingWidth
                         )
                 }
             }

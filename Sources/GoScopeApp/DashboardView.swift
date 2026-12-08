@@ -180,17 +180,6 @@ struct MeterBandView: View {
         pinnedWindow ?? focusedWindow ?? hoveredWindow
     }
 
-    /// The band suppresses the forecast at a limit and has none without a reading.
-    private func monthlyForecast(now: Date) -> MonthlyForecastDisplay? {
-        guard let reading = store.currentReading, reading.windowAtLimit == nil else {
-            return nil
-        }
-        return MonthlyForecastDisplay.derive(
-            store.monthlyForecast(now: now),
-            now: now
-        )
-    }
-
     var body: some View {
         TimelineView(.periodic(from: .now, by: StatusDerivation.headerRefreshInterval)) { context in
             let resetFormat = ResetTimeFormat()
@@ -199,7 +188,7 @@ struct MeterBandView: View {
                 connection: store.connection,
                 reading: store.currentReading,
                 isRefreshing: store.isRefreshing,
-                monthlyForecast: monthlyForecast(now: context.date),
+                monthlyForecast: store.glanceMonthlyForecast(now: context.date),
                 now: context.date,
                 resetFormat: resetFormat,
                 freshnessFormat: freshnessFormat
@@ -507,7 +496,7 @@ private struct OverviewView: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: StatusDerivation.headerRefreshInterval)) { context in
-            let forecastState = store.monthlyForecast(now: context.date)
+            let forecastState = store.glanceForecastState(now: context.date)
             let summary = OverviewSummary.derive(
                 connection: store.connection,
                 reading: store.currentReading,
@@ -601,6 +590,7 @@ private struct OverviewView: View {
                 ForEach(meterRows(summary), id: \.window) { row in
                     AllowanceCard(
                         row: row,
+                        forecast: row.window == .monthly ? summary.forecast : nil,
                         outlineCells: row.window == .monthly
                             ? (summary.forecast?.outlinedCells ?? [])
                             : []
@@ -846,6 +836,7 @@ private struct OverviewView: View {
 /// baseline even when reset text wraps.
 private struct AllowanceCard: View {
     let row: MeterRowDisplay
+    var forecast: MonthlyForecastDisplay?
     var outlineCells: [Int] = []
 
     private var attention: Color? {
@@ -900,7 +891,11 @@ private struct AllowanceCard: View {
         )
         .background(AllowanceCardSurface())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(row.accessibilityLabel)
+        .accessibilityLabel(
+            [row.accessibilityLabel, forecast?.accessibilityLabel]
+                .compactMap { $0 }
+                .joined(separator: " ")
+        )
     }
 }
 

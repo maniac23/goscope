@@ -435,7 +435,8 @@ limit suppression. These checks remain human-only:
 
 - [ ] With fewer than 12 hours of readings, or fewer than three increases, the
   popover inset and Overview card read **Not enough history yet** with
-  **Needs 12 hours**, and the monthly track has no outlined cells.
+  **Needs 12 hours and 3 increases**, and the monthly track has no outlined
+  cells.
 - [ ] With at least 12 hours and three increases, the monthly track shows amber
   outlined five-percent cells, and the popover, Overview card, and band monthly
   detail agree on **At reset X–Y%** and one confidence word.

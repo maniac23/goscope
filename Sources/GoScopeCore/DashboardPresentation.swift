@@ -188,7 +188,12 @@ public struct MeterBandItem: Equatable, Sendable {
             cells: row.cells,
             attentionTone: row.attentionTone,
             detailText: detail,
-            accessibilityLabel: "\(window.accessibleLabel), \(row.percent) percent used. \(row.resetText). \(freshness)."
+            accessibilityLabel: [
+                "\(window.accessibleLabel), \(row.percent) percent used. \(row.resetText). \(freshness).",
+                forecast
+            ]
+            .compactMap { $0 }
+            .joined(separator: " ")
         )
     }
 

@@ -33,6 +33,7 @@ Orientation before opening a large file. Paths are from the repo root.
 | Usage history totals, days, model rows, status | `Sources/GoScopeCore/HistoryPresentation.swift` |
 | Models ranking, filtering, grouping, share, trend | `Sources/GoScopeCore/ModelsPresentation.swift` |
 | Live meter and compact band | `Sources/GoScopeCore/MeterPresentation.swift`, `Sources/GoScopeCore/StatusDerivation.swift` |
+| Monthly forecast engine and copy | `Sources/GoScopeCore/MonthlyForecast.swift` |
 | Catalog fetch, parse, and cadence | `Sources/GoScopeCore/ModelCatalog.swift`, `Sources/GoScopeCore/API.swift` |
 | Usage record shape and token totals | `Sources/GoScopeCore/UsageRecord.swift` |
 | Observable store and refresh policy | `Sources/GoScopeCore/GoScopeStore.swift` |

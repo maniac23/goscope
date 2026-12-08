@@ -26,7 +26,6 @@ enum Palette {
         lightAlpha: 0.20,
         darkAlpha: 0.24
     )
-    static let forecastCellRing = amber
     static let inset = Color(nsColor: rgb(0x787880, 0.10))
     static let selectedRow = adaptive(
         light: 0x0A84FF,
@@ -212,14 +211,18 @@ enum SurfaceMetrics {
     static let borderWidth: CGFloat = 0.5
 }
 
+/// Geometry shared by every twenty-cell meter track.
+enum MeterCellTokens {
+    /// The amber outline on a forecast cell.
+    static let forecastRingWidth: CGFloat = 1
+}
+
 /// Geometry and the one fill sheen for the Overview allowance cards.
 enum AllowanceCardTokens {
     static let minHeight: CGFloat = 158
     static let trackHeight: CGFloat = 14
     /// The top of a filled cell's top-to-bottom sheen, below the flat tone.
     static let cellSheenTop: CGFloat = 0.68
-    /// The amber outline on a forecast cell.
-    static let forecastRingWidth: CGFloat = 1
 }
 
 /// Fixed geometry for the Overview header and its lower split.

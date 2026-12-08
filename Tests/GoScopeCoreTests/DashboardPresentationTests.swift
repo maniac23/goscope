@@ -253,6 +253,11 @@ struct DashboardPresentationTests {
             presentation.items[1].detailText
                 == "Week · Resets Mon 00:00 local · anchor Mon 00:00 UTC · Updated 2 min ago"
         )
+        #expect(
+            presentation.items[2].accessibilityLabel.contains(
+                "At reset 65–80%, Medium confidence"
+            )
+        )
     }
 
     @Test("band detail dates a reading from an earlier local day and says it is stale")
