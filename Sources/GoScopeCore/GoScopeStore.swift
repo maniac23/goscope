@@ -83,6 +83,25 @@ public final class GoScopeStore {
         statusItemPresentation.state
     }
 
+    /// The monthly forecast for the glance surfaces. It reads stored monthly
+    /// percentages only and recomputes when the readings or the clock change.
+    public func monthlyForecast(
+        now: Date,
+        timeZone: TimeZone = .current
+    ) -> MonthlyForecastState {
+        var readings = recentReadings
+        if let currentReading,
+           !readings.contains(where: { $0.observedAt == currentReading.observedAt })
+        {
+            readings.append(currentReading)
+        }
+        return MonthlyForecastEngine.evaluate(
+            readings: readings,
+            now: now,
+            timeZone: timeZone
+        )
+    }
+
     public var statusWord: String {
         statusItemPresentation.word
     }

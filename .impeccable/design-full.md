@@ -29,6 +29,8 @@ colors:
   separator: "rgba(60, 60, 67, 0.13)"
   cell-empty: "rgba(60, 60, 67, 0.14)"
   cell-empty-dark: "rgba(235, 235, 245, 0.14)"
+  forecast-cell-fill: "rgba(255, 149, 0, 0.20)"
+  forecast-cell-fill-dark: "rgba(255, 159, 10, 0.24)"
   inset: "rgba(120, 120, 128, 0.10)"
   meter-wash-top: "rgba(10, 132, 255, 0.09)"
   meter-wash-top-dark: "rgba(10, 132, 255, 0.20)"
@@ -673,7 +675,7 @@ refresh keeps the previous copy.
 - Do keep the Overview allowance wash single-hue Meter Blue, on the cards only, and keep every filled cell's sheen within its own tone.
 - Do keep the compact meter band off Overview and unchanged on Usage history, Models, and Forecasts.
 - Do show freshness in every data state, and date the last reading when it is not today.
-- Do draw the forecast on the same 5 % scale as the value, as outlined cells.
+- Do draw the forecast on the same 5 % scale as the value, as amber cells with a translucent fill and a 1 pt outline.
 - Do keep Signal Amber for attention and the monthly window only.
 - Do pair every colour with a word; no state is colour-only.
 - Do use Liquid Glass for the popover shell, system type, SF Symbols, and stock control shapes.

@@ -325,7 +325,7 @@ struct MeterPresentationTests {
         #expect(notice?.detail.hasPrefix("All three windows") == true)
     }
 
-    @Test("a reading at a limit suppresses the forecast placeholder")
+    @Test("a reading at a limit suppresses the forecast")
     func limitSuppressesForecast() {
         let limited = PopoverMeterContent.derive(
             connection: .connected,

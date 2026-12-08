@@ -124,7 +124,7 @@ the display states by eye.
 - [x] **No key** explains the read-only key and **Add Key** opens Settings on Connection.
 - [x] **Checking…** shows its text and offers **Open Settings**.
 - [x] Connected with no reading shows **No readings yet** and a **Refresh** action.
-- [x] An error with a last reading keeps the notice above the meter rows and the forecast placeholder.
+- [x] An error with a last reading keeps the notice above the meter rows and the forecast inset.
 - [x] Newly filled cells rise for 180 ms with a 9 ms stagger after a refresh; Reduce Motion shows them immediately.
 - [x] Escape and click-outside close the popover; the status item toggles it.
 - [x] The panel sits under the status item, stays inside the screen, and focus returns sensibly after closing.
@@ -171,7 +171,7 @@ VoiceOver, and both appearances.
 - [x] From the rejected or no-access notice, **Open Settings** lands on Connection with Replace Key ready, and **Open Console** opens the OpenCode Console in the browser.
 - [x] Replacing a rejected key with a valid Read only key closes the key field, returns the popover to the three rows, and removes the status item warning dot without a relaunch.
 - [x] With the monthly window at 84%, the row and status item stay normal; at 85% and 99% the monthly row is amber with the words **Near limit** and the header reads **Near limit · Updated …**; at 100% the row is red with **At limit**, the header reads **At limit · Updated …**, and the item shows the red at-limit dot.
-- [x] A rate-limited 5-hour or weekly window shows a red **At limit** notice naming that window, even when its percentage is below 100, and the monthly forecast placeholder is absent.
+- [x] A rate-limited 5-hour or weekly window shows a red **At limit** notice naming that window, even when its percentage is below 100, and the monthly forecast is absent.
 - [x] An at-limit reading older than fifteen minutes qualifies the claim with **As of HH:mm** (or the date) in the notice, while the header still says **At limit · Updated …**.
 - [x] With more than one window at its limit, the notice names each blocking window (for example **5-hour and monthly**); with all three, it says **All three windows**.
 - [x] The status item shows no percentage in any state, and its warning dot follows 401, limit, 403, stale, offline, near limit, none in that order.
@@ -181,7 +181,7 @@ VoiceOver, and both appearances.
 
 ## Dashboard shell, Overview, and live meter band (#34)
 
-The Overview summary, forecast placeholder, destination placeholders, band
+The Overview summary, forecast display, destination placeholders, band
 labels, band detail formatting, stale/date formatting, rate-limited fills, and
 accessibility labels are covered by deterministic tests in
 `DashboardPresentationTests`. These checks confirm the live window, focus, and
@@ -215,8 +215,8 @@ activation round trip. Run them on a machine where the app can keep focus.
 - [x] Open About from the dashboard, then close the dashboard: GoScope stays
   regular while About remains. Close About: the app returns to accessory mode
   and the status item stays in the menu bar.
-- [x] Overview shows the three windows at full size, the monthly forecast
-  placeholder, and the Usage history, Models, and Forecasts entry rows. Each
+- [x] Overview shows the three windows at full size, the monthly forecast, and
+  the Usage history, Models, and Forecasts entry rows. Each
   row lands on its destination, and unbuilt destinations show honest
   placeholders rather than empty charts.
 - [x] A rejected key or a key without usage access still shows the remaining
@@ -357,10 +357,10 @@ Overview in dark and light at the default window and in dark and light at the
   readings, or an unavailable meter, Overview shows its existing full-width
   panel with the existing copy and recovery actions, no empty card row, and live
   status still in the header.
-- [ ] The forecast keeps its placeholder copy and action, and is suppressed at
-  the monthly limit. When it is absent the ledger uses the full width rather than
-  leaving an empty column. All three destination entries keep their summaries and
-  navigation.
+- [ ] The forecast shows its range and confidence, or its warm-up, stale, or
+  waiting copy, and is suppressed at the monthly limit. When it is absent the
+  ledger uses the full width rather than leaving an empty column. All three
+  destination entries keep their summaries and navigation.
 
 ## Models, A · Ledger (#36)
 
@@ -424,6 +424,33 @@ the "No models match" state. `./scripts/qa-ui.sh` returned exit 2 because the
 LSUIElement status item was not reachable from this session; the AppKit shell
 was driven manually through System Events for the Models page.
 
+## Monthly forecast (#37)
+
+Automated checks: `MonthlyForecastTests` covers the warm-up, pacing, projection
+cap, range construction, five-percent rounding, under-five copy, every
+confidence path, staleness, reset suppression, at-limit suppression, and the
+monthly-only scope with deterministic clocks. `DashboardPresentationTests`
+covers the Overview card and the band detail; `MeterPresentationTests` covers
+limit suppression. These checks remain human-only:
+
+- [ ] With fewer than 12 hours of readings, or fewer than three increases, the
+  popover inset and Overview card read **Not enough history yet** with
+  **Needs 12 hours**, and the monthly track has no outlined cells.
+- [ ] With at least 12 hours and three increases, the monthly track shows amber
+  outlined five-percent cells, and the popover, Overview card, and band monthly
+  detail agree on **At reset X–Y%** and one confidence word.
+- [ ] A stale reading keeps the last range and reads **As of HH:mm · Low
+  confidence**; leaving the app open without a new reading does not grow the
+  range.
+- [ ] At 100% monthly, and when a 5-hour or weekly window is at its limit, no
+  forecast or outlined cell appears.
+- [ ] After the reset instant passes without a new reading, the surfaces read
+  **Waiting for the new month**; the first new reading starts a fresh warm-up
+  and nothing carries across the reset.
+- [ ] VoiceOver reads the forecast headline, confidence, and attribution as one
+  element. Light, Dark, and Increase Contrast keep the amber outline distinct,
+  and the confidence word carries the same meaning without colour.
+
 ## Findings from the #34 QA run
 
 - Verified by AX inspection and window captures: dashboard open/resize, click
@@ -433,8 +460,7 @@ was driven manually through System Events for the Models page.
 - The environment-dependent checks — rejected key or no usage access, the
   disconnected-external-display frame case, Reduce Motion, Increase Contrast,
   Reduce Transparency, and an actual VoiceOver pass — were checked by the user.
-- The monthly band detail currently shows reset and freshness only. Forecast
-  range and confidence in that detail remain with the forecast work in #37.
+- The monthly band detail now includes the forecast range and confidence (#37).
 
 ## Findings from the #31 QA run
 

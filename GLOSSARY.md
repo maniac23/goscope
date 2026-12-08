@@ -75,7 +75,7 @@ The key is valid but its plan cannot read Go usage (the API answers 403). GoScop
 The monthly window is 85–99% used and not already at a limit. It turns the monthly row and the status item amber.
 
 **At limit**
-A usage window is marked rate-limited by the meter or has reached 100% used. The at-limit state names the blocking window or windows, turns the status item red, and suppresses the monthly forecast placeholder.
+A usage window is marked rate-limited by the meter or has reached 100% used. The at-limit state names the blocking window or windows, turns the status item red, and suppresses the monthly forecast.
 
 **Sign-out**
 Removes the API key, all history, and the stored last-check timestamps. App preferences stay.

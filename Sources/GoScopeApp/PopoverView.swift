@@ -101,10 +101,14 @@ struct PopoverView: View {
         case .checking(let message):
             checkingSection(message)
         case .rows(let rows):
-            meterRows(rows, includesForecast: true)
+            let forecast = MonthlyForecastDisplay.derive(
+                store.monthlyForecast(now: now),
+                now: now
+            )
+            meterRows(rows, forecast: forecast)
         case .atLimit(let notice, let rows):
             limitSection(notice)
-            meterRows(rows, includesForecast: false)
+            meterRows(rows, forecast: nil)
         case .unavailable:
             EmptyView()
         }
@@ -221,38 +225,54 @@ struct PopoverView: View {
         action.perform(on: store, openSettings: openSettings)
     }
 
-    private func meterRows(_ rows: [MeterRowDisplay], includesForecast: Bool) -> some View {
+    private func meterRows(
+        _ rows: [MeterRowDisplay],
+        forecast: MonthlyForecastDisplay?
+    ) -> some View {
         VStack(alignment: .leading, spacing: Spacing.inset) {
             ForEach(rows, id: \.window) { row in
-                MeterRowView(row: row)
+                MeterRowView(
+                    row: row,
+                    outlineCells: row.window == .monthly
+                        ? (forecast?.outlinedCells ?? [])
+                        : []
+                )
             }
-            if includesForecast {
-                forecastPlaceholder
+            if let forecast {
+                forecastView(forecast)
             }
         }
     }
 
     // MARK: Forecast
 
-    private var forecastPlaceholder: some View {
-        let forecast = MonthlyForecastPlaceholder.standard
-        return VStack(alignment: .leading, spacing: Spacing.micro) {
+    private func forecastView(_ forecast: MonthlyForecastDisplay) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.micro) {
             Text(forecast.title)
                 .font(.gsMicro)
                 .foregroundStyle(Palette.inkSecondary)
-            HStack {
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.base) {
                 Text(forecast.headline)
                     .font(.gsBody)
                     .foregroundStyle(Palette.ink)
-                Spacer()
+                Spacer(minLength: 8)
+                if let annotation = forecast.annotation {
+                    Text(annotation)
+                        .font(.gsLabel)
+                        .foregroundStyle(Palette.inkSecondary)
+                }
             }
-            Text(forecast.detail)
-                .font(.gsLabel)
-                .foregroundStyle(Palette.inkSecondary)
-                .fixedSize(horizontal: false, vertical: true)
+            if forecast.detail != forecast.annotation {
+                Text(forecast.detail)
+                    .font(.gsLabel)
+                    .foregroundStyle(Palette.inkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .padding(Spacing.base)
         .background(Palette.inset, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(forecast.accessibilityLabel)
     }
 
     // MARK: Footer
@@ -300,6 +320,7 @@ struct PopoverView: View {
 
 struct MeterRowView: View {
     let row: MeterRowDisplay
+    var outlineCells: [Int] = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.none) {
@@ -331,8 +352,12 @@ struct MeterRowView: View {
             }
             .padding(.top, Spacing.gap)
 
-            CellTrack(fractions: row.cells, color: fillColor)
-                .padding(.top, Spacing.tight)
+            CellTrack(
+                fractions: row.cells,
+                color: fillColor,
+                outlineCells: outlineCells
+            )
+            .padding(.top, Spacing.tight)
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(row.accessibilityLabel)
@@ -374,6 +399,8 @@ struct CellTrack: View {
     let color: Color
     var height: CGFloat = 4
     var cellFill: CellFill = .flat
+    /// Five-percent cells that carry the forecast as an outline.
+    var outlineCells: [Int] = []
 
     var body: some View {
         HStack(spacing: Spacing.gap) {
@@ -382,7 +409,8 @@ struct CellTrack: View {
                     fraction: fraction,
                     color: color,
                     index: index,
-                    cellFill: cellFill
+                    cellFill: cellFill,
+                    isOutlined: outlineCells.contains(index)
                 )
             }
         }
@@ -395,6 +423,7 @@ private struct MeterCell: View {
     let color: Color
     let index: Int
     var cellFill: CellFill = .flat
+    var isOutlined = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var fillRise = false
@@ -409,6 +438,15 @@ private struct MeterCell: View {
                     .frame(width: geometry.size.width * fraction)
                     .scaleEffect(y: isRaised ? 1 : 0.35, anchor: .bottom)
                     .opacity(isRaised ? 1 : 0.35)
+                if isOutlined {
+                    RoundedRectangle(cornerRadius: Radius.cell, style: .continuous)
+                        .fill(Palette.forecastCellFill)
+                    RoundedRectangle(cornerRadius: Radius.cell, style: .continuous)
+                        .strokeBorder(
+                            Palette.forecastCellRing,
+                            lineWidth: AllowanceCardTokens.forecastRingWidth
+                        )
+                }
             }
         }
         .frame(maxWidth: .infinity)

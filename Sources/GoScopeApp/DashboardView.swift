@@ -180,6 +180,17 @@ struct MeterBandView: View {
         pinnedWindow ?? focusedWindow ?? hoveredWindow
     }
 
+    /// The band suppresses the forecast at a limit and has none without a reading.
+    private func monthlyForecast(now: Date) -> MonthlyForecastDisplay? {
+        guard let reading = store.currentReading, reading.windowAtLimit == nil else {
+            return nil
+        }
+        return MonthlyForecastDisplay.derive(
+            store.monthlyForecast(now: now),
+            now: now
+        )
+    }
+
     var body: some View {
         TimelineView(.periodic(from: .now, by: StatusDerivation.headerRefreshInterval)) { context in
             let resetFormat = ResetTimeFormat()
@@ -188,6 +199,7 @@ struct MeterBandView: View {
                 connection: store.connection,
                 reading: store.currentReading,
                 isRefreshing: store.isRefreshing,
+                monthlyForecast: monthlyForecast(now: context.date),
                 now: context.date,
                 resetFormat: resetFormat,
                 freshnessFormat: freshnessFormat
@@ -495,9 +507,11 @@ private struct OverviewView: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: StatusDerivation.headerRefreshInterval)) { context in
+            let forecastState = store.monthlyForecast(now: context.date)
             let summary = OverviewSummary.derive(
                 connection: store.connection,
                 reading: store.currentReading,
+                forecastState: forecastState,
                 now: context.date
             )
             // The Overview header and the compact band share one derivation;
@@ -585,7 +599,12 @@ private struct OverviewView: View {
 
             HStack(alignment: .top, spacing: Spacing.base) {
                 ForEach(meterRows(summary), id: \.window) { row in
-                    AllowanceCard(row: row)
+                    AllowanceCard(
+                        row: row,
+                        outlineCells: row.window == .monthly
+                            ? (summary.forecast?.outlinedCells ?? [])
+                            : []
+                    )
                 }
             }
         }
@@ -709,7 +728,7 @@ private struct OverviewView: View {
         }
     }
 
-    private func forecastView(_ forecast: MonthlyForecastPlaceholder) -> some View {
+    private func forecastView(_ forecast: MonthlyForecastDisplay) -> some View {
         VStack(alignment: .leading, spacing: Spacing.tight) {
             HStack(spacing: Spacing.micro) {
                 Image(systemName: "chart.line.uptrend.xyaxis")
@@ -736,7 +755,7 @@ private struct OverviewView: View {
                 openDestination(.forecasts)
             } label: {
                 HStack(spacing: Spacing.micro) {
-                    Text(forecast.actionTitle)
+                    Text("Forecasts")
                     Image(systemName: "chevron.right")
                         .font(.gsLabel)
                 }
@@ -827,6 +846,7 @@ private struct OverviewView: View {
 /// baseline even when reset text wraps.
 private struct AllowanceCard: View {
     let row: MeterRowDisplay
+    var outlineCells: [Int] = []
 
     private var attention: Color? {
         row.attentionTone?.color
@@ -860,7 +880,8 @@ private struct AllowanceCard: View {
                 fractions: row.cells,
                 color: attention ?? Palette.meterBlue,
                 height: AllowanceCardTokens.trackHeight,
-                cellFill: .topSheen
+                cellFill: .topSheen,
+                outlineCells: outlineCells
             )
             .padding(.top, Spacing.gap)
             .accessibilityHidden(true)

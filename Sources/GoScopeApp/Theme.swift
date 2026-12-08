@@ -18,6 +18,15 @@ enum Palette {
     static let greenInk = adaptive(light: 0x1D7A38, dark: 0x30D158)
 
     static let cellEmpty = adaptive(light: 0x3C3C43, dark: 0xEBEBF5, lightAlpha: 0.14, darkAlpha: 0.14)
+    /// A forecast cell keeps the amber outline and a translucent amber wash so
+    /// it reads as a projection rather than measured usage.
+    static let forecastCellFill = adaptive(
+        light: 0xFF9500,
+        dark: 0xFF9F0A,
+        lightAlpha: 0.20,
+        darkAlpha: 0.24
+    )
+    static let forecastCellRing = amber
     static let inset = Color(nsColor: rgb(0x787880, 0.10))
     static let selectedRow = adaptive(
         light: 0x0A84FF,
@@ -209,6 +218,8 @@ enum AllowanceCardTokens {
     static let trackHeight: CGFloat = 14
     /// The top of a filled cell's top-to-bottom sheen, below the flat tone.
     static let cellSheenTop: CGFloat = 0.68
+    /// The amber outline on a forecast cell.
+    static let forecastRingWidth: CGFloat = 1
 }
 
 /// Fixed geometry for the Overview header and its lower split.

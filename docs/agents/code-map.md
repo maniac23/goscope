@@ -15,7 +15,7 @@ Orientation before opening a large file. Paths are from the repo root.
 ## Dashboard pages
 
 - `Sources/GoScopeApp/DashboardView.swift` owns the sidebar, the detail pane, the
-  compact meter band, Overview, and the forecast placeholder. Destination cases
+  compact meter band, Overview, and the forecast display. Destination cases
   live in `Sources/GoScopeCore/DashboardPresentation.swift`.
 - `Sources/GoScopeApp/HistoryView.swift` is the Usage history page and the home of
   the shared `HistoryFormat` helpers at the bottom. Jump by `MARK` or by type name.

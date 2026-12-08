@@ -48,33 +48,10 @@ public enum DashboardDestination: String, CaseIterable, Identifiable, Sendable {
                 "Forecasts",
                 "The monthly projection, the pace behind it, and the method.",
                 "The Forecasts page is not here yet",
-                "The Forecasts page arrives with the monthly forecast engine. The Overview already reserves the monthly forecast area."
+                "The Forecasts page arrives with the chart and method. The monthly range already appears on the Overview and in the band."
             )
         }
     }
-}
-
-/// The self-contained monthly forecast area shown until the forecast engine
-/// ships. It never mentions the weekly or five-hour windows.
-public struct MonthlyForecastPlaceholder: Equatable, Sendable {
-    public let title: String
-    public let headline: String
-    public let detail: String
-    public let actionTitle: String
-
-    public init(
-        title: String = "Monthly forecast",
-        headline: String = "Forecast not available yet",
-        detail: String = "This release reserves the monthly forecast area. The projection arrives in a later update.",
-        actionTitle: String = "Forecasts"
-    ) {
-        self.title = title
-        self.headline = headline
-        self.detail = detail
-        self.actionTitle = actionTitle
-    }
-
-    public static let standard = MonthlyForecastPlaceholder()
 }
 
 /// Everything the Overview renders, derived outside the app target so its copy
@@ -83,8 +60,8 @@ public struct OverviewSummary: Equatable, Sendable {
     public let title: String
     public let subtitle: String
     public let content: PopoverMeterContent
-    /// At limit, the glossary requires the forecast placeholder to be suppressed.
-    public let forecast: MonthlyForecastPlaceholder?
+    /// At limit, ADR 0001 suppresses the forecast; the limit notice says it plainly.
+    public let forecast: MonthlyForecastDisplay?
     public let destinations: [DashboardDestination]
     public let unavailableMessage: String?
 
@@ -98,6 +75,7 @@ public struct OverviewSummary: Equatable, Sendable {
     public static func derive(
         connection: ConnectionState,
         reading: MeterReading?,
+        forecastState: MonthlyForecastState,
         now: Date,
         resetFormat: ResetTimeFormat = ResetTimeFormat(),
         freshnessFormat: FreshnessFormat = FreshnessFormat()
@@ -110,17 +88,18 @@ public struct OverviewSummary: Equatable, Sendable {
             freshnessFormat: freshnessFormat
         )
 
-        let forecast: MonthlyForecastPlaceholder?
+        let forecast: MonthlyForecastDisplay?
         switch content {
         case .rows:
-            forecast = .standard
+            forecast = .derive(
+                forecastState,
+                now: now,
+                freshnessFormat: freshnessFormat
+            )
         case .atLimit:
             forecast = nil
         case .noKey, .checking, .noReadings, .unavailable:
-            forecast = MonthlyForecastPlaceholder(
-                headline: "Forecast paused",
-                detail: "The monthly forecast resumes when GoScope has a live meter reading."
-            )
+            forecast = .paused
         }
 
         return OverviewSummary(
@@ -192,10 +171,15 @@ public struct MeterBandItem: Equatable, Sendable {
         resetFormat: ResetTimeFormat,
         observedAt: Date,
         now: Date,
-        freshnessFormat: FreshnessFormat
+        freshnessFormat: FreshnessFormat,
+        monthlyForecastSummary: String? = nil
     ) -> MeterBandItem {
         let row = MeterRowDisplay(window: window, usage: usage, resetFormat: resetFormat)
         let freshness = freshnessFormat.text(observedAt: observedAt, now: now)
+        let forecast = window == .monthly ? monthlyForecastSummary : nil
+        let detail = [window.bandLabel, row.resetText, freshness, forecast]
+            .compactMap { $0 }
+            .joined(separator: " · ")
 
         return MeterBandItem(
             window: window,
@@ -203,7 +187,7 @@ public struct MeterBandItem: Equatable, Sendable {
             percent: row.percent,
             cells: row.cells,
             attentionTone: row.attentionTone,
-            detailText: "\(window.bandLabel) · \(row.resetText) · \(freshness)",
+            detailText: detail,
             accessibilityLabel: "\(window.accessibleLabel), \(row.percent) percent used. \(row.resetText). \(freshness)."
         )
     }
@@ -244,6 +228,7 @@ public struct MeterBandPresentation: Equatable, Sendable {
         connection: ConnectionState,
         reading: MeterReading?,
         isRefreshing: Bool,
+        monthlyForecast: MonthlyForecastDisplay? = nil,
         now: Date,
         resetFormat: ResetTimeFormat = ResetTimeFormat(),
         freshnessFormat: FreshnessFormat = FreshnessFormat()
@@ -265,7 +250,8 @@ public struct MeterBandPresentation: Equatable, Sendable {
                     resetFormat: resetFormat,
                     observedAt: reading.observedAt,
                     now: now,
-                    freshnessFormat: freshnessFormat
+                    freshnessFormat: freshnessFormat,
+                    monthlyForecastSummary: monthlyForecast?.summary
                 )
             }
         } else {
