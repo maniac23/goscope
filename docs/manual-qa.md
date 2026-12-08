@@ -388,17 +388,18 @@ human-only:
   the amount charged." No other surface calls either value allowance or spend.
 - [ ] Select rows with the pointer and the keyboard. The selected row keeps the
   Meter Blue wash and 2 pt leading bar, and the 288 pt rail updates its header,
-  Requests, Tokens, Share of tokens, List price, input/output mix, active days,
-  and catalog facts. When a filter removes the selected model, selection falls
-  back to the first visible row; when nothing is visible, the rail shows "No
-  model selected" and never keeps stale values.
+  Requests, Tokens, Share of tokens, List price, token mix (Input, Output, and
+  Cache when present), active days, and catalog facts. Selection defaults to the
+  first visible row; when a filter removes it, selection falls back to the first
+  visible row; when nothing is visible, the rail shows "Select a model" with the
+  no-match note and never keeps stale values.
 - [ ] The fourteen-day token trend ends today. A day with no records is a hollow
-  gap, a recorded day with no tokens is a zero bar, and the last label reads
+  3 pt gap, a recorded day with no tokens is a zero bar, and the last label reads
   "Today so far". Missing days never blank the ledger. With the catalog
   unavailable, rows still show export data; missing metadata reads "Not in
-  catalog" or omits the fact rather than estimating it.
+  catalog" and shows em dashes for context and prices rather than estimating.
 - [ ] Open Models with an empty export and with a catalog fetch that fails. The
-  page shows "No model records" and recovery copy, the band still shows its
+  page shows "No model usage yet" and recovery copy, the band still shows its
   own state, and the app does not spin or retry the catalog in a loop. The
   catalog request carries no Authorization header.
 - [ ] In light and dark appearance, the ledger is neutral, the share track is

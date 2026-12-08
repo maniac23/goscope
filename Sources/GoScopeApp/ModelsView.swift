@@ -25,7 +25,11 @@ struct ModelsView: View {
                     grouping: grouping,
                     selectedID: selectedID
                 )
-                let layout = ModelsMetrics.ledgerLayout(forWidth: proxy.size.width)
+                let ledgerWidth = max(
+                    0,
+                    proxy.size.width - ModelsMetrics.railWidth - SurfaceMetrics.borderWidth
+                )
+                let layout = ModelsMetrics.ledgerLayout(forLedgerWidth: ledgerWidth)
 
                 VStack(alignment: .leading, spacing: Spacing.inset) {
                     header
@@ -81,7 +85,7 @@ struct ModelsView: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                .frame(width: 160)
+                .frame(width: ModelsMetrics.rangeWidth)
                 .accessibilityIdentifier("models-range")
             }
 
@@ -137,7 +141,7 @@ struct ModelsView: View {
             }
         }
         .padding(.horizontal, Spacing.base)
-        .frame(width: ModelsMetrics.searchWidth, height: 26)
+        .frame(width: ModelsMetrics.searchWidth, height: ModelsMetrics.controlHeight)
         .background(
             Palette.inset,
             in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
@@ -614,6 +618,7 @@ private struct ModelsTokenTrend: View {
                     VStack(spacing: Spacing.none) {
                         Spacer(minLength: Spacing.none)
                         bar(for: day)
+                            .frame(maxWidth: ModelsMetrics.trendBarMaxWidth)
                     }
                     .frame(maxWidth: .infinity)
                     .frame(height: ModelsMetrics.trendHeight, alignment: .bottom)
@@ -646,7 +651,7 @@ private struct ModelsTokenTrend: View {
         } else {
             Capsule()
                 .strokeBorder(Palette.separator, lineWidth: SurfaceMetrics.borderWidth)
-                .frame(height: 6)
+                .frame(height: ModelsMetrics.trendMissingHeight)
         }
     }
 
@@ -673,15 +678,15 @@ private struct ModelsTokenTrend: View {
 private struct ModelsTokenMix: View {
     let row: ModelUsageRow
 
-    private var parts: [(label: String, value: Int, color: Color)] {
-        var parts = [
-            (label: "Input", value: row.inputTokens, color: ChartPalette.requests),
-            (label: "Output", value: row.outputTokens, color: ChartPalette.tokens),
-        ]
-        if row.cacheTokens > 0 {
-            parts.append((label: "Cache", value: row.cacheTokens, color: Palette.grey))
+    private var parts: [(part: ModelTokenMixPart, color: Color)] {
+        row.tokenMix.map { part in
+            let color: Color = switch part.kind {
+            case .input: ChartPalette.requests
+            case .output: ChartPalette.tokens
+            case .cache: Palette.grey
+            }
+            return (part, color)
         }
-        return parts
     }
 
     var body: some View {
@@ -693,29 +698,29 @@ private struct ModelsTokenMix: View {
                     ForEach(parts.indices, id: \.self) { index in
                         Rectangle()
                             .fill(parts[index].color)
-                            .frame(width: proxy.size.width * fraction(parts[index].value))
+                            .frame(width: proxy.size.width * parts[index].part.share)
                     }
                 }
             }
-            .frame(height: 8)
+            .frame(height: ModelsMetrics.mixHeight)
             .clipShape(Capsule())
 
             VStack(alignment: .leading, spacing: Spacing.tight) {
                 ForEach(parts.indices, id: \.self) { index in
-                    let part = parts[index]
+                    let item = parts[index]
                     HStack(spacing: Spacing.micro) {
                         Circle()
-                            .fill(part.color)
-                            .frame(width: 6, height: 6)
+                            .fill(item.color)
+                            .frame(width: ModelsMetrics.mixDot, height: ModelsMetrics.mixDot)
                             .accessibilityHidden(true)
-                        Text(part.label)
+                        Text(item.part.label)
                             .foregroundStyle(Palette.inkSecondary)
                         Spacer(minLength: Spacing.micro)
-                        Text(HistoryFormat.compact(part.value))
+                        Text(HistoryFormat.compact(item.part.tokens))
                             .foregroundStyle(Palette.ink)
-                        Text(HistoryFormat.percent(fraction(part.value)))
+                        Text(HistoryFormat.percent(item.part.share))
                             .foregroundStyle(Palette.inkTertiary)
-                            .frame(width: 34, alignment: .trailing)
+                            .frame(width: ModelsMetrics.mixPercentWidth, alignment: .trailing)
                     }
                     .font(.gsLabel)
                     .monospacedDigit()
@@ -724,11 +729,6 @@ private struct ModelsTokenMix: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("models-token-mix")
-    }
-
-    private func fraction(_ value: Int) -> Double {
-        guard row.tokens > 0 else { return 0 }
-        return Double(value) / Double(row.tokens)
     }
 }
 
@@ -743,12 +743,9 @@ private struct ModelsCatalogFacts: View {
 
             VStack(alignment: .leading, spacing: Spacing.tight) {
                 fact("Active", "\(row.activeDays) of \(rangeDays) days")
-
-                if catalogIsAvailable, let entry = row.catalog {
-                    fact("Context", entry.contextLimit.map { "\(HistoryFormat.compact($0)) tokens" } ?? "—")
-                    fact("Input", price(entry.inputPricePerMillion))
-                    fact("Output", price(entry.outputPricePerMillion))
-                }
+                fact("Context", row.catalog?.contextLimit.map { "\(HistoryFormat.compact($0)) tokens" } ?? "—")
+                fact("Input", price(row.catalog?.inputPricePerMillion))
+                fact("Output", price(row.catalog?.outputPricePerMillion))
             }
 
             if !catalogIsAvailable {

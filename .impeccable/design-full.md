@@ -35,6 +35,16 @@ colors:
   meter-wash-mid-dark: "rgba(10, 106, 214, 0.06)"
   meter-border-top: "rgba(10, 132, 255, 0.22)"
   meter-border-top-dark: "rgba(10, 132, 255, 0.34)"
+  selected-row: "rgba(10, 132, 255, 0.09)"
+  selected-row-dark: "rgba(10, 132, 255, 0.18)"
+  share-track: "rgba(60, 60, 67, 0.12)"
+  share-track-dark: "rgba(235, 235, 245, 0.20)"
+  group-header: "rgba(60, 60, 67, 0.05)"
+  group-header-dark: "rgba(235, 235, 245, 0.08)"
+  free-tag-fill: "rgba(29, 122, 56, 0.08)"
+  free-tag-fill-dark: "rgba(48, 209, 88, 0.14)"
+  free-tag-stroke: "rgba(29, 122, 56, 0.35)"
+  free-tag-stroke-dark: "rgba(48, 209, 88, 0.50)"
   notice-amber-bg: "rgba(255, 149, 0, 0.12)"
   notice-amber-ink: "#8A5300"
   notice-red-bg: "rgba(255, 59, 48, 0.10)"
@@ -544,8 +554,9 @@ carries the label.
 headers in a scroll view that owns its own height. Hairlines separate rows. It
 fills the width left after the 288 pt rail and never nests a second card. At the
 980 pt minimum window its numeric columns compress (rank 20, requests 58, tokens
-56, share 66 with a 26 pt track, list price 60, 7 pt gaps) until the page passes
-780 pt, then the full 26 / 72 / 70 / 110 / 88 geometry returns.
+56, share 66 with a 26 pt track, list price 60, 7 pt gaps) until the ledger
+itself passes 560 pt wide, then the full 26 / 72 / 70 / 110 / 88 geometry
+returns.
 
 **Model row.** Rank, model name with optional Free tag and a secondary family
 line, requests, tokens, share track with percent, and list price. `Spacing.base`
@@ -564,17 +575,18 @@ footnotes; it scrolls independently of the ledger.
 tokens, and List price, each with a label, 16 pt tabular value, and caption.
 
 **Token trend.** A 76 pt axis-free capsule chart of the selected model's last 14
-days, Chart Teal on its own peak, 2 pt minimum, zero bars at 2 pt, hollow 6 pt
-capsules for days with no records, a closing hairline, then the first date and
-"Today so far".
+days, Chart Teal on its own peak in equal slots capped at 22 pt wide, 2 pt
+minimum, zero bars at 2 pt, hollow 3 pt capsules for days with no records, a
+closing hairline, then the first date and "Today so far".
 
 **Token mix.** One split capsule for input (Meter Blue), output (Chart Teal), and
 cache (neutral grey, only when present), followed by compact count and percent
 for each part.
 
 **Catalog facts.** Active ("N of M days"), Context, Input, and Output per 1M,
-from the public catalog. Unavailable metadata is named, never estimated; a model
-missing from the catalog says "Not in catalog".
+from the public catalog. Unavailable metadata is named and shown as an em dash,
+never estimated; a model missing from the catalog says "Not in catalog" and
+keeps export-derived requests and tokens.
 
 **Free tag.** An 11 pt green-ink capsule on an 8 % / 14 % green fill with a
 hairline green stroke, 5 pt horizontal and 1 pt vertical padding. It never
@@ -642,11 +654,11 @@ and leading bar, with the `.isSelected` trait.
 
 The rail shows the selected model's header, a 2 × 2 stat grid, a 76 pt 14-day
 token trend, token mix, catalog facts, and the share footnote. The trend keeps
-missing days as hollow capsules and zero days as 2 pt bars; it scales against the
-model's own peak and has no axis. The catalog supplies context and unit prices
-only. When the catalog is unavailable it says so and omits those facts rather
-than estimating; a model outside the catalog says "Not in catalog" while keeping
-its export numbers.
+missing days as hollow 3 pt capsules, zero days as 2 pt bars, and bars in equal
+slots capped at 22 pt wide; it scales against the model's own peak and has no
+axis. The catalog supplies context and unit prices only. When the catalog is
+unavailable it says so and shows an em dash rather than estimating; a model
+outside the catalog says "Not in catalog" while keeping its export numbers.
 
 Selection falls back to the first visible row. No matches keeps the ledger and
 rail in place with "No models match" and "Clear filters"; no records shows "No

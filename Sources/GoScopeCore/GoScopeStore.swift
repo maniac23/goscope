@@ -720,17 +720,7 @@ public final class GoScopeStore {
             log.log(.info, source: "catalog", message: "200, \(catalog.entries.count) models")
         } catch let error as APIError {
             guard generation == stateGeneration else { return }
-            let message: String
-            switch error {
-            case .unauthorized: message = "401"
-            case .forbidden: message = "403"
-            case .rateLimited: message = "429"
-            case .badRequest: message = "400"
-            case .serviceUnavailable: message = "404/5xx"
-            case .transport: message = "transport"
-            case .decoding: message = "decoding"
-            }
-            log.log(.error, source: "catalog", message: message)
+            log.log(.error, source: "catalog", message: Self.code(for: error))
         } catch {
             guard generation == stateGeneration else { return }
             log.log(.error, source: "catalog", message: "transport")
@@ -810,17 +800,7 @@ public final class GoScopeStore {
     }
 
     private func logExportFailure(_ error: APIError) {
-        let message: String
-        switch error {
-        case .unauthorized: message = "401"
-        case .forbidden: message = "403"
-        case .rateLimited: message = "429"
-        case .badRequest: message = "400"
-        case .serviceUnavailable: message = "503"
-        case .transport: message = "transport"
-        case .decoding: message = "decoding"
-        }
-        log.log(.error, source: "export", message: message)
+        log.log(.error, source: "export", message: Self.code(for: error))
     }
 
     private func recordCheck(at date: Date, outcome: ConnectionOutcome) {
@@ -830,16 +810,18 @@ public final class GoScopeStore {
     }
 
     private func logFailure(_ error: APIError) {
-        let message: String
+        log.log(.error, source: "meter", message: Self.code(for: error))
+    }
+
+    private static func code(for error: APIError) -> String {
         switch error {
-        case .unauthorized: message = "401"
-        case .forbidden: message = "403"
-        case .rateLimited: message = "429"
-        case .badRequest: message = "400"
-        case .serviceUnavailable: message = "503"
-        case .transport: message = "transport"
-        case .decoding: message = "decoding"
+        case .unauthorized: "401"
+        case .forbidden: "403"
+        case .rateLimited: "429"
+        case .badRequest: "400"
+        case .serviceUnavailable: "503"
+        case .transport: "transport"
+        case .decoding: "decoding"
         }
-        log.log(.error, source: "meter", message: message)
     }
 }

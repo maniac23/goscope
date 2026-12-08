@@ -294,8 +294,14 @@ struct ModelsPresentationTests {
         #expect(row?.familyText == "Not in catalog")
         #expect(row?.hasCatalogMetadata == false)
         #expect(row?.catalog == nil)
-        #expect(presentation.catalogIsAvailable == false)
+        #expect(presentation.catalogIsAvailable)
         #expect(presentation.rows.count == 1)
+
+        let unavailable = Self.derive(
+            records: [Builders.usageRecord(model: "deepseek-v4.1-flash-free")],
+            catalog: nil
+        )
+        #expect(unavailable.catalogIsAvailable == false)
     }
 
     @Test("catalog names win and active days ignore zero-token days")
@@ -317,6 +323,17 @@ struct ModelsPresentationTests {
         #expect(row?.catalog?.contextLimit == 200_000)
     }
 
+    @Test("a successful but empty catalog is still available")
+    func emptyCatalogIsAvailable() {
+        let presentation = Self.derive(
+            records: [Builders.usageRecord(model: "alpha", inputTokens: 10)],
+            catalog: ModelCatalog(entries: [])
+        )
+
+        #expect(presentation.catalogIsAvailable)
+        #expect(presentation.rows.first?.catalog == nil)
+    }
+
     @Test("token mix includes cache tokens in the denominator")
     func tokenMixIncludesCache() {
         let presentation = Self.derive(records: [
@@ -333,7 +350,11 @@ struct ModelsPresentationTests {
         #expect(row?.inputTokens == 10)
         #expect(row?.outputTokens == 20)
         #expect(row?.cacheTokens == 70)
-        #expect(abs((row?.inputShare ?? 0) - 0.1) < 0.000_1)
-        #expect(abs((row?.outputShare ?? 0) - 0.2) < 0.000_1)
+        let shares = Dictionary(
+            uniqueKeysWithValues: (row?.tokenMix ?? []).map { ($0.kind, $0.share) }
+        )
+        #expect(abs((shares[.input] ?? 0) - 0.1) < 0.000_1)
+        #expect(abs((shares[.output] ?? 0) - 0.2) < 0.000_1)
+        #expect(abs((shares[.cache] ?? 0) - 0.7) < 0.000_1)
     }
 }

@@ -12,22 +12,19 @@ struct CatalogRefreshTests {
         StubHTTPTransport { request in
             let path = request.url?.path ?? ""
             if path.contains("models") {
-                let response = HTTPURLResponse(
-                    url: request.url!,
-                    statusCode: modelsStatus,
-                    httpVersion: "HTTP/1.1",
-                    headerFields: ["Content-Type": "application/json"]
-                )!
+                let response = HTTPStub.response(
+                    for: request,
+                    status: modelsStatus,
+                    headers: ["Content-Type": "application/json"]
+                )
                 let data = modelsStatus == 200 ? try Fixtures.models() : Data()
                 return (data, response)
             }
 
-            let response = HTTPURLResponse(
-                url: request.url!,
-                statusCode: 200,
-                httpVersion: "HTTP/1.1",
-                headerFields: ["Content-Type": "application/json"]
-            )!
+            let response = HTTPStub.response(
+                for: request,
+                headers: ["Content-Type": "application/json"]
+            )
             return (try Fixtures.meter(), response)
         }
     }

@@ -35,6 +35,16 @@ colors:
   meter-wash-mid-dark: "rgba(10, 106, 214, 0.06)"
   meter-border-top: "rgba(10, 132, 255, 0.22)"
   meter-border-top-dark: "rgba(10, 132, 255, 0.34)"
+  selected-row: "rgba(10, 132, 255, 0.09)"
+  selected-row-dark: "rgba(10, 132, 255, 0.18)"
+  share-track: "rgba(60, 60, 67, 0.12)"
+  share-track-dark: "rgba(235, 235, 245, 0.20)"
+  group-header: "rgba(60, 60, 67, 0.05)"
+  group-header-dark: "rgba(235, 235, 245, 0.08)"
+  free-tag-fill: "rgba(29, 122, 56, 0.08)"
+  free-tag-fill-dark: "rgba(48, 209, 88, 0.14)"
+  free-tag-stroke: "rgba(29, 122, 56, 0.35)"
+  free-tag-stroke-dark: "rgba(48, 209, 88, 0.50)"
   notice-amber-bg: "rgba(255, 149, 0, 0.12)"
   notice-amber-ink: "#8A5300"
   notice-red-bg: "rgba(255, 59, 48, 0.10)"
@@ -505,7 +515,7 @@ list price 88 pt. The model column takes the remainder. Every numeric cell is
 trailing-aligned and tabular. At the 980 pt minimum window the numeric columns
 compress (rank 20, requests 58, tokens 56, share 66 with a 26 pt track, list
 price 60, and 7 pt gaps) so the model name keeps a readable width; the full
-geometry returns once the page is wider than 780 pt.
+geometry returns once the ledger itself passes 560 pt wide.
 
 A row carries three lines of information at most: rank; the model name with an
 optional Free tag and a secondary family line; then requests, tokens, a share
@@ -537,18 +547,20 @@ hairline: Requests ("in this range"), Tokens ("all token types"), Share of token
 The rail then shows, in order:
 
 1. "Daily tokens / last 14 days": a 76 pt axis-free capsule chart. Bars use Chart
-   Teal and scale against the model's own peak, with a 2 pt minimum. A day with
-   records but no model tokens is a 2 pt zero bar; a day with no record at all is
-   a hollow 6 pt capsule, so a gap stays a gap. A hairline closes the chart, with
-   the first date and "Today so far" beneath it.
+   Teal in equal slots, cap at 22 pt wide, and scale against the model's own
+   peak, with a 2 pt minimum. A day with records but no model tokens is a 2 pt
+   zero bar; a day with no record at all is a hollow 3 pt capsule, so a gap stays
+   a gap. A hairline closes the chart, with the first date and "Today so far"
+   beneath it.
 2. Token mix: one split capsule with input, output, and cache only when cache is
    non-zero. Input is Meter Blue, output Chart Teal, cache neutral grey. Each
    part shows its compact token count and percent of the row's tokens.
 3. Catalog facts: Active ("N of M days" for the selected range), Context, Input,
    and Output per 1M tokens. Values come from the public catalog. When the
-   catalog is unavailable, the block says so and leaves context and unit prices
-   out rather than estimating. When the model is not in the catalog, it shows
-   "Not in catalog" and keeps the export-derived requests and tokens.
+   catalog is unavailable, the block says so and shows an em dash for context
+   and unit prices rather than estimating. When the model is not in the catalog,
+   it says "Not in catalog", shows em dashes for the missing facts, and keeps
+   the export-derived requests and tokens.
 4. Footnotes: the free note when the model is free, then the share note, exactly
    "Share is of recorded tokens in the selected range, never allowance. List
    price is the published token price, not the amount charged."

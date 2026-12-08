@@ -240,6 +240,21 @@ public actor InMemoryUsageRecordStore: UsageRecordStore {
     }
 }
 
+public enum HTTPStub {
+    public static func response(
+        for request: URLRequest,
+        status: Int = 200,
+        headers: [String: String] = [:]
+    ) -> HTTPURLResponse {
+        HTTPURLResponse(
+            url: request.url!,
+            statusCode: status,
+            httpVersion: "HTTP/1.1",
+            headerFields: headers
+        )!
+    }
+}
+
 public actor StubHTTPTransport: HTTPTransport {
     public typealias Handler = @Sendable (URLRequest) async throws -> (Data, HTTPURLResponse)
 

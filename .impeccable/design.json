@@ -826,7 +826,7 @@
       "name": "Model ledger",
       "kind": "container",
       "refersTo": "model-ledger",
-      "description": "The ranked half of Models: a column header then model rows or group headers in an independent scroll view. Fills the width left after the 288 pt detail rail; at the 980 pt minimum the numeric columns compress (20/58/56/66/60, 7 pt gaps) until the page passes 780 pt.",
+      "description": "The ranked half of Models: a column header then model rows or group headers in an independent scroll view. Fills the width left after the 288 pt detail rail; at the 980 pt minimum the numeric columns compress (20/58/56/66/60, 7 pt gaps) until the ledger itself passes 560 pt wide, then the full geometry returns.",
       "html": "<div class=\"ds-ledger\"><div class=\"ds-ledger-head\"><span>#</span><span>Model</span><span>Requests</span><span>Tokens</span><span>Share</span><span>List price</span></div><div class=\"ds-ledger-row\"><b>1</b><span>DeepSeek V4.1 Flash</span><span>812</span><span>5.5M</span><span>47%</span><span>$12.84</span></div></div>",
       "css": ".ds-models{font-family:-apple-system,BlinkMacSystemFont,\"SF Pro Text\",sans-serif;color:#1D1D1F;font-size:12px}\n.ds-ledger{width:620px;border-top:.5px solid rgba(60,60,67,.13)}\n.ds-ledger-head,.ds-ledger-row{display:grid;grid-template-columns:26px 1fr 72px 70px 110px 88px;gap:9px;align-items:center;padding:7px 9px;font-variant-numeric:tabular-nums}\n.ds-ledger-head{font-size:11px;color:rgba(60,60,67,.42);border-bottom:.5px solid rgba(60,60,67,.13)}\n.ds-ledger-head span:first-child,.ds-ledger-head span:nth-child(n+3){text-align:right}\n.ds-ledger-row{border-bottom:.5px solid rgba(60,60,67,.13);color:#6E6E73}\n.ds-ledger-row b{font-size:11px;font-weight:400;color:rgba(60,60,67,.42);text-align:right}\n.ds-ledger-row span:nth-child(n+3){text-align:right}"
     },
@@ -866,7 +866,7 @@
       "name": "Token trend",
       "kind": "data-card",
       "refersTo": "token-trend",
-      "description": "76 pt axis-free capsule chart of the selected model's last 14 days, Chart Teal scaled to its own peak with a 2 pt minimum. Missing days are hollow 6 pt capsules and zero days are 2 pt bars; first date and 'Today so far' sit below a hairline.",
+      "description": "76 pt axis-free capsule chart of the selected model's last 14 days, Chart Teal in equal slots capped at 22 pt wide, scaled to its own peak with a 2 pt minimum. Missing days are hollow 3 pt capsules and zero days are 2 pt bars; first date and 'Today so far' sit below a hairline.",
       "html": "<div class=\"ds-trend\"><span>Daily tokens</span><em>last 14 days</em><div class=\"ds-bars\"><i style=\"height:18px\"></i><i style=\"height:44px\"></i><i style=\"height:30px\"></i><i class=\"gap\"></i><i style=\"height:60px\"></i><i style=\"height:24px\"></i><i style=\"height:2px\"></i><i style=\"height:52px\"></i><i style=\"height:34px\"></i><i style=\"height:40px\"></i><i style=\"height:28px\"></i><i style=\"height:50px\"></i><i style=\"height:36px\"></i><i style=\"height:46px\"></i></div><div class=\"ds-axis\"><span>Nov 21</span><span>Today so far</span></div></div>",
       "css": ".ds-models{font-family:-apple-system,BlinkMacSystemFont,\"SF Pro Text\",sans-serif;color:#1D1D1F;font-size:12px}\n.ds-trend{width:266px}\n.ds-trend>span{font-size:11px;color:#6E6E73}\n.ds-trend>em{font-size:11px;font-style:normal;color:rgba(60,60,67,.42);margin-left:4px}\n.ds-bars{display:flex;align-items:flex-end;gap:2px;height:76px;margin-top:4px;border-bottom:.5px solid rgba(60,60,67,.13);padding-bottom:0}\n.ds-bars i{flex:1;border-radius:3px;background:#009E96}\n.ds-bars .gap{height:6px;background:transparent;border:.5px solid rgba(60,60,67,.13)}\n.ds-axis{display:flex;justify-content:space-between;margin-top:4px;font-size:11px;color:rgba(60,60,67,.42)}"
     },
@@ -882,7 +882,7 @@
       "name": "Catalog facts",
       "kind": "data-row",
       "refersTo": "catalog-facts",
-      "description": "Active ('N of M days'), Context, Input, and Output per 1M from the public catalog. Unavailable metadata is named, never estimated; a model outside the catalog says 'Not in catalog'.",
+      "description": "Active ('N of M days'), Context, Input, and Output per 1M from the public catalog. Unavailable metadata is named and shown as an em dash, never estimated; a model outside the catalog says 'Not in catalog'.",
       "html": "<div class=\"ds-facts\"><span>Catalog</span><em>published metadata</em><div><span>Active</span><b>5 of 7 days</b></div><div><span>Context</span><b>1M tokens</b></div><div><span>Input</span><b>$0.15 / 1M</b></div><div><span>Output</span><b>$0.60 / 1M</b></div></div>",
       "css": ".ds-models{font-family:-apple-system,BlinkMacSystemFont,\"SF Pro Text\",sans-serif;color:#1D1D1F;font-size:12px}\n.ds-facts{width:266px;font-size:11px}\n.ds-facts>span{color:#6E6E73}\n.ds-facts>em{font-style:normal;color:rgba(60,60,67,.42);margin-left:4px}\n.ds-facts>div{display:flex;justify-content:space-between;gap:9px;margin-top:7px;color:#6E6E73}\n.ds-facts b{font-weight:400;color:#1D1D1F;font-variant-numeric:tabular-nums}"
     },

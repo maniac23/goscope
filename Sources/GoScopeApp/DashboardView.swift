@@ -134,16 +134,9 @@ private struct DashboardDetailView: View {
                     .frame(height: SurfaceMetrics.borderWidth)
             }
             if navigation.destination == .models {
-                GeometryReader { proxy in
-                    ModelsView(store: store)
-                        .frame(
-                            width: proxy.size.width,
-                            height: proxy.size.height,
-                            alignment: .topLeading
-                        )
-                }
-                .padding(Spacing.frame)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                ModelsView(store: store)
+                    .padding(Spacing.frame)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             } else {
                 ScrollView {
                     destinationContent

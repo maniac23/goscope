@@ -38,6 +38,21 @@ public struct ModelTrendDay: Equatable, Sendable, Identifiable {
     public var id: Date { date }
 }
 
+public struct ModelTokenMixPart: Equatable, Sendable, Identifiable {
+    public enum Kind: String, Equatable, Sendable {
+        case input
+        case output
+        case cache
+    }
+
+    public let kind: Kind
+    public let label: String
+    public let tokens: Int
+    public let share: Double
+
+    public var id: Kind { kind }
+}
+
 public struct ModelUsageRow: Equatable, Sendable, Identifiable {
     /// Models are grouped by name, matching the usage-history summary.
     public let id: String
@@ -52,11 +67,11 @@ public struct ModelUsageRow: Equatable, Sendable, Identifiable {
     public let outputTokens: Int
     public let cacheTokens: Int
     public let listPriceUSD: Double
-    public let share: Double
+    public fileprivate(set) var share: Double
     public let activeDays: Int
     public let trend: [ModelTrendDay]
     public let catalog: ModelCatalogEntry?
-    public let rank: Int
+    public fileprivate(set) var rank: Int
 
     public var hasCatalogMetadata: Bool {
         catalog?.hasMetadata == true
@@ -66,14 +81,24 @@ public struct ModelUsageRow: Equatable, Sendable, Identifiable {
         family ?? "Not in catalog"
     }
 
-    public var inputShare: Double {
-        guard tokens > 0 else { return 0 }
-        return Double(inputTokens) / Double(tokens)
-    }
+    public var tokenMix: [ModelTokenMixPart] {
+        func part(_ kind: ModelTokenMixPart.Kind, _ label: String, _ value: Int) -> ModelTokenMixPart {
+            ModelTokenMixPart(
+                kind: kind,
+                label: label,
+                tokens: value,
+                share: tokens > 0 ? Double(value) / Double(tokens) : 0
+            )
+        }
 
-    public var outputShare: Double {
-        guard tokens > 0 else { return 0 }
-        return Double(outputTokens) / Double(tokens)
+        var parts = [
+            part(.input, "Input", inputTokens),
+            part(.output, "Output", outputTokens),
+        ]
+        if cacheTokens > 0 {
+            parts.append(part(.cache, "Cache", cacheTokens))
+        }
+        return parts
     }
 }
 
@@ -245,25 +270,10 @@ public struct ModelsPresentation: Equatable, Sendable {
         }
 
         let ranked = built.enumerated().map { index, row in
-            ModelUsageRow(
-                id: row.id,
-                model: row.model,
-                provider: row.provider,
-                name: row.name,
-                family: row.family,
-                isFree: row.isFree,
-                requests: row.requests,
-                tokens: row.tokens,
-                inputTokens: row.inputTokens,
-                outputTokens: row.outputTokens,
-                cacheTokens: row.cacheTokens,
-                listPriceUSD: row.listPriceUSD,
-                share: totalTokens > 0 ? Double(row.tokens) / Double(totalTokens) : 0,
-                activeDays: row.activeDays,
-                trend: row.trend,
-                catalog: row.catalog,
-                rank: index + 1
-            )
+            var row = row
+            row.share = totalTokens > 0 ? Double(row.tokens) / Double(totalTokens) : 0
+            row.rank = index + 1
+            return row
         }
 
         let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -312,7 +322,7 @@ public struct ModelsPresentation: Equatable, Sendable {
             topThreeShare: totalTokens > 0 ? Double(topThreeTokens) / Double(totalTokens) : 0,
             recordedDays: recordedDays.count,
             missingDays: missingDays,
-            catalogIsAvailable: catalog?.isEmpty == false
+            catalogIsAvailable: catalog != nil
         )
     }
 

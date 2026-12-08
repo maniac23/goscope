@@ -240,9 +240,17 @@ enum ModelsMetrics {
     static let tokensWidth: CGFloat = 70
     static let shareWidth: CGFloat = 110
     static let priceWidth: CGFloat = 88
+    static let rangeWidth: CGFloat = 160
+    static let controlHeight: CGFloat = 26
     static let searchWidth: CGFloat = 250
     static let familyWidth: CGFloat = 142
     static let groupingWidth: CGFloat = 162
+    static let mixHeight: CGFloat = 8
+    static let mixDot: CGFloat = 6
+    static let mixPercentWidth: CGFloat = 34
+    static let trendBarMaxWidth: CGFloat = 22
+    static let trendMissingHeight: CGFloat = 3
+    static let regularMinimumLedgerWidth: CGFloat = 560
     static let selectedBarWidth: CGFloat = 2
     static let freeTagHorizontal: CGFloat = 5
     static let freeTagVertical: CGFloat = 1
@@ -270,8 +278,8 @@ enum ModelsMetrics {
         columnSpacing: Spacing.tight
     )
 
-    static func ledgerLayout(forWidth width: CGFloat) -> LedgerLayout {
-        width < 780 ? compactLayout : regularLayout
+    static func ledgerLayout(forLedgerWidth width: CGFloat) -> LedgerLayout {
+        width < regularMinimumLedgerWidth ? compactLayout : regularLayout
     }
 }
 
