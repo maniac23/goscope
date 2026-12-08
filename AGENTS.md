@@ -14,6 +14,10 @@ Five canonical roles; each label string equals its role name. See `docs/agents/t
 
 Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
 
+### Code map
+
+Where the shell, dashboard pages, Core presentation, Theme tokens, test support, and QA scripts live: `docs/agents/code-map.md`.
+
 ## Checks
 
 Run `./scripts/check.sh` before saying done. It runs the tests, lints design

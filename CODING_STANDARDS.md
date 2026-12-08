@@ -52,6 +52,11 @@ local switches or `Date()` in the view.
 - `DESIGN.md` frontmatter tokens are normative. Views use the tokens in
   `Theme.swift`; do not introduce raw colour, font, spacing, or radius literals
   when a token exists.
+- A raw `.frame` size is fine for one-off alignment. When a value is part of a
+  reusable component's anatomy or appears in more than one place — a rail,
+  column, control, icon, chart, or track — name it in the matching `*Metrics`
+  enum in `Theme.swift` and use the token. Do not repeat the same geometry
+  literal across sibling rows or views.
 - The popover shell uses `panelSurface()`, the one custom Liquid Glass plane.
   Primary actions use `PrimaryActionButton` (`.glassProminent` with the meter
   tint). Keep data surfaces (meter tracks, notices, forecast inset, Settings
