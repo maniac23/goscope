@@ -169,6 +169,35 @@ struct StoreTests {
         #expect(store.glanceMonthlyForecast(now: Builders.defaultDate) == nil)
     }
 
+    @Test("the Forecasts page shares the glance forecast state")
+    func forecastPageSharesGlanceState() async {
+        let reset = Builders.utcDay("2026-12-12")
+        let now = Builders.utcDay("2026-12-08")
+        let readings = Builders.monthlySeries(
+            [10, 20, 40],
+            from: "2026-12-06",
+            resetsAt: reset
+        )
+        let store = StoreFactory.make(
+            transport: StubHTTPTransport(status: 200, data: Data()),
+            credentials: FakeCredentialStore(storedKey: "sk-test-1234"),
+            preferences: FakePreferenceStore(lastCheckOutcome: .offline),
+            history: InMemoryMeterReadingStore(readings),
+            clock: ManualClock(now)
+        )
+
+        await store.start()
+
+        let utc = TimeZone(identifier: "UTC")!
+        let page = store.forecastPage(now: now, timeZone: utc)
+        let glance = store.glanceMonthlyForecast(now: now, timeZone: utc)
+
+        #expect(page.state == .ready)
+        #expect(page.hero?.headline == glance?.headline)
+        #expect(page.hero?.confidence == glance?.confidence)
+        #expect(page.hero?.headline == "At reset 80% to 100%+")
+    }
+
     @Test("a limit in any window suppresses the glance forecast")
     func glanceForecastSuppressesAtAnyLimit() async {
         let data = Data(

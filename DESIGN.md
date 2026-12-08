@@ -587,3 +587,58 @@ The page keeps the standard export freshness, retry, waiting, unauthorized, and
 unavailable states in the ledger and rail rather than replacing them with
 placeholders. Numbers use the same compact and money formatting as Usage history.
 
+## Forecasts
+
+Forecasts is one full-width scrolling column under the unchanged compact meter
+band. It renders `ForecastPagePresentation`, which is built from the same
+`MonthlyForecastState` and stored readings as the popover, the band, and the
+Overview card; the page never recalculates the forecast. Groups are separated by
+`Spacing.section` (22 pt).
+
+Anatomy, in order:
+
+1. Page header: "Forecasts" and the method subtitle.
+2. A state notice for warm-up, a same-day range that is not ready, waiting after
+   reset, monthly at-limit, blocked meter, or a stale last forecast.
+3. Hero card: the eyebrow, a confidence chip, the range at 26 pt, the plain
+   verdict, and the reset with days remaining. A stale forecast reads "Last
+   forecast" and carries its "As of" time in the card and the notice.
+4. "Monthly usage" chart card with the observed, projection, and range legend.
+5. "This month" meta: readings in the segment, the observed span, last-read
+   freshness, and the pace since reset or first reading beside the last 24 h.
+6. "How to read it": what the forecast uses, why it has a range, and what it is
+   not.
+
+### Forecast chart
+
+The chart is a single 220 pt chart area inside an inset card. The observed line is
+Meter Blue at 2 pt with 4 pt points. The projection is a dashed amber line from
+the latest reading to the reset. The range band is the same translucent amber as
+a forecast cell, drawn between the slow and fast edges. Today is a dashed
+neutral vertical marker; Reset is a solid ink marker at the right edge. The
+vertical axis labels 0 %, 50 %, 100 %, and the rounded step top when the
+projection passes 100 %. The start date sits under the left edge and "Reset"
+under the right.
+
+The chart draws the same five-percent scale as the meter: the projection is not
+capped, so a value above 100 % raises the axis and lets the reader see it. It has
+no entrance animation, so Reduce Motion needs no separate path. The whole card
+is one accessibility element with a sentence naming the reading count, the
+observed span, and the projected range. Stale charts are labelled "Last monthly
+usage chart" and never read as current.
+
+### Forecast states
+
+Warm-up keeps the observed line, with no projection or band, and says what the
+forecast needs. A same-day forecast before the first complete day says the range
+is not ready and draws no band. Waiting after a reset shows no chart and never
+carries the old segment forward. At limit replaces the hero with the red at-limit notice and
+keeps the observed line only. A blocked meter pauses the page with the reason
+instead of reusing an old range. A stale forecast keeps its last range, labels
+it "Last forecast", forces Low confidence, and puts the as-of time in an amber
+notice.
+
+When a projection reaches 100 %, the verdict says usage would run out before
+the monthly reset. It never names a date for reaching the limit, and the method
+block repeats that the forecast cannot predict one.
+

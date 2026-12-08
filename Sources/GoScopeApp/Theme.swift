@@ -297,6 +297,29 @@ enum ModelsMetrics {
     }
 }
 
+/// Fixed geometry for the Forecasts page chart and meta grid.
+enum ForecastMetrics {
+    static let chartHeight: CGFloat = 220
+    static let plotLeading: CGFloat = 52
+    static let plotTrailing: CGFloat = 14
+    static let plotTop: CGFloat = 14
+    static let plotBottom: CGFloat = 28
+    static let pointDiameter: CGFloat = 4
+    static let observedLineWidth: CGFloat = 2
+    static let projectionLineWidth: CGFloat = 1.5
+    static let markerLineWidth: CGFloat = 1
+    static let gridLineWidth: CGFloat = 0.5
+    static let projectionDash: [CGFloat] = [5, 4]
+    static let markerDash: [CGFloat] = [3, 3]
+    static let axisLabelWidth: CGFloat = 40
+    static let markerLabelY: CGFloat = 12
+    static let legendSwatchWidth: CGFloat = 14
+    static let legendSwatchHeight: CGFloat = 2
+    static let legendBandHeight: CGFloat = 8
+    static let confidenceChipHorizontal: CGFloat = 7
+    static let confidenceChipVertical: CGFloat = 2
+}
+
 private struct PanelSurface: ViewModifier {
     private var shape: RoundedRectangle {
         RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)

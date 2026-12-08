@@ -463,6 +463,42 @@ human-only:
   element. Light, Dark, and Increase Contrast keep the amber outline distinct,
   and the confidence word carries the same meaning without colour.
 
+## Forecasts page (#38)
+
+Automated checks: `ForecastPresentationTests` covers the ready hero, the four
+meta facts, the observed/projection/band chart geometry and markers, the 100%
+verdict and method copy, warm-up, stale, at-limit, waiting, and blocked-meter
+states, a same-day range-not-ready state, and agreement with
+`MonthlyForecastDisplay`. `StoreTests.forecastPageSharesGlanceState` proves the
+page and the glance surfaces read one forecast state. `DashboardPresentationTests`
+covers the built destination summaries. Agent run on 8 Dec 2026:
+`./scripts/qa-window.sh --destination forecasts --size 1200x800 --position 80,80
+--keep-open` captured the live page in Dark and Light. The hero read **At reset
+35–85%** with **Medium confidence**, the chart showed the observed line, the
+dashed projection, the amber band, and both markers, and the four meta facts fit
+on one row. `./scripts/qa-ui.sh` was skipped because System Events saw 0 menu
+bars in that session (environment SKIP, not an app failure). The long-range,
+Reduce Motion, and VoiceOver checks remain human-only:
+
+- [ ] The chart draws the observed line, the dashed projection to the reset, the
+  amber range band, the dashed Today marker, and the solid Reset marker. The
+  observed points and the projection meet at the latest reading.
+- [ ] A long range, including one whose fast end passes 100%, raises the axis to
+  its rounded step, keeps the band inside the plot, and still reads as a range
+  rather than a single line; a projection above 100% never clips at the top.
+- [ ] With Reduce Motion on, the page renders the full chart immediately with no
+  entrance animation or stagger. Light and Dark both keep the amber projection
+  distinct from the blue observed line and the neutral markers.
+- [ ] VoiceOver reads the chart card as one element naming the reading count,
+  the observed span, and the projected range. The hero reads as one element with
+  its range, confidence, verdict, reset, and days remaining.
+- [ ] Warm-up keeps the observed line with no projection or band; a same-day
+  forecast before the first complete day says **Range not ready**; waiting after
+  a reset shows no chart; at limit shows the red notice and the observed line
+  only; a blocked meter pauses the page; a stale forecast reads **Last forecast**
+  with an **As of** time in an amber notice and never presents the last range as
+  current.
+
 ## Findings from the #34 QA run
 
 - Verified by AX inspection and window captures: dashboard open/resize, click

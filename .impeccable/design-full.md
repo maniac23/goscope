@@ -671,6 +671,38 @@ model usage yet". Neither state invents a row or blanks the page. The catalog is
 fetched at launch and about daily without a key and kept in memory; a failed
 refresh keeps the previous copy.
 
+## Forecasts
+
+Forecasts is one full-width scrolling column under the unchanged compact meter
+band. It renders the same monthly forecast state as the popover, band, and
+Overview card; the chart scale and every label are derived in Core. Groups are
+separated by 22 pt.
+
+Anatomy: page header; a state notice when no current range exists; a hero card
+with the eyebrow, confidence chip, range at 26 pt, plain verdict, reset, and days
+remaining; a 220 pt "Monthly usage" chart card with its legend; a "This month"
+meta grid for readings, observed span, last read, and pace; and a "How to read
+it" block covering the method, the range, and what the forecast is not.
+
+The chart draws the observed line in Meter Blue at 2 pt with 4 pt points, a
+dashed amber projection to the reset, and a translucent amber band between the
+slow and fast edges. Today is a dashed neutral marker; Reset is a solid ink
+marker at the right edge. The axis labels 0 %, 50 %, 100 %, and the rounded step
+top when the projection passes 100 %. The start date sits under the left edge.
+The chart has no entrance animation, so Reduce Motion needs no separate path,
+and the whole card is one accessibility element describing the readings and the
+projected range.
+
+Warm-up keeps the observed line with no projection or band. A same-day forecast
+before the first complete day explains that the range is not ready and draws no
+band. Waiting after a reset shows no chart and never carries the old segment
+forward. At limit replaces the hero with the red notice and keeps only the
+observed line. A blocked meter pauses the page with the reason instead of
+reusing a range. A stale forecast keeps its last range, reads "Last forecast",
+forces Low confidence, and puts the as-of time in an amber notice. A projection
+at 100 % says usage would run out before the monthly reset and never names a
+date.
+
 ## Do's and Don'ts
 
 - Do present the three windows at equal weight; the reader compares, the design does not rank.

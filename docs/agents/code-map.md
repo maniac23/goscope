@@ -25,6 +25,10 @@ Orientation before opening a large file. Paths are from the repo root.
 - `Sources/GoScopeApp/ModelsView.swift` is the Models ledger and its detail rail.
   The page-local leaf views follow the `MARK: - Ledger` and `MARK: - Detail rail`
   sections.
+- `Sources/GoScopeApp/ForecastsView.swift` is the Forecasts page: hero, state
+  notice, monthly chart, meta, and method. Its chart geometry lives in
+  `ForecastMetrics` in `Theme.swift`; all state, range copy, and chart data come
+  from `ForecastPagePresentation`.
 - A page receives the store, asks Core for a presentation, and renders it. Do
   not derive status, refresh eligibility, or clock-dependent labels in a view.
 
@@ -37,6 +41,7 @@ Orientation before opening a large file. Paths are from the repo root.
 | Models ranking, filtering, grouping, share, trend | `Sources/GoScopeCore/ModelsPresentation.swift` |
 | Live meter and compact band | `Sources/GoScopeCore/MeterPresentation.swift`, `Sources/GoScopeCore/StatusDerivation.swift` |
 | Monthly forecast engine and copy | `Sources/GoScopeCore/MonthlyForecast.swift` |
+| Forecasts page state, chart data, and range copy | `Sources/GoScopeCore/ForecastPresentation.swift` |
 | Catalog fetch, parse, and cadence | `Sources/GoScopeCore/ModelCatalog.swift`, `Sources/GoScopeCore/API.swift` |
 | Usage record shape and token totals | `Sources/GoScopeCore/UsageRecord.swift` |
 | Observable store and refresh policy | `Sources/GoScopeCore/GoScopeStore.swift` |
@@ -45,7 +50,7 @@ Orientation before opening a large file. Paths are from the repo root.
 
 Read `DESIGN.md` first; its frontmatter is normative. `Sources/GoScopeApp/Theme.swift`
 holds `Palette`, `ChartPalette`, `Spacing`, `Radius`, `SurfaceMetrics`, and the
-per-surface metrics (`OverviewMetrics`, `ModelsMetrics`). Put load-bearing
+per-surface metrics (`OverviewMetrics`, `ModelsMetrics`, `ForecastMetrics`). Put load-bearing
 geometry for reusable components there, not inline in a view.
 
 ## Tests and fixtures

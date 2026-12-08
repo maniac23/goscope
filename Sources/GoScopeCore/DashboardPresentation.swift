@@ -1,7 +1,7 @@
 import Foundation
 
 /// The four dashboard destinations. Overview is the landing page; the other
-/// three are peers in the sidebar and are built in later slices.
+/// three are peers in the sidebar.
 public enum DashboardDestination: String, CaseIterable, Identifiable, Sendable {
     case overview
     case usageHistory
@@ -15,41 +15,19 @@ public enum DashboardDestination: String, CaseIterable, Identifiable, Sendable {
     /// The one-line description used by the Overview entries and the sidebar.
     public var summary: String? { descriptor.summary }
 
-    /// A destination that has not been built yet says so plainly.
-    public var placeholderTitle: String? { descriptor.placeholderTitle }
-
-    public var placeholderDetail: String? { descriptor.placeholderDetail }
-
-    private var descriptor: (
-        title: String,
-        summary: String?,
-        placeholderTitle: String?,
-        placeholderDetail: String?
-    ) {
+    private var descriptor: (title: String, summary: String?) {
         switch self {
         case .overview:
-            ("Overview", nil, nil, nil)
+            ("Overview", nil)
         case .usageHistory:
             (
                 "Usage history",
-                "Requests and tokens by local day, from the OpenCode usage export.",
-                nil,
-                nil
+                "Requests and tokens by local day, from the OpenCode usage export."
             )
         case .models:
-            (
-                "Models",
-                "Models used this month, ranked by tokens.",
-                "The Models page is not here yet",
-                "The Models page arrives with the OpenCode usage export. It will rank models by tokens, never by allowance."
-            )
+            ("Models", "Models used this month, ranked by tokens.")
         case .forecasts:
-            (
-                "Forecasts",
-                "The monthly projection, the average behind it, and the method.",
-                "The Forecasts page is not here yet",
-                "The Forecasts page arrives with the chart and method. The monthly range already appears on the Overview and in the band."
-            )
+            ("Forecasts", "The monthly projection, the average behind it, and the method.")
         }
     }
 }

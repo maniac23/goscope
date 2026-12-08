@@ -160,7 +160,7 @@ private struct DashboardDetailView: View {
         case .models:
             ModelsView(store: store)
         case .forecasts:
-            DashboardPlaceholderView(destination: navigation.destination)
+            ForecastsView(store: store)
         }
     }
 }
@@ -932,40 +932,5 @@ private struct AllowanceCardSurface: View {
                     lineWidth: SurfaceMetrics.borderWidth
                 )
             }
-    }
-}
-
-// MARK: - Placeholder
-
-private struct DashboardPlaceholderView: View {
-    let destination: DashboardDestination
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.inset) {
-            Text(destination.title)
-                .font(.gsHeadline)
-                .foregroundStyle(Palette.ink)
-
-            if let title = destination.placeholderTitle,
-               let detail = destination.placeholderDetail {
-                VStack(alignment: .leading, spacing: Spacing.tight) {
-                    Text(title)
-                        .font(.gsTitle)
-                        .foregroundStyle(Palette.ink)
-                    Text(detail)
-                        .font(.gsBody)
-                        .foregroundStyle(Palette.inkSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(Spacing.inset)
-                .frame(maxWidth: 560, alignment: .leading)
-                .background(
-                    Palette.inset,
-                    in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
-                )
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .topLeading)
-        .accessibilityIdentifier("\(destination.rawValue)-page")
     }
 }

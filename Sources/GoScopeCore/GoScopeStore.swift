@@ -89,18 +89,37 @@ public final class GoScopeStore {
         now: Date,
         timeZone: TimeZone = .current
     ) -> MonthlyForecastState {
+        MonthlyForecastEngine.evaluate(
+            readings: forecastReadings,
+            now: now,
+            timeZone: timeZone,
+            periodAnchor: preferences.forecastPeriodAnchor
+        )
+    }
+
+    /// The Forecasts page. It reads the same stored readings and the same
+    /// glance forecast state as the popover, band, and Overview.
+    public func forecastPage(
+        now: Date,
+        timeZone: TimeZone = .current
+    ) -> ForecastPagePresentation {
+        ForecastPagePresentation.derive(
+            connection: connection,
+            reading: currentReading,
+            readings: recentReadings,
+            forecastState: glanceForecastState(now: now, timeZone: timeZone),
+            now: now
+        )
+    }
+
+    private var forecastReadings: [MeterReading] {
         var readings = recentReadings
         if let currentReading,
            !readings.contains(where: { $0.observedAt == currentReading.observedAt })
         {
             readings.append(currentReading)
         }
-        return MonthlyForecastEngine.evaluate(
-            readings: readings,
-            now: now,
-            timeZone: timeZone,
-            periodAnchor: preferences.forecastPeriodAnchor
-        )
+        return readings
     }
 
     /// The forecast state shown by the glance surfaces. Like the popover's

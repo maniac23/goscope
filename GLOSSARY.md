@@ -53,6 +53,9 @@ The percent per day since the current monthly window's reset, or since GoScope's
 **Last 24 h**
 The percent per day over the most recent 24 hours. It is shown beside the Average and is not the projection basis.
 
+**Pace**
+The Average and Last 24 h shown together on the Forecasts page: the projection basis first, then the recent rate as context.
+
 **Projected usage**
 The percent of the monthly allowance the current monthly window is expected to reach at its reset time, computed from the Average. It may exceed 100%; the Forecasts page charts it and the glance surfaces show 100%+.
 

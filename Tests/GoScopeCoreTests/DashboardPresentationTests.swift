@@ -352,19 +352,14 @@ struct DashboardPresentationTests {
 
     // MARK: Destinations
 
-    @Test("only unbuilt destinations carry placeholders")
-    func destinationPlaceholders() {
-        #expect(DashboardDestination.overview.placeholderTitle == nil)
-        #expect(DashboardDestination.overview.placeholderDetail == nil)
-        #expect(DashboardDestination.usageHistory.placeholderTitle == nil)
-        #expect(DashboardDestination.usageHistory.placeholderDetail == nil)
+    @Test("every built destination carries its one-line summary")
+    func destinationSummaries() {
+        #expect(DashboardDestination.overview.summary == nil)
         #expect(DashboardDestination.usageHistory.summary?.contains("local day") == true)
-
-        for destination in [DashboardDestination.models, .forecasts] {
-            #expect(destination.placeholderTitle?.isEmpty == false)
-            #expect(destination.placeholderDetail?.isEmpty == false)
-        }
-        #expect(DashboardDestination.models.placeholderDetail?.contains("never by allowance") == true)
-        #expect(DashboardDestination.forecasts.placeholderDetail?.contains("monthly range already appears") == true)
+        #expect(DashboardDestination.models.summary == "Models used this month, ranked by tokens.")
+        #expect(
+            DashboardDestination.forecasts.summary
+                == "The monthly projection, the average behind it, and the method."
+        )
     }
 }
