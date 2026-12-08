@@ -60,24 +60,11 @@ struct DashboardPresentationTests {
     @Test("Overview shows the same five-percent range and confidence as the forecast")
     func overviewForecastRange() {
         let reset = date("2026-12-20T00:00:00Z")
-        let readings = [
-            Builders.reading(
-                observedAt: date("2026-12-06T00:00:00Z"),
-                monthly: Builders.window(percent: 18, resetsAt: reset)
-            ),
-            Builders.reading(
-                observedAt: date("2026-12-06T12:00:00Z"),
-                monthly: Builders.window(percent: 20, resetsAt: reset)
-            ),
-            Builders.reading(
-                observedAt: date("2026-12-07T00:00:00Z"),
-                monthly: Builders.window(percent: 25, resetsAt: reset)
-            ),
-            Builders.reading(
-                observedAt: date("2026-12-08T00:00:00Z"),
-                monthly: Builders.window(percent: 33, resetsAt: reset)
-            )
-        ]
+        let readings = Builders.monthlySeries(
+            [20, 25, 33],
+            from: "2026-12-06",
+            resetsAt: reset
+        )
         let forecastNow = date("2026-12-08T00:00:00Z")
         let forecastState = MonthlyForecastEngine.evaluate(
             readings: readings,

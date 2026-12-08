@@ -15,11 +15,13 @@ placeholder.
 
 ```sh
 swift test                    # deterministic core + SwiftData tests
+./scripts/test-core.sh --filter MonthlyForecastTests  # fast loop without the App
 ./scripts/check.sh            # tests, design/test/UI lints, build, signature, entitlements, LSUIElement, macOS 26
 ./scripts/build-app.sh        # build, ad-hoc sign, and open GoScope.app
 ./scripts/build-app.sh --no-open
 ./scripts/qa-ui.sh            # build, relaunch, and drive the AppKit shell
 ./scripts/qa-screenshot.sh --menu-bar  # small capture for visual checks
+./scripts/qa-popover.sh --keep-open    # capture just the popover
 ./scripts/qa-window.sh --keep-open     # capture just the dashboard window
 ./scripts/qa-window.sh --destination models --size 1200x800 --position 80,80 --keep-open
 ./scripts/qa-history.sh        # export timestamps, stored rows, and recent export logs

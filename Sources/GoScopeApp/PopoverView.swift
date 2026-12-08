@@ -274,6 +274,7 @@ struct PopoverView: View {
         .background(Palette.inset, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityLabel(forecast.accessibilityLabel)
+        .accessibilityIdentifier("popover-monthly-forecast")
     }
 
     // MARK: Footer

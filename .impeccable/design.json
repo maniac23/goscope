@@ -424,6 +424,36 @@
           "#E5E5EA"
         ]
       },
+      "forecast-cell-fill": {
+        "role": "primary",
+        "displayName": "Forecast Cell Fill",
+        "canonical": "rgba(255, 149, 0, 0.20)",
+        "tonalRamp": [
+          "#2B1A00",
+          "#5C3600",
+          "#8A5300",
+          "#B36F00",
+          "#D98A00",
+          "#FF9500",
+          "#FFB340",
+          "#FFD9A3"
+        ]
+      },
+      "forecast-cell-fill-dark": {
+        "role": "primary",
+        "displayName": "Forecast Cell Fill (Dark)",
+        "canonical": "rgba(255, 159, 10, 0.24)",
+        "tonalRamp": [
+          "#2B1A00",
+          "#5C3600",
+          "#8A5300",
+          "#B36F00",
+          "#DB8B00",
+          "#FF9F0A",
+          "#FFB84D",
+          "#FFDCA8"
+        ]
+      },
       "inset": {
         "role": "neutral",
         "displayName": "Inset Fill",

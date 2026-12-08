@@ -28,6 +28,26 @@ using terms from application "System Events"
     end waitForIdentifier
 end using terms from
 
+using terms from application "System Events"
+    on accessibleText(element)
+        set resultText to ""
+        try
+            set resultText to value of attribute "AXDescription" of element
+        end try
+        if resultText is "" then
+            try
+                set resultText to value of attribute "AXValue" of element
+            end try
+        end if
+        if resultText is "" then
+            try
+                set resultText to value of attribute "AXTitle" of element
+            end try
+        end if
+        return resultText
+    end accessibleText
+end using terms from
+
 on hasDigit(theText)
     if theText is missing value then return false
     set s to theText as text
@@ -44,6 +64,7 @@ set keyField to missing value
 set trigger to missing value
 set offlineButton to missing value
 set dashboardWindow to missing value
+set forecastCheck to "no forecast displayed"
 set oldClipboard to the clipboard
 
 tell application "System Events"
@@ -111,6 +132,19 @@ tell application "System Events"
         set popoverSize to value of attribute "AXSize" of popoverWindow
         set popoverWidth to item 1 of popoverSize
         if popoverWidth is not 360 then error "popover width is " & popoverWidth & ", expected 360"
+
+        -- A forecast is present only when the stored readings are warm. When it
+        -- is, the cells must not be colour-only: the combined element carries the
+        -- range or the named warm-up/waiting state.
+        set forecastElement to my findByIdentifier(popoverWindow, "popover-monthly-forecast")
+        if forecastElement is not missing value then
+            set forecastLabel to my accessibleText(forecastElement)
+            if forecastLabel is "" then error "forecast accessibility label is empty"
+            if forecastLabel does not contain "confidence" and forecastLabel does not contain "history" and forecastLabel does not contain "Waiting" and forecastLabel does not contain "paused" then
+                error "forecast accessibility label does not name its state: " & forecastLabel
+            end if
+            set forecastCheck to "forecast label named its state"
+        end if
 
         set settingsButton to my waitForIdentifier(popoverWindow, "popover-settings", 30)
         if settingsButton is missing value then error "popover Settings button not found"
@@ -327,6 +361,6 @@ tell application "System Events"
         end repeat
         if not statusStillThere then error "status item disappeared after closing the dashboard"
 
-        return "PASS status item, popover width 360, Settings main window, Edit menu, UIElement, key field focus, paste enables Add, Cancel closes, dashboard main window, regular activation round trip, sidebar destinations, sidebar collapse and restore. No key submitted."
+        return "PASS status item, popover width 360, " & forecastCheck & ", Settings main window, Edit menu, UIElement, key field focus, paste enables Add, Cancel closes, dashboard main window, regular activation round trip, sidebar destinations, sidebar collapse and restore. No key submitted."
     end tell
 end tell

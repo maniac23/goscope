@@ -4,6 +4,7 @@ cd "$(dirname "$0")/.."
 
 swift test -q
 ./scripts/lint-design-tokens.sh
+./scripts/lint-design-docs.sh
 ./scripts/lint-tests.sh
 ./scripts/lint-ui.sh
 ./scripts/build-app.sh --no-open

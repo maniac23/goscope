@@ -15,8 +15,11 @@ Orientation before opening a large file. Paths are from the repo root.
 ## Dashboard pages
 
 - `Sources/GoScopeApp/DashboardView.swift` owns the sidebar, the detail pane, the
-  compact meter band, Overview, and the forecast display. Destination cases
-  live in `Sources/GoScopeCore/DashboardPresentation.swift`.
+  compact meter band, Overview, and the forecast display. Jump to `OverviewView`,
+  `AllowanceCard`, or `MeterBandView`; destination cases live in
+  `Sources/GoScopeCore/DashboardPresentation.swift`.
+- `Sources/GoScopeApp/PopoverView.swift` owns the status-item popover. Jump to
+  `MeterRowView`, `CellTrack`, `MeterCell`, or the `MARK: - Forecast` inset.
 - `Sources/GoScopeApp/HistoryView.swift` is the Usage history page and the home of
   the shared `HistoryFormat` helpers at the bottom. Jump by `MARK` or by type name.
 - `Sources/GoScopeApp/ModelsView.swift` is the Models ledger and its detail rail.
@@ -48,20 +51,28 @@ geometry for reusable components there, not inline in a view.
 ## Tests and fixtures
 
 `Sources/GoScopeTestSupport/TestSupport.swift` holds `Builders`, `StoreFactory`,
-`ManualClock`, `HTTPStub`, and the in-memory fakes. Captured payloads live in
-`Fixtures/` and are copied into `Sources/GoScopeTestSupport/Resources` for tests.
-`scripts/lint-tests.sh` enforces the shared response seam.
+`ManualClock`, `HTTPStub`, and the in-memory fakes. Use
+`Builders.monthlySeries` for warm UTC forecast fixtures. Captured payloads live
+in `Fixtures/` and are copied into `Sources/GoScopeTestSupport/Resources` for
+tests. `scripts/lint-tests.sh` enforces the shared response seam.
+
+Fast inner loop: `./scripts/test-core.sh --filter <name>`. It builds the test
+bundles without the App, so a view compile error cannot block Core tests.
+`swift test -q` and `./scripts/check.sh` remain the final gate.
 
 ## QA and lints
 
 - Behaviour: `scripts/qa-ui.sh` and the checks in `docs/manual-qa.md`.
+- Popover layout: `scripts/qa-popover.sh` captures the popover's AX frame.
 - Layout: `scripts/qa-window.sh --destination <overview|usageHistory|models|forecasts>`.
 - Export diagnostics: `scripts/qa-history.sh`.
 - Gates: `scripts/check.sh`, `scripts/lint-ui.sh`, `scripts/lint-design-tokens.sh`,
-  `scripts/lint-tests.sh`.
+  `scripts/lint-design-docs.sh`, `scripts/lint-tests.sh`.
 
 ## Docs to update together
 
 For UI work, `DESIGN.md`, `.impeccable/design-full.md`, `.impeccable/design.json`,
 and `docs/manual-qa.md` mirror the same anatomy and copy. Change them in one
-pass. For domain language, use `GLOSSARY.md` and `docs/adr/`.
+pass. `scripts/lint-design-docs.sh` checks the forecast rules and every
+`forecast-*` colour across all three design files. For domain language, use
+`GLOSSARY.md` and `docs/adr/`.

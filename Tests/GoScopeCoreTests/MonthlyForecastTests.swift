@@ -29,6 +29,10 @@ struct MonthlyForecastTests {
         )
     }
 
+    private func series(_ percents: [Int], from day: String) -> [MeterReading] {
+        Builders.monthlySeries(percents, from: day, resetsAt: resetsAt)
+    }
+
     private func state(_ readings: [MeterReading], now: Date) -> MonthlyForecastState {
         MonthlyForecastEngine.evaluate(readings: readings, now: now, timeZone: utc)
     }
@@ -136,12 +140,7 @@ struct MonthlyForecastTests {
 
     @Test("the range spreads slow and fast daily samples over the remaining window")
     func rangeUsesDailySamples() {
-        let readings = [
-            reading("2026-12-06T00:00:00Z", 18),
-            reading("2026-12-06T12:00:00Z", 20),
-            reading("2026-12-07T00:00:00Z", 25),
-            reading("2026-12-08T00:00:00Z", 33)
-        ]
+        let readings = series([20, 25, 33], from: "2026-12-06")
 
         guard case .ready(let estimate) = state(readings, now: date("2026-12-08T00:00:00Z")) else {
             Issue.record("Expected a ready forecast.")
@@ -200,12 +199,7 @@ struct MonthlyForecastTests {
 
     @Test("a range that rounds to one cell is omitted and the point projection stands")
     func collapsedRangeIsOmitted() {
-        let readings = [
-            reading("2026-12-06T00:00:00Z", 18),
-            reading("2026-12-06T12:00:00Z", 20),
-            reading("2026-12-07T00:00:00Z", 25),
-            reading("2026-12-08T00:00:00Z", 30)
-        ]
+        let readings = series([20, 25, 30], from: "2026-12-06")
 
         let display = display(readings, now: date("2026-12-08T00:00:00Z"))
         #expect(display.headline == "At reset 90%")
@@ -262,12 +256,7 @@ struct MonthlyForecastTests {
 
     @Test("three days with a narrow spread is medium confidence")
     func mediumConfidence() {
-        let readings = [
-            reading("2026-12-06T00:00:00Z", 18),
-            reading("2026-12-06T12:00:00Z", 20),
-            reading("2026-12-07T00:00:00Z", 25),
-            reading("2026-12-08T00:00:00Z", 33)
-        ]
+        let readings = series([20, 25, 33], from: "2026-12-06")
 
         guard case .ready(let estimate) = state(readings, now: date("2026-12-08T00:00:00Z")) else {
             Issue.record("Expected a ready forecast.")
@@ -278,12 +267,7 @@ struct MonthlyForecastTests {
 
     @Test("a spread of three times or more is low confidence")
     func lowConfidenceWideSpread() {
-        let readings = [
-            reading("2026-12-06T00:00:00Z", 10),
-            reading("2026-12-06T02:00:00Z", 15),
-            reading("2026-12-07T00:00:00Z", 30),
-            reading("2026-12-08T00:00:00Z", 35)
-        ]
+        let readings = series([15, 30, 35], from: "2026-12-06")
 
         guard case .ready(let estimate) = state(readings, now: date("2026-12-08T00:00:00Z")) else {
             Issue.record("Expected a ready forecast.")
@@ -313,12 +297,7 @@ struct MonthlyForecastTests {
 
     @Test("exactly ten observed days with a narrow spread is high confidence")
     func tenObservedDaysIsHigh() {
-        let readings = (0...9).map { offset in
-            reading(
-                String(format: "2026-12-%02dT00:00:00Z", 6 + offset),
-                20 + offset * 2
-            )
-        }
+        let readings = series(Array(stride(from: 20, through: 38, by: 2)), from: "2026-12-06")
 
         guard case .ready(let estimate) = state(readings, now: date("2026-12-15T00:00:00Z")) else {
             Issue.record("Expected a ready forecast.")
@@ -328,31 +307,9 @@ struct MonthlyForecastTests {
         #expect(estimate.confidence == .high)
     }
 
-    @Test("ten observed days with a narrow spread is high confidence")
-    func highConfidence() {
-        let readings = (0...10).map { offset in
-            reading(
-                String(format: "2026-12-%02dT00:00:00Z", 6 + offset),
-                20 + offset * 2
-            )
-        }
-
-        guard case .ready(let estimate) = state(readings, now: date("2026-12-16T00:00:00Z")) else {
-            Issue.record("Expected a ready forecast.")
-            return
-        }
-        #expect(estimate.observedDays == 11)
-        #expect(estimate.confidence == .high)
-    }
-
     @Test("a stale reading keeps the last range but forces low confidence and an as-of time")
     func staleForcesLow() {
-        let readings = (0...10).map { offset in
-            reading(
-                String(format: "2026-12-%02dT00:00:00Z", 6 + offset),
-                20 + offset * 2
-            )
-        }
+        let readings = series(Array(stride(from: 20, through: 40, by: 2)), from: "2026-12-06")
         let now = date("2026-12-16T01:00:00Z")
 
         guard case .ready(let estimate) = state(readings, now: now) else {
@@ -416,12 +373,7 @@ struct MonthlyForecastTests {
 
     @Test("no forecast copy names a date or a time-to-limit")
     func neverNamesADate() {
-        let readings = [
-            reading("2026-12-06T00:00:00Z", 18),
-            reading("2026-12-06T12:00:00Z", 20),
-            reading("2026-12-07T00:00:00Z", 25),
-            reading("2026-12-08T00:00:00Z", 33)
-        ]
+        let readings = series([20, 25, 33], from: "2026-12-06")
         let display = display(readings, now: date("2026-12-08T00:00:00Z"))
 
         #expect(!display.headline.contains("2026"))

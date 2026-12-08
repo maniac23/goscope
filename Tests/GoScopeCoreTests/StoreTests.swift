@@ -158,6 +158,40 @@ struct StoreTests {
         #expect(after == before)
     }
 
+    @Test("the glance forecast is a warm-up until there is a reading")
+    func glanceForecastWithoutReading() {
+        let store = StoreFactory.make(
+            transport: StubHTTPTransport(status: 200, data: Data()),
+            credentials: FakeCredentialStore()
+        )
+
+        #expect(store.glanceForecastState(now: Builders.defaultDate) == .notEnoughHistory)
+        #expect(store.glanceMonthlyForecast(now: Builders.defaultDate) == nil)
+    }
+
+    @Test("a limit in any window suppresses the glance forecast")
+    func glanceForecastSuppressesAtAnyLimit() async {
+        let data = Data(
+            """
+            {"usage":{
+              "rolling":{"status":"rate-limited","percent":1,"resetsAt":"2026-12-04T14:12:57.000Z"},
+              "weekly":{"status":"ok","percent":13,"resetsAt":"2026-12-07T00:00:00.000Z"},
+              "monthly":{"status":"ok","percent":51,"resetsAt":"2026-12-05T16:58:33.000Z"}
+            }}
+            """.utf8
+        )
+        let store = StoreFactory.make(
+            transport: StubHTTPTransport(status: 200, data: data),
+            credentials: FakeCredentialStore()
+        )
+        let stored = await store.addKey("sk-test-1234")
+
+        #expect(stored)
+        #expect(store.currentReading?.windowAtLimit == .rolling)
+        #expect(store.glanceForecastState(now: Builders.defaultDate) == .atLimit)
+        #expect(store.glanceMonthlyForecast(now: Builders.defaultDate) == nil)
+    }
+
     @Test("launch with a key loads the latest reading and refreshes")
     func launchWithKeyLoadsAndRefreshes() async throws {
         let oldReading = Builders.reading(

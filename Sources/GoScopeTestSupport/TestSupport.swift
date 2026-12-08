@@ -362,6 +362,40 @@ public enum Builders {
         return formatter.date(from: value)!
     }
 
+    /// A UTC monthly series for forecast tests. Each percentage is the closing
+    /// reading for one local day at 00:00. The first day opens 30 minutes
+    /// earlier one point lower, so three observed days contain three increases
+    /// and clear warm-up without inventing a multi-day sample.
+    public static func monthlySeries(
+        _ percents: [Int],
+        from day: String,
+        resetsAt: Date
+    ) -> [MeterReading] {
+        guard let first = percents.first else { return [] }
+
+        let start = utcDay(day)
+        var readings = [
+            reading(
+                observedAt: start,
+                monthly: window(percent: max(0, first - 1), resetsAt: resetsAt)
+            ),
+            reading(
+                observedAt: start.addingTimeInterval(30 * 60),
+                monthly: window(percent: first, resetsAt: resetsAt)
+            )
+        ]
+
+        for (offset, percent) in percents.enumerated().dropFirst() {
+            readings.append(
+                reading(
+                    observedAt: start.addingTimeInterval(Double(offset) * 86_400),
+                    monthly: window(percent: percent, resetsAt: resetsAt)
+                )
+            )
+        }
+        return readings
+    }
+
     /// The local day that contains 12:00 UTC on the supplied UTC date.
     public static func localDay(_ value: String, in timeZone: TimeZone) -> Date {
         var calendar = Calendar(identifier: .gregorian)

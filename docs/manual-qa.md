@@ -439,7 +439,9 @@ limit suppression. These checks remain human-only:
   cells.
 - [ ] With at least 12 hours and three increases, the monthly track shows amber
   outlined five-percent cells, and the popover, Overview card, and band monthly
-  detail agree on **At reset X–Y%** and one confidence word.
+  detail agree on **At reset X–Y%** and one confidence word. Run
+  `./scripts/qa-popover.sh` and inspect the popover capture; exit 2 is a
+  **SKIP (environment)**.
 - [ ] A stale reading keeps the last range and reads **As of HH:mm · Low
   confidence**; leaving the app open without a new reading does not grow the
   range.
@@ -476,9 +478,10 @@ limit suppression. These checks remain human-only:
   failure.
 - The AppKit shell is driven by `./scripts/qa-ui.sh` through System Events;
   screen capture and VoiceOver inspection remain environment-dependent.
-- Use `./scripts/qa-screenshot.sh --menu-bar` for menu bar checks and
+- Use `./scripts/qa-screenshot.sh --menu-bar` for menu bar checks,
+  `./scripts/qa-popover.sh --keep-open` for the popover, and
   `./scripts/qa-window.sh --destination models --size 1200x800 --position 80,80
-  --keep-open` for the dashboard. The helper selects a destination before
+  --keep-open` for the dashboard. The dashboard helper selects a destination before
   capture and applies a known frame, so a draft can be reproduced without
   clicking the sidebar or inheriting a restored window on another display. It
   captures by window ID and does not include Finder or other apps. Both helpers
