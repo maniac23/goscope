@@ -433,8 +433,9 @@ confidence path, staleness, reset suppression, at-limit suppression, and the
 monthly-only scope with deterministic clocks. `DashboardPresentationTests`
 covers the Overview card and the band detail; `MeterPresentationTests` covers
 limit suppression. Agent run on 8 Dec 2026: `./scripts/qa-popover.sh --keep-open`
-exited 2 because the LSUIElement status item was not reachable from this session;
-the live popover capture remains an open human check. These checks remain
+captured the live popover with the monthly row at 5%, **At reset 35–60%**, and
+**Medium confidence**; the earlier exit 2 was the transient status-item
+discovery, and this rerun succeeded. The state-specific checks below remain
 human-only:
 
 - [ ] With fewer than 12 hours of readings, or fewer than three increases, the
