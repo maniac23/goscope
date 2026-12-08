@@ -322,6 +322,28 @@ private struct ForecastChartView: View {
                         )
                     )
 
+                if let label = chart.projectionLabel, let endpoint = chart.projection.last {
+                    let point = position(of: endpoint, in: plot)
+                    let above = point.y - ForecastMetrics.projectionLabelOffset
+                    let labelY = above >= plot.minY + ForecastMetrics.projectionLabelOffset
+                        ? above
+                        : point.y + ForecastMetrics.projectionLabelOffset
+
+                    Text(label)
+                        .font(.gsMicro)
+                        .foregroundStyle(Palette.inkSecondary)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .frame(
+                            width: ForecastMetrics.axisLabelWidth,
+                            alignment: .trailing
+                        )
+                        .position(
+                            x: plot.maxX - ForecastMetrics.axisLabelWidth / 2,
+                            y: labelY
+                        )
+                }
+
                 markerLine(at: chart.reset.x, in: plot, dashed: false)
                 markerLine(at: chart.today?.x, in: plot, dashed: true)
 

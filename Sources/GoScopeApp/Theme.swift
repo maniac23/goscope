@@ -313,6 +313,7 @@ enum ForecastMetrics {
     static let markerDash: [CGFloat] = [3, 3]
     static let axisLabelWidth: CGFloat = 40
     static let markerLabelY: CGFloat = 12
+    static let projectionLabelOffset: CGFloat = 10
     static let legendSwatchWidth: CGFloat = 14
     static let legendSwatchHeight: CGFloat = 2
     static let legendBandHeight: CGFloat = 8

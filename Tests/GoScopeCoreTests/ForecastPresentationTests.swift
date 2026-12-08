@@ -95,6 +95,7 @@ struct ForecastPresentationTests {
         #expect(chart.projection.first?.percent == 40)
         #expect(chart.projection.last?.percent == 102)
         #expect(chart.projection.last?.x == 1)
+        #expect(chart.projectionLabel == "100%+")
         #expect(chart.bandSlow.last?.percent == 80)
         #expect(chart.bandFast.last?.percent == 120)
         #expect(chart.yMax == 125)
@@ -163,6 +164,7 @@ struct ForecastPresentationTests {
         #expect(presentation.meta[3].value == "Not enough readings yet")
         #expect(presentation.chart?.observed.count == 2)
         #expect(presentation.chart?.projection.isEmpty == true)
+        #expect(presentation.chart?.projectionLabel == nil)
         #expect(presentation.chart?.bandSlow.isEmpty == true)
         #expect(presentation.chart?.accessibilityLabel.contains("Projected") == false)
     }

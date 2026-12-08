@@ -481,8 +481,9 @@ bars in that session (environment SKIP, not an app failure). The long-range,
 Reduce Motion, and VoiceOver checks remain human-only:
 
 - [ ] The chart draws the observed line, the dashed projection to the reset, the
-  amber range band, the dashed Today marker, and the solid Reset marker. The
-  observed points and the projection meet at the latest reading.
+  projected percent at its endpoint, the amber range band, the dashed Today
+  marker, and the solid Reset marker. The observed points and the projection
+  meet at the latest reading.
 - [ ] A long range, including one whose fast end passes 100%, raises the axis to
   its rounded step, keeps the band inside the plot, and still reads as a range
   rather than a single line; a projection above 100% never clips at the top.

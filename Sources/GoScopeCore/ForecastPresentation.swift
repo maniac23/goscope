@@ -47,6 +47,8 @@ public struct ForecastAxisLabel: Equatable, Sendable, Identifiable {
 public struct ForecastChart: Equatable, Sendable {
     public let observed: [ForecastChartPoint]
     public let projection: [ForecastChartPoint]
+    /// The projected percentage at the reset, already formatted for the chart.
+    public let projectionLabel: String?
     /// The slow edge of the range, from the latest reading to the reset.
     public let bandSlow: [ForecastChartPoint]
     /// The fast edge of the range, from the latest reading to the reset.
@@ -674,6 +676,7 @@ public struct ForecastPagePresentation: Equatable, Sendable {
         return ForecastChart(
             observed: observed,
             projection: projection,
+            projectionLabel: projection.isEmpty ? nil : estimate.map(projectionText(for:)),
             bandSlow: bandSlow,
             bandFast: bandFast,
             today: today,
@@ -717,7 +720,11 @@ public struct ForecastPagePresentation: Equatable, Sendable {
         if let range = estimate.range, let text = range.glanceText {
             return text
         }
-        return estimate.projectedPercent > 100
+        return projectionText(for: estimate)
+    }
+
+    private static func projectionText(for estimate: ForecastEstimate) -> String {
+        estimate.projectedPercent > 100
             ? "100%+"
             : ForecastPercent.rounded(estimate.projectedPercent).text
     }

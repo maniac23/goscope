@@ -613,9 +613,10 @@ Anatomy, in order:
 
 The chart is a single 220 pt chart area inside an inset card. The observed line is
 Meter Blue at 2 pt with 4 pt points. The projection is a dashed amber line from
-the latest reading to the reset. The range band is the same translucent amber as
-a forecast cell, drawn between the slow and fast edges. Today is a dashed
-neutral vertical marker; Reset is a solid ink marker at the right edge. The
+the latest reading to the reset, with the projected percent written at its
+endpoint. The range band is the same translucent amber as a forecast cell, drawn
+between the slow and fast edges. Today is a dashed neutral vertical marker; Reset
+is a solid ink marker at the right edge. The
 vertical axis labels 0 %, 50 %, 100 %, and the rounded step top when the
 projection passes 100 %. The start date sits under the left edge and "Reset"
 under the right.

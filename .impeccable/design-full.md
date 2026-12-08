@@ -685,9 +685,9 @@ meta grid for readings, observed span, last read, and pace; and a "How to read
 it" block covering the method, the range, and what the forecast is not.
 
 The chart draws the observed line in Meter Blue at 2 pt with 4 pt points, a
-dashed amber projection to the reset, and a translucent amber band between the
-slow and fast edges. Today is a dashed neutral marker; Reset is a solid ink
-marker at the right edge. The axis labels 0 %, 50 %, 100 %, and the rounded step
+dashed amber projection to the reset with the projected percent at its endpoint,
+and a translucent amber band between the slow and fast edges. Today is a dashed
+neutral marker; Reset is a solid ink marker at the right edge. The axis labels 0 %, 50 %, 100 %, and the rounded step
 top when the projection passes 100 %. The start date sits under the left edge.
 The chart has no entrance animation, so Reduce Motion needs no separate path,
 and the whole card is one accessibility element describing the readings and the
