@@ -88,12 +88,7 @@ struct CatalogRefreshTests {
         let first = try #require(store.modelCatalog)
 
         await transport.setHandler { request in
-            let response = HTTPURLResponse(
-                url: request.url!,
-                statusCode: 500,
-                httpVersion: "HTTP/1.1",
-                headerFields: [:]
-            )!
+            let response = HTTPStub.response(url: request.url!, status: 500, headers: [:])
             return (Data(), response)
         }
         clock.advance(by: ModelCatalogCadence.interval)

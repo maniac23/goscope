@@ -16,21 +16,18 @@ struct ExportRefreshTests {
         StubHTTPTransport { request in
             let isExport = request.url?.path.contains("usage/export") == true
             if isExport {
-                let response = HTTPURLResponse(
-                    url: request.url!,
-                    statusCode: exportStatus,
-                    httpVersion: "HTTP/1.1",
-                    headerFields: headers
-                )!
+                let response = HTTPStub.response(
+                    for: request,
+                    status: exportStatus,
+                    headers: headers
+                )
                 let body = try exportData ?? Fixtures.usageExport()
                 return (body, response)
             }
-            let response = HTTPURLResponse(
-                url: request.url!,
-                statusCode: 200,
-                httpVersion: "HTTP/1.1",
-                headerFields: ["Content-Type": "application/json"]
-            )!
+            let response = HTTPStub.response(
+                for: request,
+                headers: ["Content-Type": "application/json"]
+            )
             return (try Fixtures.meter(), response)
         }
     }
@@ -153,12 +150,11 @@ struct ExportRefreshTests {
             let url = request.url!
             let status = url.path.contains("usage/export") ? 200 : 401
             let body = status == 200 ? csv : Data()
-            let response = HTTPURLResponse(
+            let response = HTTPStub.response(
                 url: url,
-                statusCode: status,
-                httpVersion: "HTTP/1.1",
-                headerFields: ["Content-Type": status == 200 ? "text/csv" : "application/json"]
-            )!
+                status: status,
+                headers: ["Content-Type": status == 200 ? "text/csv" : "application/json"]
+            )
             return (body, response)
         }
         let store = Self.store(transport: transport)

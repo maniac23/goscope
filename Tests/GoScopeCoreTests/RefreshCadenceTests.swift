@@ -128,12 +128,7 @@ struct RefreshCadenceTests {
         _ = await store.addKey("sk-1234")
 
         await transport.setHandler { request in
-            let response = HTTPURLResponse(
-                url: request.url!,
-                statusCode: 401,
-                httpVersion: "HTTP/1.1",
-                headerFields: [:]
-            )!
+            let response = HTTPStub.response(url: request.url!, status: 401, headers: [:])
             return (Data(), response)
         }
         await store.refresh()
@@ -166,12 +161,7 @@ struct RefreshCadenceTests {
         let baseline = await transport.requests.count
 
         await transport.setHandler { request in
-            let response = HTTPURLResponse(
-                url: request.url!,
-                statusCode: status,
-                httpVersion: "HTTP/1.1",
-                headerFields: [:]
-            )!
+            let response = HTTPStub.response(url: request.url!, status: status, headers: [:])
             return (Data(), response)
         }
         clock.advance(by: MeterCadence.interval)
@@ -191,12 +181,7 @@ struct RefreshCadenceTests {
         #expect(!keptHistory.isEmpty)
 
         await transport.setHandler { request in
-            let response = HTTPURLResponse(
-                url: request.url!,
-                statusCode: 200,
-                httpVersion: "HTTP/1.1",
-                headerFields: [:]
-            )!
+            let response = HTTPStub.response(url: request.url!, status: 200, headers: [:])
             return (try Fixtures.meter(), response)
         }
         _ = await store.addKey("sk-5678")

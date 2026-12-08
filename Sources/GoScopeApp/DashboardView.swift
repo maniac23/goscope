@@ -950,5 +950,6 @@ private struct DashboardPlaceholderView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
+        .accessibilityIdentifier("\(destination.rawValue)-page")
     }
 }

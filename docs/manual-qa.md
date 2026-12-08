@@ -1,7 +1,8 @@
-# Manual QA — walking skeleton (#28), three-window popover (#29), durable history (#30), freshness and refresh (#31), automatic cadence (#32), connection and limit states (#33), dashboard history (#35), Usage history A · Ledger (#43), Overview A · Meterboard (#44)
+# Manual QA — walking skeleton (#28), three-window popover (#29), durable history (#30), freshness and refresh (#31), automatic cadence (#32), connection and limit states (#33), dashboard history (#35), Models A · Ledger (#36), Usage history A · Ledger (#43), Overview A · Meterboard (#44)
 
 Automated coverage lives in `swift test`, `./scripts/check.sh` (including the
-UI-token lint), and `./scripts/qa-ui.sh` (on an unlocked interactive desktop).
+design-token, test-seam, and UI-token lints), and `./scripts/qa-ui.sh` (on an
+unlocked interactive desktop).
 The scripts cover tests, build, signing, entitlements, `LSUIElement`, the macOS
 26 floor, the status item, popover, Settings, dashboard sidebar, focus, paste,
 and the dashboard activation round trip. This list
@@ -449,10 +450,13 @@ was driven manually through System Events for the Models page.
 - The AppKit shell is driven by `./scripts/qa-ui.sh` through System Events;
   screen capture and VoiceOver inspection remain environment-dependent.
 - Use `./scripts/qa-screenshot.sh --menu-bar` for menu bar checks and
-  `./scripts/qa-window.sh --keep-open` for the dashboard. The window helper
-  captures by window ID, so it reaches a dashboard restored on a second display
-  and does not include Finder or other apps. Both helpers downscale to 1600 px
-  after capture so an image does not flood the agent context. Prefer
+  `./scripts/qa-window.sh --destination models --size 1200x800 --position 80,80
+  --keep-open` for the dashboard. The helper selects a destination before
+  capture and applies a known frame, so a draft can be reproduced without
+  clicking the sidebar or inheriting a restored window on another display. It
+  captures by window ID and does not include Finder or other apps. Both helpers
+  downscale to 1600 px after capture so an image does not flood the agent
+  context. Prefer
   accessibility assertions over screenshots for layout values such as the 360 pt
   width.
 - Screen Recording is granted for OpenCode. Captured the popover in light and

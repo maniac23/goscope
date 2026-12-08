@@ -8,23 +8,128 @@ source scripts/qa-lib.sh
 # image small enough to inspect without flooding an agent's context.
 #
 # Usage:
-#   ./scripts/qa-window.sh [--keep-open] [output.png]
+#   ./scripts/qa-window.sh [--keep-open] [--destination NAME] [--size WxH] [--position X,Y] [output.png]
+#
+# --destination selects a dashboard page before capture:
+#   overview | usageHistory | models | forecasts
+#
+# --size and --position make the capture reproducible across displays. When
+# --size is given without --position, the window moves to 80,80 so a restored
+# frame on another display cannot affect the image.
 #
 # Run ./scripts/build-app.sh --no-open first. Prints the output path.
 
+usage() {
+  sed -n '9,20p' "$0" | sed 's/^# //; s/^#$//' >&2
+}
+
 keep_open=0
-if [[ "${1:-}" == "--keep-open" ]]; then
-  keep_open=1
+destination=""
+size=""
+position=""
+output=""
+
+while (( $# )); do
+  case "$1" in
+    --keep-open)
+      keep_open=1
+      shift
+      ;;
+    --destination)
+      (( $# >= 2 )) || { usage; exit 2; }
+      destination="$2"
+      shift 2
+      ;;
+    --size)
+      (( $# >= 2 )) || { usage; exit 2; }
+      size="$2"
+      shift 2
+      ;;
+    --position)
+      (( $# >= 2 )) || { usage; exit 2; }
+      position="$2"
+      shift 2
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    --)
+      shift
+      break
+      ;;
+    -*)
+      echo "qa-window: unknown option $1" >&2
+      usage
+      exit 2
+      ;;
+    *)
+      if [[ -n "$output" ]]; then
+        echo "qa-window: unexpected argument $1" >&2
+        usage
+        exit 2
+      fi
+      output="$1"
+      shift
+      ;;
+  esac
+done
+
+while (( $# )); do
+  if [[ -n "$output" ]]; then
+    echo "qa-window: unexpected argument $1" >&2
+    usage
+    exit 2
+  fi
+  output="$1"
   shift
+done
+
+case "$destination" in
+  ""|overview|usageHistory|models|forecasts) ;;
+  *)
+    echo "qa-window: unknown destination $destination (use overview, usageHistory, models, or forecasts)" >&2
+    exit 2
+    ;;
+esac
+
+width=""
+height=""
+if [[ -n "$size" ]]; then
+  if [[ ! "$size" =~ '^[0-9]+x[0-9]+$' ]]; then
+    echo "qa-window: --size must look like 1200x800" >&2
+    exit 2
+  fi
+  width="${size%x*}"
+  height="${size#*x}"
+  if (( width < 980 || height < 700 )); then
+    echo "qa-window: --size must be at least 980x700 (the dashboard minimum)" >&2
+    exit 2
+  fi
 fi
 
-output="${1:-$(mktemp -t goscope-qa-window).png}"
+origin_x=""
+origin_y=""
+if [[ -n "$position" ]]; then
+  if [[ ! "$position" =~ '^-?[0-9]+,-?[0-9]+$' ]]; then
+    echo "qa-window: --position must look like 80,80" >&2
+    exit 2
+  fi
+  origin_x="${position%%,*}"
+  origin_y="${position#*,}"
+elif [[ -n "$size" ]]; then
+  origin_x=80
+  origin_y=80
+fi
+
+output="${output:-$(mktemp -t goscope-qa-window).png}"
 
 run_window_script() {
   local action="$1" action_output exit_code
+  shift
   for attempt in 1 2; do
     set +e
-    action_output="$(osascript scripts/qa-window.applescript "$action" 2>&1)"
+    action_output="$(osascript scripts/qa-window.applescript "$action" "$@" 2>&1)"
     exit_code=$?
     set -e
     (( exit_code == 0 )) && return 0
@@ -68,12 +173,13 @@ cleanup() {
 }
 trap cleanup EXIT
 
-run_window_script open
+run_window_script open "$destination" "$width" "$height" "$origin_x" "$origin_y"
 
 # The dashboard is a standard NSWindow and does not expose AXWindowNumber.
 # Match it from the window server instead, so a second display or a different
-# saved frame does not change the capture.
-window_id="$(swift scripts/window-id.swift GoScope GoScope)" || {
+# saved frame does not change the capture. The minimum area filters out
+# transient menus, tooltips, and other small layer-0 windows.
+window_id="$(swift scripts/window-id.swift GoScope GoScope 200000)" || {
   echo "qa-window: the dashboard window was not found on screen; grant Screen Recording permission and confirm it is not hidden." >&2
   exit 1
 }

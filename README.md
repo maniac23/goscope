@@ -5,22 +5,23 @@ quiet status item, reads the live meter with a Read only key, and never sends
 inference requests or changes the OpenCode setup. It requires macOS 26 or later;
 the popover shell uses Liquid Glass.
 
-This repository is at the dashboard shell slice: menu bar shell, read-only key
-connection, meter parsing, Settings, the rolling five-hour, weekly, and monthly
-allowance meter, and a dashboard with Overview and a persistent live band. Usage
-history, the model ledger, and the forecast page arrive in later slices and
-currently show honest placeholders.
+This repository has the menu bar shell, read-only key connection, meter parsing,
+Settings, the rolling five-hour, weekly, and monthly allowance meter, and a
+dashboard with Overview, Usage history, Models, and a persistent live band. The
+forecast page arrives in a later slice and currently shows an honest
+placeholder.
 
 ## Development
 
 ```sh
 swift test                    # deterministic core + SwiftData tests
-./scripts/check.sh            # tests, UI tokens, build, signature, entitlements, LSUIElement, macOS 26
+./scripts/check.sh            # tests, design/test/UI lints, build, signature, entitlements, LSUIElement, macOS 26
 ./scripts/build-app.sh        # build, ad-hoc sign, and open GoScope.app
 ./scripts/build-app.sh --no-open
 ./scripts/qa-ui.sh            # build, relaunch, and drive the AppKit shell
 ./scripts/qa-screenshot.sh --menu-bar  # small capture for visual checks
 ./scripts/qa-window.sh --keep-open     # capture just the dashboard window
+./scripts/qa-window.sh --destination models --size 1200x800 --position 80,80 --keep-open
 ./scripts/qa-history.sh        # export timestamps, stored rows, and recent export logs
 ```
 

@@ -145,12 +145,7 @@ struct StoreTests {
         _ = await store.addKey("sk-test-1234")
 
         await transport.setHandler { request in
-            let response = HTTPURLResponse(
-                url: request.url!,
-                statusCode: 401,
-                httpVersion: "HTTP/1.1",
-                headerFields: [:]
-            )!
+            let response = HTTPStub.response(url: request.url!, status: 401, headers: [:])
             return (Data(), response)
         }
         await store.refresh()
@@ -262,12 +257,7 @@ struct StoreTests {
     func concurrentRefreshesMakeOneRequest() async throws {
         let transport = StubHTTPTransport { request in
             try await Task.sleep(nanoseconds: 40_000_000)
-            let response = HTTPURLResponse(
-                url: request.url!,
-                statusCode: 200,
-                httpVersion: "HTTP/1.1",
-                headerFields: [:]
-            )!
+            let response = HTTPStub.response(url: request.url!, status: 200, headers: [:])
             return (try Fixtures.meter(), response)
         }
         let store = StoreFactory.make(transport: transport, credentials: FakeCredentialStore())
@@ -297,12 +287,7 @@ struct StoreTests {
 
         await transport.setHandler { request in
             await gate.wait()
-            let response = HTTPURLResponse(
-                url: request.url!,
-                statusCode: 200,
-                httpVersion: "HTTP/1.1",
-                headerFields: [:]
-            )!
+            let response = HTTPStub.response(url: request.url!, status: 200, headers: [:])
             return (try Fixtures.meter(), response)
         }
 
@@ -341,12 +326,7 @@ struct StoreTests {
         let lastReading = try #require(store.currentReading)
 
         await transport.setHandler { request in
-            let response = HTTPURLResponse(
-                url: request.url!,
-                statusCode: 401,
-                httpVersion: "HTTP/1.1",
-                headerFields: [:]
-            )!
+            let response = HTTPStub.response(url: request.url!, status: 401, headers: [:])
             return (Data(), response)
         }
         await store.refresh()
@@ -364,24 +344,14 @@ struct StoreTests {
         _ = await store.addKey("sk-test-1234")
 
         await transport.setHandler { request in
-            let response = HTTPURLResponse(
-                url: request.url!,
-                statusCode: 401,
-                httpVersion: "HTTP/1.1",
-                headerFields: [:]
-            )!
+            let response = HTTPStub.response(url: request.url!, status: 401, headers: [:])
             return (Data(), response)
         }
         await store.refresh()
         #expect(store.connection == .rejected)
 
         await transport.setHandler { request in
-            let response = HTTPURLResponse(
-                url: request.url!,
-                statusCode: 200,
-                httpVersion: "HTTP/1.1",
-                headerFields: [:]
-            )!
+            let response = HTTPStub.response(url: request.url!, status: 200, headers: [:])
             return (try Fixtures.meter(), response)
         }
         await store.checkAgain()
@@ -438,12 +408,7 @@ struct StoreTests {
 
         store.beginKeyEntry()
         await transport.setHandler { request in
-            let response = HTTPURLResponse(
-                url: request.url!,
-                statusCode: 401,
-                httpVersion: "HTTP/1.1",
-                headerFields: [:]
-            )!
+            let response = HTTPStub.response(url: request.url!, status: 401, headers: [:])
             return (Data(), response)
         }
         let replaced = await store.addKey("sk-new-2222")
@@ -515,12 +480,7 @@ struct StoreTests {
 
         store.beginKeyEntry()
         await transport.setHandler { request in
-            let response = HTTPURLResponse(
-                url: request.url!,
-                statusCode: 403,
-                httpVersion: "HTTP/1.1",
-                headerFields: [:]
-            )!
+            let response = HTTPStub.response(url: request.url!, status: 403, headers: [:])
             return (Data(), response)
         }
         _ = await store.addKey("sk-new-2222")
@@ -676,12 +636,7 @@ struct StoreTests {
     func refreshReportsCheckingInFlight() async throws {
         let transport = StubHTTPTransport { request in
             try await Task.sleep(nanoseconds: 40_000_000)
-            let response = HTTPURLResponse(
-                url: request.url!,
-                statusCode: 200,
-                httpVersion: "HTTP/1.1",
-                headerFields: [:]
-            )!
+            let response = HTTPStub.response(url: request.url!, status: 200, headers: [:])
             return (try Fixtures.meter(), response)
         }
         let store = StoreFactory.make(transport: transport, credentials: FakeCredentialStore())
@@ -715,12 +670,7 @@ struct StoreTests {
         }}
         """.utf8)
         await transport.setHandler { request in
-            let response = HTTPURLResponse(
-                url: request.url!,
-                statusCode: 200,
-                httpVersion: "HTTP/1.1",
-                headerFields: [:]
-            )!
+            let response = HTTPStub.response(url: request.url!, status: 200, headers: [:])
             return (updated, response)
         }
 
@@ -748,12 +698,7 @@ struct StoreTests {
         let lastReading = try #require(store.currentReading)
 
         await transport.setHandler { request in
-            let response = HTTPURLResponse(
-                url: request.url!,
-                statusCode: 503,
-                httpVersion: "HTTP/1.1",
-                headerFields: [:]
-            )!
+            let response = HTTPStub.response(url: request.url!, status: 503, headers: [:])
             return (Data(), response)
         }
         clock.advance(by: 60)
@@ -766,12 +711,7 @@ struct StoreTests {
         #expect(store.isRefreshing == false)
 
         await transport.setHandler { request in
-            let response = HTTPURLResponse(
-                url: request.url!,
-                statusCode: 200,
-                httpVersion: "HTTP/1.1",
-                headerFields: [:]
-            )!
+            let response = HTTPStub.response(url: request.url!, status: 200, headers: [:])
             return (try Fixtures.meter(), response)
         }
         clock.advance(by: 60)

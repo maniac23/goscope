@@ -28,6 +28,7 @@ colors:
   ink-tertiary: "rgba(60, 60, 67, 0.42)"
   separator: "rgba(60, 60, 67, 0.13)"
   cell-empty: "rgba(60, 60, 67, 0.14)"
+  cell-empty-dark: "rgba(235, 235, 245, 0.14)"
   inset: "rgba(120, 120, 128, 0.10)"
   meter-wash-top: "rgba(10, 132, 255, 0.09)"
   meter-wash-top-dark: "rgba(10, 132, 255, 0.20)"

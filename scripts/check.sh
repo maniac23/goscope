@@ -3,6 +3,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 swift test -q
+./scripts/lint-design-tokens.sh
+./scripts/lint-tests.sh
 ./scripts/lint-ui.sh
 ./scripts/build-app.sh --no-open
 
@@ -22,4 +24,4 @@ LSUIELEMENT="$(plutil -extract LSUIElement raw GoScope.app/Contents/Info.plist)"
 MINIMUM_SYSTEM="$(plutil -extract LSMinimumSystemVersion raw GoScope.app/Contents/Info.plist)"
 [[ "$MINIMUM_SYSTEM" == "26.0" ]]
 
-echo "check passed: tests, UI tokens, build, ad-hoc signature, sandbox, network client, LSUIElement, macOS 26 minimum"
+echo "check passed: tests, design tokens, test seams, UI tokens, build, ad-hoc signature, sandbox, network client, LSUIElement, macOS 26 minimum"

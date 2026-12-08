@@ -16,17 +16,18 @@ Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/d
 
 ## Checks
 
-Run `./scripts/check.sh` before saying done. It runs the tests, lints UI tokens,
-builds and signs the app, and asserts the sandbox entitlements and the macOS 26
-floor. For
+Run `./scripts/check.sh` before saying done. It runs the tests, lints design
+tokens, test seams, and UI tokens, builds and signs the app, and asserts the
+sandbox entitlements and the macOS 26 floor. For
 routine test runs use `swift test -q`; `./scripts/check.sh` is the final gate.
 Run `./scripts/qa-ui.sh` when the AppKit shell changes; it drives the status
 item, popover, Settings, dashboard, focus, and paste through System Events. An
 exit 2 from either QA script is a **SKIP (environment)**, not an app failure:
 record the skipped check in `docs/manual-qa.md` and continue; do not debug the
 app or compare against an older commit. For any visible UI change, run
-`./scripts/qa-window.sh --keep-open` and inspect the changed surface before
-saying done; `qa-ui.sh` covers behaviour,
+`./scripts/qa-window.sh --destination <overview|usageHistory|models|forecasts>
+--size 1200x800 --position 80,80 --keep-open` and inspect the changed surface
+before saying done; `qa-ui.sh` covers behaviour,
 not layout. Record new human-only checks in `docs/manual-qa.md`. See `README.md`
 for the underlying commands.
 

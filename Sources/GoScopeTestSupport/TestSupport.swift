@@ -246,8 +246,16 @@ public enum HTTPStub {
         status: Int = 200,
         headers: [String: String] = [:]
     ) -> HTTPURLResponse {
+        response(url: request.url!, status: status, headers: headers)
+    }
+
+    public static func response(
+        url: URL,
+        status: Int = 200,
+        headers: [String: String] = [:]
+    ) -> HTTPURLResponse {
         HTTPURLResponse(
-            url: request.url!,
+            url: url,
             statusCode: status,
             httpVersion: "HTTP/1.1",
             headerFields: headers
@@ -267,13 +275,7 @@ public actor StubHTTPTransport: HTTPTransport {
 
     public init(status: Int, data: Data, headers: [String: String] = [:]) {
         self.handler = { request in
-            let response = HTTPURLResponse(
-                url: request.url!,
-                statusCode: status,
-                httpVersion: "HTTP/1.1",
-                headerFields: headers
-            )!
-            return (data, response)
+            (data, HTTPStub.response(for: request, status: status, headers: headers))
         }
     }
 
