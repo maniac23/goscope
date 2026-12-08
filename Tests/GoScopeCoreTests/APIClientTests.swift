@@ -86,4 +86,38 @@ struct APIClientTests {
         let payload = try await client(status: 200, data: try Fixtures.meter()).usage(key: "sk-test")
         #expect(payload.monthly.percent == 51)
     }
+
+    @Test("fetches the public catalog without an authorization header")
+    func catalogNeedsNoKey() async throws {
+        let transport = StubHTTPTransport(status: 200, data: try Fixtures.models())
+        let catalog = try await OpenCodeGoClient(transport: transport).modelCatalog()
+
+        #expect(catalog.entries.count == 37)
+        #expect(catalog.entry(for: "deepseek-v4.1-flash")?.name == "DeepSeek V4.1 Flash 1017")
+        let requests = await transport.requests
+        #expect(requests.count == 1)
+        #expect(requests.first?.url?.path == "/inference/go/v1/models")
+        #expect(requests.first?.value(forHTTPHeaderField: "Authorization") == nil)
+    }
+
+    @Test("maps catalog failures to API errors")
+    func catalogErrors() async {
+        do {
+            _ = try await client(status: 500).modelCatalog()
+            Issue.record("Expected serviceUnavailable")
+        } catch let error as APIError {
+            #expect(error == .serviceUnavailable)
+        } catch {
+            Issue.record("Unexpected error: \(error)")
+        }
+
+        do {
+            _ = try await client(status: 200, data: Data("nope".utf8)).modelCatalog()
+            Issue.record("Expected decoding")
+        } catch let error as APIError {
+            #expect(error == .decoding)
+        } catch {
+            Issue.record("Unexpected error: \(error)")
+        }
+    }
 }

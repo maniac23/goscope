@@ -821,11 +821,91 @@
       "description": "Native regularMaterial tooltip on hover: local day in secondary ink, value in 12 pt tabular semibold or the gap word. Never hit-testable, hidden from accessibility.",
       "html": "<div class=\"ds-tip\"><span>Fri, Nov 28</span><b>2,588</b></div>",
       "css": ".ds-tip{display:inline-flex;flex-direction:column;gap:1px;padding:4px 7px;border-radius:7px;border:.5px solid rgba(60,60,67,.13);background:rgba(250,250,250,.9);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);font-family:-apple-system,BlinkMacSystemFont,\"SF Pro Text\",sans-serif;font-size:11px;color:#6E6E73}\n.ds-tip b{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:#1D1D1F}"
+    },
+    {
+      "name": "Model ledger",
+      "kind": "container",
+      "refersTo": "model-ledger",
+      "description": "The ranked half of Models: a column header then model rows or group headers in an independent scroll view. Fills the width left after the 288 pt detail rail; at the 980 pt minimum the numeric columns compress (20/58/56/66/60, 7 pt gaps) until the page passes 780 pt.",
+      "html": "<div class=\"ds-ledger\"><div class=\"ds-ledger-head\"><span>#</span><span>Model</span><span>Requests</span><span>Tokens</span><span>Share</span><span>List price</span></div><div class=\"ds-ledger-row\"><b>1</b><span>DeepSeek V4.1 Flash</span><span>812</span><span>5.5M</span><span>47%</span><span>$12.84</span></div></div>",
+      "css": ".ds-models{font-family:-apple-system,BlinkMacSystemFont,\"SF Pro Text\",sans-serif;color:#1D1D1F;font-size:12px}\n.ds-ledger{width:620px;border-top:.5px solid rgba(60,60,67,.13)}\n.ds-ledger-head,.ds-ledger-row{display:grid;grid-template-columns:26px 1fr 72px 70px 110px 88px;gap:9px;align-items:center;padding:7px 9px;font-variant-numeric:tabular-nums}\n.ds-ledger-head{font-size:11px;color:rgba(60,60,67,.42);border-bottom:.5px solid rgba(60,60,67,.13)}\n.ds-ledger-head span:first-child,.ds-ledger-head span:nth-child(n+3){text-align:right}\n.ds-ledger-row{border-bottom:.5px solid rgba(60,60,67,.13);color:#6E6E73}\n.ds-ledger-row b{font-size:11px;font-weight:400;color:rgba(60,60,67,.42);text-align:right}\n.ds-ledger-row span:nth-child(n+3){text-align:right}"
+    },
+    {
+      "name": "Model row",
+      "kind": "data-row",
+      "refersTo": "model-row",
+      "description": "Rank, model name with optional Free tag and secondary family line, requests, tokens, share track with percent, and list price. Selected row is a 9% Meter Blue wash with a 2 pt leading bar and the selected trait.",
+      "html": "<div class=\"ds-modelrow\"><b>1</b><div><span>DeepSeek V4.1 Flash</span><em>Family</em></div><span>812</span><span>5.5M</span><div class=\"ds-share\"><i style=\"width:47%\"></i></div><span>47%</span><span>$12.84</span></div>",
+      "css": ".ds-models{font-family:-apple-system,BlinkMacSystemFont,\"SF Pro Text\",sans-serif;color:#1D1D1F;font-size:12px}\n.ds-modelrow{display:grid;grid-template-columns:26px 1fr 72px 70px 48px 38px 88px;gap:9px;align-items:center;padding:7px 9px;border-left:2px solid #0A84FF;background:rgba(10,132,255,.09);font-variant-numeric:tabular-nums;color:#6E6E73}\n.ds-modelrow b{font-size:11px;font-weight:400;color:rgba(60,60,67,.42);text-align:right}\n.ds-modelrow div>span{display:block;color:#1D1D1F}\n.ds-modelrow em{display:block;font-size:11px;font-style:normal;color:rgba(60,60,67,.42)}\n.ds-modelrow>span:nth-last-child(-n+3){text-align:right}\n.ds-share{height:4px;border-radius:2px;background:rgba(60,60,67,.12);overflow:hidden}\n.ds-share i{display:block;height:100%;border-radius:2px;background:#0A84FF}"
+    },
+    {
+      "name": "Share track",
+      "kind": "signature",
+      "refersTo": "share-track",
+      "description": "A 48 pt Meter Blue fill on the neutral share track, percent beside it; 26 pt at the 980 pt minimum window. Always measures recorded tokens in the range, never filtered totals and never allowance.",
+      "html": "<div class=\"ds-trackrow\"><div><i style=\"width:47%\"></i></div><span>47%</span></div>",
+      "css": ".ds-models{font-family:-apple-system,BlinkMacSystemFont,\"SF Pro Text\",sans-serif;color:#1D1D1F;font-size:12px}\n.ds-trackrow{display:flex;align-items:center;gap:4px;font-size:12px;color:#6E6E73;font-variant-numeric:tabular-nums}\n.ds-trackrow>div{width:48px;height:4px;border-radius:2px;background:rgba(60,60,67,.12);overflow:hidden}\n.ds-trackrow i{display:block;height:100%;border-radius:2px;background:#0A84FF}\n.ds-trackrow span{width:38px;text-align:right;font-size:11px}"
+    },
+    {
+      "name": "Detail rail",
+      "kind": "container",
+      "refersTo": "detail-rail",
+      "description": "Persistent 288 pt column separated by a full-height hairline: selected-model header, 2x2 stat grid, 14-day token trend, token mix, catalog facts, footnotes. Scrolls independently of the ledger.",
+      "html": "<aside class=\"ds-rail\"><header><b>DeepSeek V4.1 Flash</b><span>Family · OpenCode usage export</span></header><div class=\"ds-stats\"><div><span>Requests</span><b>812</b><em>in this range</em></div><div><span>Tokens</span><b>5.5M</b><em>all token types</em></div></div><p class=\"ds-note\">Share is of recorded tokens in the selected range, never allowance.</p></aside>",
+      "css": ".ds-models{font-family:-apple-system,BlinkMacSystemFont,\"SF Pro Text\",sans-serif;color:#1D1D1F;font-size:12px}\n.ds-rail{width:288px;padding:9px 0 9px 22px;border-left:.5px solid rgba(60,60,67,.13)}\n.ds-rail header{display:flex;flex-direction:column;gap:7px}\n.ds-rail header b{font-size:13px;font-weight:600}\n.ds-rail header span{font-size:11px;color:rgba(60,60,67,.42)}\n.ds-stats{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:22px}\n.ds-stats div{padding:9px;border:.5px solid rgba(60,60,67,.13);border-radius:7px;background:rgba(120,120,128,.10)}\n.ds-stats span{display:block;font-size:11px;color:#6E6E73}\n.ds-stats b{display:block;font-size:16px;font-variant-numeric:tabular-nums}\n.ds-stats em{display:block;font-size:11px;font-style:normal;color:rgba(60,60,67,.42)}\n.ds-note{margin:22px 0 0;font-size:11px;line-height:1.4;color:rgba(60,60,67,.42)}"
+    },
+    {
+      "name": "Detail stat grid",
+      "kind": "container",
+      "refersTo": "detail-stat-grid",
+      "description": "Four inset cells in two columns: Requests, Tokens, Share of tokens, List price. Label, 16 pt tabular value, and caption; hairline border and 7 pt control radius.",
+      "html": "<div class=\"ds-statgrid\"><div><span>Requests</span><b>812</b><em>in this range</em></div><div><span>Tokens</span><b>5.5M</b><em>all token types</em></div><div><span>Share of tokens</span><b>47%</b><em>of recorded tokens</em></div><div><span>List price</span><b>$12.84</b><em>estimated at list</em></div></div>",
+      "css": ".ds-models{font-family:-apple-system,BlinkMacSystemFont,\"SF Pro Text\",sans-serif;color:#1D1D1F;font-size:12px}\n.ds-statgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px;width:266px}\n.ds-statgrid div{padding:9px;border:.5px solid rgba(60,60,67,.13);border-radius:7px;background:rgba(120,120,128,.10)}\n.ds-statgrid span{display:block;font-size:11px;color:#6E6E73}\n.ds-statgrid b{display:block;font-size:16px;font-variant-numeric:tabular-nums;margin:2px 0}\n.ds-statgrid em{display:block;font-size:11px;font-style:normal;color:rgba(60,60,67,.42)}"
+    },
+    {
+      "name": "Token trend",
+      "kind": "data-card",
+      "refersTo": "token-trend",
+      "description": "76 pt axis-free capsule chart of the selected model's last 14 days, Chart Teal scaled to its own peak with a 2 pt minimum. Missing days are hollow 6 pt capsules and zero days are 2 pt bars; first date and 'Today so far' sit below a hairline.",
+      "html": "<div class=\"ds-trend\"><span>Daily tokens</span><em>last 14 days</em><div class=\"ds-bars\"><i style=\"height:18px\"></i><i style=\"height:44px\"></i><i style=\"height:30px\"></i><i class=\"gap\"></i><i style=\"height:60px\"></i><i style=\"height:24px\"></i><i style=\"height:2px\"></i><i style=\"height:52px\"></i><i style=\"height:34px\"></i><i style=\"height:40px\"></i><i style=\"height:28px\"></i><i style=\"height:50px\"></i><i style=\"height:36px\"></i><i style=\"height:46px\"></i></div><div class=\"ds-axis\"><span>Nov 21</span><span>Today so far</span></div></div>",
+      "css": ".ds-models{font-family:-apple-system,BlinkMacSystemFont,\"SF Pro Text\",sans-serif;color:#1D1D1F;font-size:12px}\n.ds-trend{width:266px}\n.ds-trend>span{font-size:11px;color:#6E6E73}\n.ds-trend>em{font-size:11px;font-style:normal;color:rgba(60,60,67,.42);margin-left:4px}\n.ds-bars{display:flex;align-items:flex-end;gap:2px;height:76px;margin-top:4px;border-bottom:.5px solid rgba(60,60,67,.13);padding-bottom:0}\n.ds-bars i{flex:1;border-radius:3px;background:#009E96}\n.ds-bars .gap{height:6px;background:transparent;border:.5px solid rgba(60,60,67,.13)}\n.ds-axis{display:flex;justify-content:space-between;margin-top:4px;font-size:11px;color:rgba(60,60,67,.42)}"
+    },
+    {
+      "name": "Token mix",
+      "kind": "signature",
+      "refersTo": "token-mix",
+      "description": "One split capsule for input (Meter Blue), output (Chart Teal), and cache (neutral grey only when present), then compact count and percent for each part.",
+      "html": "<div class=\"ds-mix\"><div class=\"ds-mixbar\"><i style=\"width:64%;background:#0A84FF\"></i><i style=\"width:36%;background:#009E96\"></i></div><div><span><i style=\"background:#0A84FF\"></i>Input</span><b>3.5M</b><em>64%</em></div><div><span><i style=\"background:#009E96\"></i>Output</span><b>2.0M</b><em>36%</em></div></div>",
+      "css": ".ds-models{font-family:-apple-system,BlinkMacSystemFont,\"SF Pro Text\",sans-serif;color:#1D1D1F;font-size:12px}\n.ds-mix{width:266px;font-size:11px}\n.ds-mixbar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:rgba(60,60,67,.12)}\n.ds-mixbar i{display:block;height:100%}\n.ds-mix>div:not(.ds-mixbar){display:grid;grid-template-columns:1fr 48px 34px;gap:4px;align-items:center;margin-top:7px;color:#6E6E73;font-variant-numeric:tabular-nums}\n.ds-mix span{display:flex;align-items:center;gap:4px}\n.ds-mix span i{width:6px;height:6px;border-radius:3px}\n.ds-mix b{font-weight:400;color:#1D1D1F;text-align:right}\n.ds-mix em{font-style:normal;text-align:right;color:rgba(60,60,67,.42)}"
+    },
+    {
+      "name": "Catalog facts",
+      "kind": "data-row",
+      "refersTo": "catalog-facts",
+      "description": "Active ('N of M days'), Context, Input, and Output per 1M from the public catalog. Unavailable metadata is named, never estimated; a model outside the catalog says 'Not in catalog'.",
+      "html": "<div class=\"ds-facts\"><span>Catalog</span><em>published metadata</em><div><span>Active</span><b>5 of 7 days</b></div><div><span>Context</span><b>1M tokens</b></div><div><span>Input</span><b>$0.15 / 1M</b></div><div><span>Output</span><b>$0.60 / 1M</b></div></div>",
+      "css": ".ds-models{font-family:-apple-system,BlinkMacSystemFont,\"SF Pro Text\",sans-serif;color:#1D1D1F;font-size:12px}\n.ds-facts{width:266px;font-size:11px}\n.ds-facts>span{color:#6E6E73}\n.ds-facts>em{font-style:normal;color:rgba(60,60,67,.42);margin-left:4px}\n.ds-facts>div{display:flex;justify-content:space-between;gap:9px;margin-top:7px;color:#6E6E73}\n.ds-facts b{font-weight:400;color:#1D1D1F;font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Free tag",
+      "kind": "control",
+      "refersTo": "free-tag",
+      "description": "An 11 pt green-ink capsule on an 8% / 14% green fill with a hairline green stroke, 5 pt horizontal and 1 pt vertical padding. It never replaces $0.00 as the list price.",
+      "html": "<span class=\"ds-freetag\">Free</span>",
+      "css": ".ds-models{font-family:-apple-system,BlinkMacSystemFont,\"SF Pro Text\",sans-serif;color:#1D1D1F;font-size:12px}\n.ds-freetag{display:inline-block;padding:1px 5px;border-radius:999px;border:.5px solid rgba(29,122,56,.35);background:rgba(29,122,56,.08);color:#1D7A38;font-size:11px;line-height:1.3}"
+    },
+    {
+      "name": "No models match",
+      "kind": "feedback",
+      "refersTo": "no-models-match",
+      "description": "In-place empty state for a filter with no rows: symbol, 'No models match', the clear-filters note, and a 'Clear filters' action in the ledger area. The rail stays in place.",
+      "html": "<div class=\"ds-nomatch\"><b>No models match</b><p>Clear the search or filters to see every model with records in this range.</p><u>Clear filters</u></div>",
+      "css": ".ds-models{font-family:-apple-system,BlinkMacSystemFont,\"SF Pro Text\",sans-serif;color:#1D1D1F;font-size:12px}\n.ds-nomatch{width:380px;padding:22px;text-align:center;color:#6E6E73}\n.ds-nomatch b{display:block;font-size:13px;font-weight:600;color:#1D1D1F}\n.ds-nomatch p{margin:7px 0 9px;font-size:12px;line-height:1.4}\n.ds-nomatch u{font-size:12px;color:#0A84FF;text-decoration:none}"
     }
   ],
   "narrative": {
     "northStar": "The Calibrated Meter.",
-    "overview": "GoScope is a meter, not a dashboard. The popover presents three usage windows at equal weight, each as a percentage and a track of twenty cells worth five percent each. The number is the subject; the track is its calibration. Nothing else in the panel competes for that role.\n\nThe dashboard's Overview carries the same three windows as equal allowance cards across the full detail width, with live status in the header and the compact band reserved for the other destinations. A single-hue Meter Blue wash and a matching cell sheen are the only gradients in the system.\n\nThe voice is precise, quiet, and plain-spoken. Sentences state what a thing is and stop. State is named rather than implied: refreshing, stale, offline, at the limit, rejected key, no Go access. The system prefers one honest number over a composed impression, and a range with a confidence word over a fabricated date.\n\nDensity is deliberate but low. A data state is 209–379 pt tall at 360 pt wide, sized to its contents rather than padded to a fixed frame. Surfaces are translucent, borders are hairlines, and motion is limited to a reading arriving.",
+    "overview": "GoScope is a meter, not a dashboard. The popover presents three usage windows at equal weight, each as a percentage and a track of twenty cells worth five percent each. The number is the subject; the track is its calibration. Nothing else in the panel competes for that role.\n\nThe dashboard's Overview carries the same three windows as equal allowance cards across the full detail width, with live status in the header and the compact band reserved for the other destinations. A single-hue Meter Blue wash and a matching cell sheen are the only gradients in the system.\n\nThe voice is precise, quiet, and plain-spoken. Sentences state what a thing is and stop. State is named rather than implied: refreshing, stale, offline, at the limit, rejected key, no Go access. The system prefers one honest number over a composed impression, and a range with a confidence word over a fabricated date.\n\nDensity is deliberate but low. A data state is 209–379 pt tall at 360 pt wide, sized to its contents rather than padded to a fixed frame. Surfaces are translucent, borders are hairlines, and motion is limited to a reading arriving.\n\nModels is a ledger under the same compact band: the models with records are ranked by tokens on the left, and a persistent 288 pt rail keeps the selected model's trend, mix, active days, and catalog prices in view. Share is of recorded tokens, and list price is published price, never an amount charged.",
     "keyCharacteristics": [
       "Three windows at equal weight, never one promoted over the others.",
       "Twenty cells of five percent as the only repeated geometry.",
@@ -915,6 +995,21 @@
         "name": "Gaps are drawn, not smoothed.",
         "body": "A hollow dot means no records; a dashed capsule means before the export window. The legend appears only when a gap exists.",
         "section": "Usage history"
+      },
+      {
+        "name": "Models is a ledger, not a second dashboard.",
+        "body": "Rank every model with records in a full-width ledger and keep the selected model in a 288 pt rail; the meter band stays unchanged.",
+        "section": "Models"
+      },
+      {
+        "name": "Share is never allowance.",
+        "body": "Share always measures recorded tokens in the selected range, even when filters or grouping are active.",
+        "section": "Models"
+      },
+      {
+        "name": "Export facts outrank catalog facts.",
+        "body": "Requests, tokens, share, and list price survive a missing catalog or missing trend days; context and unit prices are the only optional facts.",
+        "section": "Models"
       }
     ],
     "dos": [
@@ -929,7 +1024,10 @@
       "Do keep the chart accents inside Usage history: requests Meter Blue, tokens Chart Teal, peak Fresh Green, selection Chart Violet, model rows blue/teal/violet/grey.",
       "Do keep the selected bar violet with an ink halo, and say 'selected' in accessibility, so selection never depends on colour alone.",
       "Do keep the Overview allowance wash single-hue Meter Blue, on the cards only, and keep every filled cell's sheen within its own tone.",
-      "Do keep the compact meter band off Overview and unchanged on Usage history, Models, and Forecasts."
+      "Do keep the compact meter band off Overview and unchanged on Usage history, Models, and Forecasts.",
+      "Do keep the Models ledger ranked globally by tokens when grouping, so a row keeps its ungrouped rank.",
+      "Do tag free models and show $0.00, and keep list price labelled as published price rather than spend.",
+      "Do keep the Models share track Meter Blue and its token trend Chart Teal; violet selection stays in Usage history."
     ],
     "donts": [
       "Don't put a percentage in the menu bar label.",
@@ -938,7 +1036,9 @@
       "Don't add a status accent beyond Signal Amber and Fresh Green, an illustration, or a gradient outside the Overview allowance wash and cell sheen.",
       "Don't use a chart accent for status, or a semantic status colour for chart selection.",
       "Don't stack cards, add inner shadows, or lift content off the panel.",
-      "Don't animate layout, height, or the panel itself."
+      "Don't animate layout, height, or the panel itself.",
+      "Don't let a search, family, or free-only filter change the share denominator.",
+      "Don't estimate context or unit prices when the catalog is unavailable or the model is missing from it."
     ]
   }
 }

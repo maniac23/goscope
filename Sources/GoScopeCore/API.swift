@@ -32,6 +32,8 @@ public enum OpenCodeEndpoint: String, CaseIterable, Sendable {
 public protocol GoAPIClient: Sendable {
     func usage(key: String) async throws -> MeterPayload
     func usageExport(key: String) async throws -> UsageExport
+    /// The public model catalog needs no authentication.
+    func modelCatalog() async throws -> ModelCatalog
 }
 
 /// The real OpenCode Go client. It sends only GET requests, over HTTPS, to
@@ -79,12 +81,32 @@ public struct OpenCodeGoClient: GoAPIClient {
         }
     }
 
+    /// Fetches the public catalog without an Authorization header.
+    public func modelCatalog() async throws -> ModelCatalog {
+        let data = try await get(OpenCodeEndpoint.models.url, accept: "application/json")
+
+        do {
+            return try ModelCatalog.parse(data)
+        } catch {
+            throw APIError.decoding
+        }
+    }
+
     private func get(_ url: URL, key: String, accept: String) async throws -> Data {
         guard !key.isEmpty else { throw APIError.unauthorized }
+        return try await get(url, accept: accept, authorization: "Bearer \(key)")
+    }
 
+    private func get(
+        _ url: URL,
+        accept: String,
+        authorization: String? = nil
+    ) async throws -> Data {
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
-        request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+        if let authorization {
+            request.setValue(authorization, forHTTPHeaderField: "Authorization")
+        }
         request.setValue(Self.userAgent, forHTTPHeaderField: "User-Agent")
         request.setValue(accept, forHTTPHeaderField: "Accept")
 

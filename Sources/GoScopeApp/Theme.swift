@@ -19,6 +19,36 @@ enum Palette {
 
     static let cellEmpty = adaptive(light: 0x3C3C43, dark: 0xEBEBF5, lightAlpha: 0.14, darkAlpha: 0.14)
     static let inset = Color(nsColor: rgb(0x787880, 0.10))
+    static let selectedRow = adaptive(
+        light: 0x0A84FF,
+        dark: 0x0A84FF,
+        lightAlpha: 0.09,
+        darkAlpha: 0.18
+    )
+    static let shareTrack = adaptive(
+        light: 0x3C3C43,
+        dark: 0xEBEBF5,
+        lightAlpha: 0.12,
+        darkAlpha: 0.20
+    )
+    static let groupHeader = adaptive(
+        light: 0x3C3C43,
+        dark: 0xEBEBF5,
+        lightAlpha: 0.05,
+        darkAlpha: 0.08
+    )
+    static let freeTagFill = adaptive(
+        light: 0x1D7A38,
+        dark: 0x30D158,
+        lightAlpha: 0.08,
+        darkAlpha: 0.14
+    )
+    static let freeTagStroke = adaptive(
+        light: 0x1D7A38,
+        dark: 0x30D158,
+        lightAlpha: 0.35,
+        darkAlpha: 0.50
+    )
 
     /// Overview allowance cards. The wash and its hairline are the only
     /// gradients outside the filled-cell sheen; every stop is Meter Blue or
@@ -188,6 +218,61 @@ enum OverviewMetrics {
     static let splitWidth: CGFloat = 640
     static let ledgerWidth: CGFloat = 300
     static let ledgerIcon: CGFloat = 14
+}
+
+/// Fixed geometry for the Models ledger and its 288 pt detail rail.
+enum ModelsMetrics {
+    struct LedgerLayout {
+        let rankWidth: CGFloat
+        let requestsWidth: CGFloat
+        let tokensWidth: CGFloat
+        let shareWidth: CGFloat
+        let priceWidth: CGFloat
+        let shareTrackWidth: CGFloat
+        let columnSpacing: CGFloat
+    }
+
+    static let railWidth: CGFloat = 288
+    static let trendHeight: CGFloat = 76
+    static let shareTrackWidth: CGFloat = 48
+    static let rankWidth: CGFloat = 26
+    static let requestsWidth: CGFloat = 72
+    static let tokensWidth: CGFloat = 70
+    static let shareWidth: CGFloat = 110
+    static let priceWidth: CGFloat = 88
+    static let searchWidth: CGFloat = 250
+    static let familyWidth: CGFloat = 142
+    static let groupingWidth: CGFloat = 162
+    static let selectedBarWidth: CGFloat = 2
+    static let freeTagHorizontal: CGFloat = 5
+    static let freeTagVertical: CGFloat = 1
+
+    /// The ledger keeps its full column geometry beside the rail, but compresses
+    /// the numeric columns at the 980 pt minimum window so the model name keeps
+    /// a readable width.
+    static let regularLayout = LedgerLayout(
+        rankWidth: rankWidth,
+        requestsWidth: requestsWidth,
+        tokensWidth: tokensWidth,
+        shareWidth: shareWidth,
+        priceWidth: priceWidth,
+        shareTrackWidth: shareTrackWidth,
+        columnSpacing: Spacing.base
+    )
+
+    static let compactLayout = LedgerLayout(
+        rankWidth: 20,
+        requestsWidth: 58,
+        tokensWidth: 56,
+        shareWidth: 66,
+        priceWidth: 60,
+        shareTrackWidth: 26,
+        columnSpacing: Spacing.tight
+    )
+
+    static func ledgerLayout(forWidth width: CGFloat) -> LedgerLayout {
+        width < 780 ? compactLayout : regularLayout
+    }
 }
 
 private struct PanelSurface: ViewModifier {

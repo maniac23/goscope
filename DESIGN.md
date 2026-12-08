@@ -470,3 +470,105 @@ Use these words exactly:
 Empty, waiting-for-export, notice, paused, and rate-limited states keep their
 existing copy and keep the page honest: a missing record is never rendered as
 zero usage.
+
+## Models
+
+Models is a ledger page, not a second dashboard. It keeps the compact meter band
+and its separator above the page, then splits into a full-width ranked ledger on
+the left and a persistent 288 pt detail rail on the right. The ledger and rail
+scroll independently; the page itself does not nest one scroll inside another.
+At the minimum window width the rail keeps its 288 pt width and the ledger takes
+the remainder, so the share track and list price stay legible.
+
+Anatomy, in order:
+
+1. Page header: "Models", the ranking subtitle, and a 160 pt 7-day / 30-day
+   segmented range control.
+2. One control row: a 250 pt search field, a family menu, a "Free only" checkbox,
+   and a grouping menu pushed to the trailing edge.
+3. A meta line: visible model count, tokens, list price, the top-three share or
+   the filtered-share note, and the missing-day count when there is one.
+4. The ranked ledger, full remaining width.
+5. The detail rail, 288 pt, separated by a full-height hairline.
+
+Search, family, free-only, and grouping are combinable. Search matches model id,
+display name, and family. The family menu lists only families present in the
+selected range, plus "All families". Grouping changes presentation order only:
+rank stays global by tokens, so a grouped row keeps the number it would have had
+ungrouped. "No grouping" is the default.
+
+### Model ledger
+
+The ledger header names rank, model, requests, tokens, share, and list price. The
+rank column is 26 pt trailing; requests 72 pt, tokens 70 pt, share 110 pt, and
+list price 88 pt. The model column takes the remainder. Every numeric cell is
+trailing-aligned and tabular. At the 980 pt minimum window the numeric columns
+compress (rank 20, requests 58, tokens 56, share 66 with a 26 pt track, list
+price 60, and 7 pt gaps) so the model name keeps a readable width; the full
+geometry returns once the page is wider than 780 pt.
+
+A row carries three lines of information at most: rank; the model name with an
+optional Free tag and a secondary family line; then requests, tokens, a share
+track with percent, and list price. Rows use `Spacing.base` horizontal and
+`Spacing.tight` vertical padding, separated by a hairline. The selected row takes
+Meter Blue at 9 % light / 18 % dark plus a 2 pt Meter Blue leading bar; selection
+is also carried by the `.isSelected` accessibility trait, never by colour alone.
+
+Group headers appear only when grouping is not "No grouping". A header is a micro
+title with an "N models" label on a 5 % / 8 % neutral wash, above a hairline.
+Family groups take the catalog family; models without one collect under "Other
+models". Free / paid grouping uses "Free models" and "Paid models".
+
+Share is always share of all recorded tokens in the selected range. It never
+uses filtered totals, never uses allowance, and never changes denominator when
+grouped. The share track is a 48 pt Meter Blue bar on the neutral share track;
+the percent sits in 38 pt beside it. List price is the published token price
+summed from the export, never the amount charged and never allowance. A free
+model shows `$0.00` and the Free tag.
+
+### Detail rail
+
+The rail header names the selected model, its Free tag when applicable, and a
+"family · OpenCode usage export" line, with "Not in catalog" when no family is
+known. Below it, a 2 × 2 stat grid on inset cells with 7 pt control radius and a
+hairline: Requests ("in this range"), Tokens ("all token types"), Share of tokens
+("of recorded tokens"), and List price ("estimated at list").
+
+The rail then shows, in order:
+
+1. "Daily tokens / last 14 days": a 76 pt axis-free capsule chart. Bars use Chart
+   Teal and scale against the model's own peak, with a 2 pt minimum. A day with
+   records but no model tokens is a 2 pt zero bar; a day with no record at all is
+   a hollow 6 pt capsule, so a gap stays a gap. A hairline closes the chart, with
+   the first date and "Today so far" beneath it.
+2. Token mix: one split capsule with input, output, and cache only when cache is
+   non-zero. Input is Meter Blue, output Chart Teal, cache neutral grey. Each
+   part shows its compact token count and percent of the row's tokens.
+3. Catalog facts: Active ("N of M days" for the selected range), Context, Input,
+   and Output per 1M tokens. Values come from the public catalog. When the
+   catalog is unavailable, the block says so and leaves context and unit prices
+   out rather than estimating. When the model is not in the catalog, it shows
+   "Not in catalog" and keeps the export-derived requests and tokens.
+4. Footnotes: the free note when the model is free, then the share note, exactly
+   "Share is of recorded tokens in the selected range, never allowance. List
+   price is the published token price, not the amount charged."
+
+Selection defaults to the first visible row. If a filter removes it, the first
+visible row becomes selected. A search or filter with no matches keeps the
+ledger and rail in place, shows "No models match" in the ledger with a "Clear
+filters" action, and repeats the no-match note in the rail. With no records at
+all, the ledger shows "No model usage yet" and the rail asks for a selection
+without inventing a row. A no-match state is never an empty white pane.
+
+### Catalog and states
+
+The catalog is fetched at launch and about once a day from the public models
+endpoint, without a key, and kept in memory. A failed refresh keeps the previous
+catalog; with no catalog at all the page degrades to export-only data. Missing
+metadata and missing trend days never blank the ledger: the row always keeps its
+requests, tokens, share, and list price.
+
+The page keeps the standard export freshness, retry, waiting, unauthorized, and
+unavailable states in the ledger and rail rather than replacing them with
+placeholders. Numbers use the same compact and money formatting as Usage history.
+

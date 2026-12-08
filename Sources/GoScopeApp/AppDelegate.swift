@@ -39,6 +39,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             if panel.isVisible {
                 layoutPanel()
             }
+            // The catalog is public and optional; never delay the first status
+            // item update on it.
+            await store.refreshModelCatalogIfNeeded()
         }
     }
 
@@ -485,6 +488,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let timer = Timer(timeInterval: MeterCadence.interval, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 await self?.store.handleTick()
+                await self?.store.refreshModelCatalogIfNeeded()
             }
         }
         timer.tolerance = MeterCadence.tolerance
@@ -521,6 +525,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 guard let self else { return }
                 await self.store.systemDidWake()
                 self.startMeterTimer()
+                await self.store.refreshModelCatalogIfNeeded()
             }
         }
     }

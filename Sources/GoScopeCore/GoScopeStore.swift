@@ -24,6 +24,10 @@ public final class GoScopeStore {
     public private(set) var exportFailure: ExportFailure?
     public private(set) var exportPausedUntil: Date?
     public private(set) var isRefreshingExport = false
+    /// Public catalog metadata, kept in memory only. Nil means the page falls
+    /// back to export-only data rather than inventing metadata.
+    public private(set) var modelCatalog: ModelCatalog?
+    public private(set) var isRefreshingModelCatalog = false
 
     private let api: any GoAPIClient
     private let credentials: any CredentialStore
@@ -36,6 +40,8 @@ public final class GoScopeStore {
     private var sessionKey: String?
     private var refreshTask: Task<Void, Never>?
     private var exportRefreshTask: Task<Void, Never>?
+    private var catalogRefreshTask: Task<Void, Never>?
+    private var modelCatalogLastAttemptAt: Date?
     private var stateGeneration = 0
 
     public init(
@@ -123,6 +129,19 @@ public final class GoScopeStore {
         canRefreshExport && isExportDue
     }
 
+    /// The public catalog is due once a day, needs no key, and is skipped while
+    /// asleep. A failed attempt waits for the next cadence rather than retrying
+    /// on every tick.
+    public var isModelCatalogDue: Bool {
+        guard let modelCatalogLastAttemptAt else { return true }
+        return clock.now().timeIntervalSince(modelCatalogLastAttemptAt)
+            >= ModelCatalogCadence.interval - ModelCatalogCadence.tolerance
+    }
+
+    public var shouldAutoRefreshModelCatalog: Bool {
+        !isAsleep && !isRefreshingModelCatalog && isModelCatalogDue
+    }
+
     public var exportStatus: HistoryStatus {
         HistoryPresentation.status(
             lastExportAt: lastExportAt,
@@ -204,6 +223,29 @@ public final class GoScopeStore {
             now: clock.now(),
             lastExportAt: lastExportAt,
             failure: exportFailure
+        )
+    }
+
+    public func modelsPresentation(
+        range: ModelRange,
+        query: String = "",
+        family: String? = nil,
+        freeOnly: Bool = false,
+        grouping: ModelGrouping = .none,
+        selectedID: String? = nil,
+        timeZone: TimeZone = .current
+    ) -> ModelsPresentation {
+        ModelsPresentation.derive(
+            records: usageRecords,
+            catalog: modelCatalog,
+            range: range,
+            now: clock.now(),
+            query: query,
+            family: family,
+            freeOnly: freeOnly,
+            grouping: grouping,
+            selectedID: selectedID,
+            timeZone: timeZone
         )
     }
 
@@ -377,6 +419,30 @@ public final class GoScopeStore {
     public func refreshExportIfNeeded() async {
         guard shouldAutoRefreshExport else { return }
         await refreshExport()
+    }
+
+    /// Fetches the public model catalog. No key is required and the result is
+    /// kept in memory; a failure leaves any previous catalog in place.
+    public func refreshModelCatalog() async {
+        if let catalogRefreshTask {
+            await catalogRefreshTask.value
+            return
+        }
+
+        guard !isRefreshingModelCatalog else { return }
+
+        let task = Task { @MainActor [weak self] in
+            await self?.performModelCatalogRefresh()
+            self?.catalogRefreshTask = nil
+        }
+        catalogRefreshTask = task
+        await task.value
+    }
+
+    /// Launch and cadence entry point for the catalog.
+    public func refreshModelCatalogIfNeeded() async {
+        guard shouldAutoRefreshModelCatalog else { return }
+        await refreshModelCatalog()
     }
 
     /// Called by the cadence timer. Refreshes the meter and export when due.
@@ -639,6 +705,37 @@ public final class GoScopeStore {
     }
 
     // MARK: Export refresh
+
+    private func performModelCatalogRefresh() async {
+        let generation = stateGeneration
+        isRefreshingModelCatalog = true
+        modelCatalogLastAttemptAt = clock.now()
+        defer { isRefreshingModelCatalog = false }
+        log.log(.info, source: "catalog", message: "refresh started")
+
+        do {
+            let catalog = try await api.modelCatalog()
+            guard generation == stateGeneration else { return }
+            modelCatalog = catalog
+            log.log(.info, source: "catalog", message: "200, \(catalog.entries.count) models")
+        } catch let error as APIError {
+            guard generation == stateGeneration else { return }
+            let message: String
+            switch error {
+            case .unauthorized: message = "401"
+            case .forbidden: message = "403"
+            case .rateLimited: message = "429"
+            case .badRequest: message = "400"
+            case .serviceUnavailable: message = "404/5xx"
+            case .transport: message = "transport"
+            case .decoding: message = "decoding"
+            }
+            log.log(.error, source: "catalog", message: message)
+        } catch {
+            guard generation == stateGeneration else { return }
+            log.log(.error, source: "catalog", message: "transport")
+        }
+    }
 
     private func performExportRefresh() async {
         guard let key = sessionKey else { return }

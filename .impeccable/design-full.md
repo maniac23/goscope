@@ -408,6 +408,8 @@ no cap and separates its groups with 22 pt (`Spacing.section`). Usage history is
 same width and separates its top-level groups with 22 pt (`Spacing.section`). The
 column stays flat: header, metric cards, activity card, selected-day card, notes,
 disclosures. Cards are inset surfaces with hairlines, never stacked or raised.
+**Models** uses the same content width but splits it: a full-width ranked ledger
+and a fixed 288 pt detail rail, each scrolling independently.
 
 ## Elevation & Depth
 
@@ -538,6 +540,50 @@ corners. Day in secondary ink, value in 12 pt tabular semibold, or the gap word.
 It is not hit-testable and is hidden from accessibility, because the bar itself
 carries the label.
 
+**Model ledger.** The ranked half of Models: a column header, then rows or group
+headers in a scroll view that owns its own height. Hairlines separate rows. It
+fills the width left after the 288 pt rail and never nests a second card. At the
+980 pt minimum window its numeric columns compress (rank 20, requests 58, tokens
+56, share 66 with a 26 pt track, list price 60, 7 pt gaps) until the page passes
+780 pt, then the full 26 / 72 / 70 / 110 / 88 geometry returns.
+
+**Model row.** Rank, model name with optional Free tag and a secondary family
+line, requests, tokens, share track with percent, and list price. `Spacing.base`
+horizontal and `Spacing.tight` vertical padding. The selected row is a 9 % / 18 %
+Meter Blue wash with a 2 pt leading bar, backed by the `.isSelected` trait.
+
+**Share track.** A 48 pt Meter Blue fill on the neutral share track with the
+percent in 38 pt beside it; 26 pt at the minimum window. It always measures
+recorded tokens for the selected range, not filtered totals and not allowance.
+
+**Detail rail.** A persistent 288 pt column separated by a full-height hairline.
+Header, 2 × 2 stat grid, 14-day token trend, token mix, catalog facts, and
+footnotes; it scrolls independently of the ledger.
+
+**Detail stat grid.** Four inset cells in two columns: Requests, Tokens, Share of
+tokens, and List price, each with a label, 16 pt tabular value, and caption.
+
+**Token trend.** A 76 pt axis-free capsule chart of the selected model's last 14
+days, Chart Teal on its own peak, 2 pt minimum, zero bars at 2 pt, hollow 6 pt
+capsules for days with no records, a closing hairline, then the first date and
+"Today so far".
+
+**Token mix.** One split capsule for input (Meter Blue), output (Chart Teal), and
+cache (neutral grey, only when present), followed by compact count and percent
+for each part.
+
+**Catalog facts.** Active ("N of M days"), Context, Input, and Output per 1M,
+from the public catalog. Unavailable metadata is named, never estimated; a model
+missing from the catalog says "Not in catalog".
+
+**Free tag.** An 11 pt green-ink capsule on an 8 % / 14 % green fill with a
+hairline green stroke, 5 pt horizontal and 1 pt vertical padding. It never
+replaces `$0.00` as the list price.
+
+**No models match.** The in-place empty state for a filter with no rows: a
+symbol, "No models match", the clear-filters note, and a "Clear filters" action.
+It sits where the rows would be and never collapses the rail.
+
 ## Usage history
 
 Usage history is one flat, full-width column. Its anatomy is: page header; four
@@ -576,6 +622,38 @@ the top three models by tokens with name, optional "Free", share, and token coun
 Other follows only when it has a share. The table and explainer remain
 disclosures at the bottom of the page.
 
+## Models
+
+Models is a ledger page under the same compact meter band. Its anatomy is: page
+header with a 160 pt 7/30-day segmented range; one control row with a 250 pt
+search field, family menu, "Free only" checkbox, and trailing grouping menu; a
+meta line; the full-width ranked ledger; and a persistent 288 pt detail rail
+separated by a full-height hairline. The ledger and rail scroll independently.
+
+Search, family, free-only, and grouping combine. Rank is always global by tokens;
+grouping only changes order and headers, so a row keeps its ungrouped number.
+Family groups use the catalog family and collect unknown families under "Other
+models"; free / paid grouping uses "Free models" and "Paid models".
+
+Share is of all recorded tokens in the range, never allowance and never filtered
+totals. List price is published token price, never an amount charged. A free
+model is tagged Free and shows `$0.00`. The selected row uses the Meter Blue wash
+and leading bar, with the `.isSelected` trait.
+
+The rail shows the selected model's header, a 2 × 2 stat grid, a 76 pt 14-day
+token trend, token mix, catalog facts, and the share footnote. The trend keeps
+missing days as hollow capsules and zero days as 2 pt bars; it scales against the
+model's own peak and has no axis. The catalog supplies context and unit prices
+only. When the catalog is unavailable it says so and omits those facts rather
+than estimating; a model outside the catalog says "Not in catalog" while keeping
+its export numbers.
+
+Selection falls back to the first visible row. No matches keeps the ledger and
+rail in place with "No models match" and "Clear filters"; no records shows "No
+model usage yet". Neither state invents a row or blanks the page. The catalog is
+fetched at launch and about daily without a key and kept in memory; a failed
+refresh keeps the previous copy.
+
 ## Do's and Don'ts
 
 - Do present the three windows at equal weight; the reader compares, the design does not rank.
@@ -590,6 +668,7 @@ disclosures at the bottom of the page.
 - Do keep every animation to transform and opacity, and honour Reduce Motion.
 - Do keep text at 11 pt or larger.
 - Do keep the chart accents inside Usage history: requests Meter Blue, tokens Chart Teal, peak Fresh Green, selection Chart Violet, model rows blue/teal/violet/grey.
+- Do keep Models' share track Meter Blue and its token trend Chart Teal; reserve selection violet for Usage history.
 - Do keep the selected bar violet with an ink halo, and say "selected" in accessibility, so selection never depends on colour alone.
 - Don't apply custom glass to meter tracks, notices, forecast insets, Settings data cards, or nest custom glass surfaces.
 - Don't put a percentage in the menu bar label.

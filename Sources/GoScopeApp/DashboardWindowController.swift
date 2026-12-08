@@ -77,7 +77,7 @@ final class DashboardWindowController: NSWindowController {
         window.toolbarStyle = .unified
         window.isMovableByWindowBackground = true
         window.isReleasedWhenClosed = false
-        window.minSize = NSSize(width: 840, height: 560)
+        window.minSize = NSSize(width: 980, height: 700)
 
         WindowFrame.restore(window, autosaveName: Self.frameAutosaveName)
     }

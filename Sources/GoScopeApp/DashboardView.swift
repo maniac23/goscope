@@ -50,7 +50,7 @@ struct DashboardView: View {
             )
         }
         .navigationSplitViewStyle(.balanced)
-        .frame(minWidth: 840, minHeight: 560)
+        .frame(minWidth: 980, minHeight: 700)
         .onExitCommand {
             navigation.dismissBandDetail()
         }
@@ -133,10 +133,23 @@ private struct DashboardDetailView: View {
                     .fill(Palette.separator)
                     .frame(height: SurfaceMetrics.borderWidth)
             }
-            ScrollView {
-                destinationContent
-                    .padding(Spacing.frame)
-                    .frame(maxWidth: .infinity, alignment: .topLeading)
+            if navigation.destination == .models {
+                GeometryReader { proxy in
+                    ModelsView(store: store)
+                        .frame(
+                            width: proxy.size.width,
+                            height: proxy.size.height,
+                            alignment: .topLeading
+                        )
+                }
+                .padding(Spacing.frame)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            } else {
+                ScrollView {
+                    destinationContent
+                        .padding(Spacing.frame)
+                        .frame(maxWidth: .infinity, alignment: .topLeading)
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -151,7 +164,9 @@ private struct DashboardDetailView: View {
             }
         case .usageHistory:
             HistoryView(store: store)
-        case .models, .forecasts:
+        case .models:
+            ModelsView(store: store)
+        case .forecasts:
             DashboardPlaceholderView(destination: navigation.destination)
         }
     }

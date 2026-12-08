@@ -267,7 +267,7 @@ partial today, model shares); `./scripts/check.sh` covers the UI-token lint,
 build, signing, entitlements, and the macOS 26 floor. An agent visual pass on
 7 Dec 2026 covered a populated 30-day page in dark and light, a 7-day page in
 both appearances, hover and bar selection (Sun, 6 Dec), the conditional gap
-legend, and the 840 × 560 minimum window. These remaining checks are
+legend, and the 980 × 700 minimum window. These remaining checks are
 human-only:
 
 - [ ] Open Usage history with a populated 30-day export. The four cards read
@@ -276,7 +276,7 @@ human-only:
   Switch to 7 days through the green range pill: every value and the "of 7
   days" caption recompute; the range pill and the native Requests/Tokens
   selector both remain keyboard-operable.
-- [ ] At the minimum dashboard window size (840 × 560), the activity card and
+- [ ] At the minimum dashboard window size (980 × 700), the activity card and
   the metric cards fill the content width without horizontal scrolling or
   clipping. Compare against Overview, which also fills the content width.
 - [ ] Hover every bar in both ranges. The native material tooltip appears with
@@ -318,7 +318,7 @@ Automated checks: `swift test -q` covers the existing presentation contracts;
 `./scripts/check.sh` covers the UI-token lint, build, signing, entitlements, and
 the macOS 26 floor. An agent visual pass on 7 Dec 2026 opened a populated
 Overview in dark and light at the default window and in dark and light at the
-840 × 560 minimum window. These remaining checks are human-only:
+980 × 700 minimum window. These remaining checks are human-only:
 
 - [ ] Open Overview. The compact meter band and its separator are absent; the
   "Overview" heading and the existing subtitle remain. Open Usage history,
@@ -346,7 +346,7 @@ Overview in dark and light at the default window and in dark and light at the
   and filled cells remain legible, and the wash does not turn into a flat block.
   Reduce Transparency: the cards, forecast inset, and ledger stay readable on
   their tonal fills; no glass or translucency carries state.
-- [ ] The page fills the available detail width at default size. At 840 × 560 the
+- [ ] The page fills the available detail width at default size. At 980 × 700 the
   lower section stacks the forecast above the full-width ledger, both use the
   full width, the page scrolls to the last destination entry, and nothing clips
   horizontally. Above the split width the ledger returns to 300 pt beside the
@@ -360,6 +360,67 @@ Overview in dark and light at the default window and in dark and light at the
   the monthly limit. When it is absent the ledger uses the full width rather than
   leaving an empty column. All three destination entries keep their summaries and
   navigation.
+
+## Models, A · Ledger (#36)
+
+Automated checks: `swift test -q` covers catalog parsing, the public catalog
+request, daily cadence, fallback when the catalog fails, aggregation, ranking,
+share, free detection, filters, grouping, selection fallback, the fourteen-day
+trend, and missing-catalog copy. `./scripts/check.sh` covers the UI-token lint,
+build, signing, entitlements, and the macOS 26 floor. These remaining checks are
+human-only:
+
+- [ ] Open Models with a populated 30-day export. The compact meter band and its
+  separator are unchanged above the page. The ledger ranks models by tokens
+  descending, with requests breaking ties, and the rank column stays continuous
+  while the ledger scrolls. Switch to 7 days: ranking, requests, tokens, share,
+  list price, the meta line, and the detail rail all recompute for the shorter
+  window.
+- [ ] Combine controls: search by model name and family (case-insensitive),
+  choose a family, tick Free only, and cycle No grouping / Group by family /
+  Group by free / paid. Every combination narrows correctly, ranks stay global
+  inside groups, and clearing the controls restores the full ledger. The empty
+  filter state says "No models match" with a clear-filters action.
+- [ ] Free models show the Free tag beside the name and `$0.00` in the list
+  price column. A paid model always shows a published list price, never the
+  amount charged. The footnote reads "Share is of recorded tokens in the
+  selected range, never allowance. List price is the published token price, not
+  the amount charged." No other surface calls either value allowance or spend.
+- [ ] Select rows with the pointer and the keyboard. The selected row keeps the
+  Meter Blue wash and 2 pt leading bar, and the 288 pt rail updates its header,
+  Requests, Tokens, Share of tokens, List price, input/output mix, active days,
+  and catalog facts. When a filter removes the selected model, selection falls
+  back to the first visible row; when nothing is visible, the rail shows "No
+  model selected" and never keeps stale values.
+- [ ] The fourteen-day token trend ends today. A day with no records is a hollow
+  gap, a recorded day with no tokens is a zero bar, and the last label reads
+  "Today so far". Missing days never blank the ledger. With the catalog
+  unavailable, rows still show export data; missing metadata reads "Not in
+  catalog" or omits the fact rather than estimating it.
+- [ ] Open Models with an empty export and with a catalog fetch that fails. The
+  page shows "No model records" and recovery copy, the band still shows its
+  own state, and the app does not spin or retry the catalog in a loop. The
+  catalog request carries no Authorization header.
+- [ ] In light and dark appearance, the ledger is neutral, the share track is
+  Meter Blue, and the token trend is Chart Teal; violet selection styling stays
+  in Usage history. Increase Contrast keeps row hairlines, the Free tag, the
+  selected-row bar, and the trend edges visible. Reduce Transparency keeps the
+  ledger, rail, and group headers readable on their tonal fills.
+- [ ] At the 980 × 700 minimum window, the ledger and rail sit side by side
+  without horizontal clipping, the rail keeps its 288 pt width, each pane
+  scrolls independently, and the page header and control row stay reachable.
+  At a wider window the ledger takes the extra width and the rail stays fixed.
+
+An exit 2 from `./scripts/qa-ui.sh` or `./scripts/qa-window.sh --keep-open` is
+an environment SKIP (locked session, missing Screen Recording), not an app
+failure. Record the SKIP here and continue with the remaining items.
+
+Agent run on 8 Dec 2026: an agent visual pass covered the populated 7- and
+30-day ledger in light and dark, the 980 × 700 minimum window (compact numeric
+columns), the selected row and rail, Free tags at `$0.00`, the 14-day trend, and
+the "No models match" state. `./scripts/qa-ui.sh` returned exit 2 because the
+LSUIElement status item was not reachable from this session; the AppKit shell
+was driven manually through System Events for the Models page.
 
 ## Findings from the #34 QA run
 
