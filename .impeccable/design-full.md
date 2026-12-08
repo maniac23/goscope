@@ -481,7 +481,9 @@ scrolls; if the content does not fit, the content is wrong.
 
 **Window row.** Name (11 pt secondary) and value (26 pt display) on one baseline,
 track beneath, meta line beneath that. Monthly adds a projection line: "At reset
-85–95 %" with "Medium confidence" opposite. States: normal, near limit (amber cells
+85–95 %" with "Medium confidence" opposite. A projection beyond the allowance
+reads "At reset 100%+"; a range crossing 100 % reads "At reset 85 % to 100%+" and
+outlines only the cells that exist. States: normal, near limit (amber cells
 from 85 %), at limit (100 % red, no projection), insufficient history ("At reset —").
 
 **Cell track** — the signature component. Twenty 4 pt cells on a 2 pt gap. Filled

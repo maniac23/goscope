@@ -426,12 +426,16 @@ was driven manually through System Events for the Models page.
 
 ## Monthly forecast (#37)
 
-Automated checks: `MonthlyForecastTests` covers the warm-up, pacing, projection
-cap, range construction, five-percent rounding, under-five copy, every
+Automated checks: `MonthlyForecastTests` covers the warm-up, the Average and
+Last 24 h, the pinned and observed period starts, the uncapped projection, range
+construction and the 100%+ copy, five-percent rounding, under-five copy, every
 confidence path, staleness, reset suppression, at-limit suppression, and the
 monthly-only scope with deterministic clocks. `DashboardPresentationTests`
 covers the Overview card and the band detail; `MeterPresentationTests` covers
-limit suppression. These checks remain human-only:
+limit suppression. Agent run on 8 Dec 2026: `./scripts/qa-popover.sh --keep-open`
+exited 2 because the LSUIElement status item was not reachable from this session;
+the live popover capture remains an open human check. These checks remain
+human-only:
 
 - [ ] With fewer than 12 hours of readings, or fewer than three increases, the
   popover inset and Overview card read **Not enough history yet** with
@@ -442,6 +446,10 @@ limit suppression. These checks remain human-only:
   detail agree on **At reset X–Y%** and one confidence word. Run
   `./scripts/qa-popover.sh` and inspect the popover capture; exit 2 is a
   **SKIP (environment)**.
+- [ ] A projection above the monthly allowance reads **At reset 100%+**, or
+  **At reset X% to 100%+** when the range crosses 100%; a point above 100%
+  outlines only the top five-percent cell, a crossing range outlines every cell
+  up to it, and no cell is drawn above 100%.
 - [ ] A stale reading keeps the last range and reads **As of HH:mm · Low
   confidence**; leaving the app open without a new reading does not grow the
   range.

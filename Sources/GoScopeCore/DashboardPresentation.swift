@@ -46,7 +46,7 @@ public enum DashboardDestination: String, CaseIterable, Identifiable, Sendable {
         case .forecasts:
             (
                 "Forecasts",
-                "The monthly projection, the pace behind it, and the method.",
+                "The monthly projection, the average behind it, and the method.",
                 "The Forecasts page is not here yet",
                 "The Forecasts page arrives with the chart and method. The monthly range already appears on the Overview and in the band."
             )

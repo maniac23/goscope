@@ -42,22 +42,25 @@ The dashboard destination that presents History as 30 days of usage records, gro
 The dashboard destination that presents Model usage ranked by tokens. The sidebar label is "Models"; the ranked table is the model ledger.
 
 **Forecasts**
-The dashboard destination that explains the Forecast, its Pace, and the method behind it.
+The dashboard destination that explains the Forecast, its Average and Last 24 h, and the method behind it.
 
 **Forecast**
-A projection of how much of the monthly allowance will be used by the end of the current monthly window, using only GoScope's own meter readings.
+A projection of how much of the monthly allowance will be used by the end of the current monthly window, using the Average of GoScope's own meter readings.
 
-**Pace**
-How quickly the monthly allowance is being consumed, as percent per day.
+**Average**
+The percent per day since the current monthly window's reset, or since GoScope's first reading when the reset was not observed. It is the projection basis.
+
+**Last 24 h**
+The percent per day over the most recent 24 hours. It is shown beside the Average and is not the projection basis.
 
 **Projected usage**
-The percent of the monthly allowance the current monthly window is expected to reach at its reset time.
+The percent of the monthly allowance the current monthly window is expected to reach at its reset time, computed from the Average. It may exceed 100%; the Forecasts page charts it and the glance surfaces show 100%+.
 
 **Forecast range**
-The slower and faster projected usage consistent with the spread of observed pace.
+The slower and faster projected usage from the completed daily rates, the Last 24 h, and the Average. Completed idle days are excluded.
 
 **Forecast confidence**
-How much weight a forecast deserves — Low, Medium, or High — based on how much of the monthly window GoScope has observed and how steady the pace has been.
+How much weight a forecast deserves — Low, Medium, or High — based on how many days of the monthly window GoScope has observed and how steady the observed rates have been. A stale reading forces Low.
 
 **Authoritative source**
 The meter for allowance (percent and reset times). The usage export is best-effort history only.

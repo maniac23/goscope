@@ -12,7 +12,8 @@ public protocol CredentialStore {
     func deleteKey() throws
 }
 
-/// Non-sensitive preferences and the last check timestamps. The key never goes here.
+/// Non-sensitive preferences, the forecast anchor, and the last check
+/// timestamps. The key never goes here.
 public protocol PreferenceStore: AnyObject {
     var lastCheckAt: Date? { get set }
     var lastCheckOutcome: ConnectionOutcome? { get set }
@@ -22,6 +23,9 @@ public protocol PreferenceStore: AnyObject {
     var lastExportAt: Date? { get set }
     /// Set after a 429 so a relaunch does not retry before the retry time.
     var exportPausedUntil: Date? { get set }
+    /// The reset instant that starts the current monthly forecast period. It is
+    /// kept outside the 30-day history so pruning cannot change the Average.
+    var forecastPeriodAnchor: ForecastPeriodAnchor? { get set }
     var appearance: AppearancePreference { get set }
 }
 

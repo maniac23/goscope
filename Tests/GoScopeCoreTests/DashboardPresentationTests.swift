@@ -81,7 +81,7 @@ struct DashboardPresentationTests {
             freshnessFormat: freshness
         )
 
-        #expect(summary.forecast?.headline == "At reset 95–100%")
+        #expect(summary.forecast?.headline == "At reset 95% to 100%+")
         #expect(summary.forecast?.confidence == .medium)
         #expect(summary.forecast?.outlinedCells == [19])
         #expect(summary.forecast?.detail == "Medium confidence")
@@ -204,10 +204,12 @@ struct DashboardPresentationTests {
         let forecast = MonthlyForecastDisplay.derive(
             .ready(
                 ForecastEstimate(
-                    projected: .value(65),
-                    range: ForecastRange(slow: .value(65), fast: .value(80)),
+                    projectedPercent: 65,
+                    range: ForecastRange(slow: 65, fast: 80),
                     confidence: .medium,
-                    pacePerDay: 5,
+                    averagePerDay: 5,
+                    last24hPerDay: 5,
+                    averageBasis: .firstReading(date("2026-12-06T00:00:00Z")),
                     observedDays: 3,
                     latestPercent: 51,
                     resetsAt: date("2026-12-13T14:00:00Z"),

@@ -16,6 +16,10 @@ struct MonthlyForecastTests {
         date("2026-12-20T00:00:00Z")
     }
 
+    private var nextReset: Date {
+        date("2027-01-05T00:00:00Z")
+    }
+
     private func reading(
         _ instant: String,
         _ percent: Int,
@@ -33,12 +37,33 @@ struct MonthlyForecastTests {
         Builders.monthlySeries(percents, from: day, resetsAt: resetsAt)
     }
 
-    private func state(_ readings: [MeterReading], now: Date) -> MonthlyForecastState {
-        MonthlyForecastEngine.evaluate(readings: readings, now: now, timeZone: utc)
+    private func state(
+        _ readings: [MeterReading],
+        now: Date,
+        anchor: ForecastPeriodAnchor? = nil
+    ) -> MonthlyForecastState {
+        MonthlyForecastEngine.evaluate(
+            readings: readings,
+            now: now,
+            timeZone: utc,
+            periodAnchor: anchor
+        )
     }
 
-    private func display(_ readings: [MeterReading], now: Date) -> MonthlyForecastDisplay {
-        MonthlyForecastDisplay.derive(state(readings, now: now), now: now, freshnessFormat: freshness)
+    private func display(
+        _ readings: [MeterReading],
+        now: Date,
+        anchor: ForecastPeriodAnchor? = nil
+    ) -> MonthlyForecastDisplay {
+        MonthlyForecastDisplay.derive(
+            state(readings, now: now, anchor: anchor),
+            now: now,
+            freshnessFormat: freshness
+        )
+    }
+
+    private func isClose(_ value: Double, _ expected: Double) -> Bool {
+        abs(value - expected) < 0.001
     }
 
     // MARK: Warm-up
@@ -117,10 +142,154 @@ struct MonthlyForecastTests {
         #expect(display.outlinedCells.isEmpty)
     }
 
-    // MARK: Pacing and projection
+    // MARK: Average and projection
 
-    @Test("point pace uses the whole young segment and the projection is capped at 100%")
-    func pointPaceAndCap() {
+    @Test("the previous segment pins the period start, so the Average runs from the reset")
+    func previousSegmentPinsPeriodStart() {
+        let readings = [
+            reading("2026-12-04T00:00:00Z", 90, resetsAt: date("2026-12-05T00:00:00Z")),
+            reading("2026-12-05T00:00:00Z", 1, resetsAt: nextReset),
+            reading("2026-12-06T00:00:00Z", 2, resetsAt: nextReset),
+            reading("2026-12-07T00:00:00Z", 3, resetsAt: nextReset),
+            reading("2026-12-08T00:00:00Z", 4, resetsAt: nextReset)
+        ]
+
+        guard case .ready(let estimate) = state(
+            readings,
+            now: date("2026-12-08T00:00:00Z")
+        ) else {
+            Issue.record("Expected a ready forecast.")
+            return
+        }
+
+        // 4% in three days from the Dec 5 reset, then 28 days to Jan 5.
+        #expect(estimate.averageBasis == .periodStart(date("2026-12-05T00:00:00Z")))
+        #expect(isClose(estimate.averagePerDay, 4.0 / 3.0))
+        #expect(isClose(estimate.last24hPerDay, 1))
+        #expect(isClose(estimate.projectedPercent, 4 + (4.0 / 3.0) * 28))
+        #expect(estimate.range?.glanceText == "30–40%")
+
+        let display = display(readings, now: date("2026-12-08T00:00:00Z"))
+        #expect(display.headline == "At reset 30–40%")
+        #expect(display.outlinedCells == [6, 7])
+        #expect(display.annotation == "Medium confidence")
+    }
+
+    @Test("without a pinned start the Average begins at the first reading")
+    func averageBeginsAtFirstReading() {
+        let readings = series([20, 25, 33], from: "2026-12-06")
+
+        guard case .ready(let estimate) = state(
+            readings,
+            now: date("2026-12-08T00:00:00Z")
+        ) else {
+            Issue.record("Expected a ready forecast.")
+            return
+        }
+
+        // The builder opens at 19%, then 20%; 33% two days later.
+        #expect(estimate.averageBasis == .firstReading(date("2026-12-06T00:00:00Z")))
+        #expect(isClose(estimate.averagePerDay, 7))
+        #expect(isClose(estimate.last24hPerDay, 8))
+        #expect(isClose(estimate.projectedPercent, 117))
+        #expect(isClose(estimate.range?.slow ?? 0, 93))
+        #expect(isClose(estimate.range?.fast ?? 0, 129))
+
+        let display = display(readings, now: date("2026-12-08T00:00:00Z"))
+        #expect(display.headline == "At reset 95% to 100%+")
+        #expect(display.outlinedCells == [19])
+        #expect(display.annotation == "Medium confidence")
+    }
+
+    @Test("a captured anchor supplies the period start after the old reading is pruned")
+    func capturedAnchorSuppliesPeriodStart() {
+        let readings = [
+            reading("2026-12-06T00:00:00Z", 8, resetsAt: nextReset),
+            reading("2026-12-07T00:00:00Z", 10, resetsAt: nextReset),
+            reading("2026-12-08T00:00:00Z", 12, resetsAt: nextReset),
+            reading("2026-12-09T00:00:00Z", 14, resetsAt: nextReset)
+        ]
+        let anchor = ForecastPeriodAnchor(
+            start: date("2026-12-05T00:00:00Z"),
+            resetsAt: nextReset
+        )
+
+        guard case .ready(let estimate) = state(
+            readings,
+            now: date("2026-12-09T00:00:00Z"),
+            anchor: anchor
+        ) else {
+            Issue.record("Expected a ready forecast.")
+            return
+        }
+
+        // 14% in four days from the Dec 5 reset, then 27 days to Jan 5.
+        #expect(estimate.averageBasis == .periodStart(date("2026-12-05T00:00:00Z")))
+        #expect(isClose(estimate.averagePerDay, 3.5))
+        #expect(isClose(estimate.projectedPercent, 14 + 3.5 * 27))
+
+        let display = display(
+            readings,
+            now: date("2026-12-09T00:00:00Z"),
+            anchor: anchor
+        )
+        #expect(display.headline == "At reset 70% to 100%+")
+    }
+
+    @Test("an anchor from an older reset is ignored")
+    func staleAnchorIsIgnored() {
+        let readings = [
+            reading("2026-12-06T00:00:00Z", 8, resetsAt: nextReset),
+            reading("2026-12-07T00:00:00Z", 10, resetsAt: nextReset),
+            reading("2026-12-08T00:00:00Z", 12, resetsAt: nextReset),
+            reading("2026-12-09T00:00:00Z", 14, resetsAt: nextReset)
+        ]
+        let stale = ForecastPeriodAnchor(
+            start: date("2026-12-05T00:00:00Z"),
+            resetsAt: resetsAt
+        )
+
+        guard case .ready(let estimate) = state(
+            readings,
+            now: date("2026-12-09T00:00:00Z"),
+            anchor: stale
+        ) else {
+            Issue.record("Expected a ready forecast.")
+            return
+        }
+
+        #expect(estimate.averageBasis == .firstReading(date("2026-12-06T00:00:00Z")))
+        #expect(isClose(estimate.averagePerDay, 2))
+        #expect(isClose(estimate.projectedPercent, 68))
+    }
+
+    @Test("a start from before a missed period does not pin the Average")
+    func missedPeriodFallsBackToFirstReading() {
+        let readings = [
+            reading("2026-11-04T23:00:00Z", 90, resetsAt: date("2026-11-05T00:00:00Z")),
+            reading("2026-12-06T00:00:00Z", 5, resetsAt: nextReset),
+            reading("2026-12-06T12:00:00Z", 7, resetsAt: nextReset),
+            reading("2026-12-07T00:00:00Z", 9, resetsAt: nextReset),
+            reading("2026-12-07T12:00:00Z", 11, resetsAt: nextReset)
+        ]
+
+        guard case .ready(let estimate) = state(
+            readings,
+            now: date("2026-12-07T12:00:00Z")
+        ) else {
+            Issue.record("Expected a ready forecast.")
+            return
+        }
+
+        // The Nov 5 reset is 61 days before Jan 5, so it belongs to a segment
+        // the app missed; the Average runs from the first observed reading.
+        #expect(estimate.averageBasis == .firstReading(date("2026-12-06T00:00:00Z")))
+        #expect(isClose(estimate.averagePerDay, 4))
+        #expect(isClose(estimate.projectedPercent, 125))
+    }
+
+    @Test("the projection is not capped and the glance copy clamps at 100%+")
+    func uncappedProjection() {
         let readings = [
             reading("2026-12-08T00:00:00Z", 10),
             reading("2026-12-08T04:00:00Z", 15),
@@ -128,32 +297,39 @@ struct MonthlyForecastTests {
             reading("2026-12-08T12:00:00Z", 25)
         ]
 
-        guard case .ready(let estimate) = state(readings, now: date("2026-12-08T12:00:00Z")) else {
+        guard case .ready(let estimate) = state(
+            readings,
+            now: date("2026-12-08T12:00:00Z")
+        ) else {
             Issue.record("Expected a ready forecast.")
             return
         }
-        #expect(estimate.pacePerDay == 30)
-        #expect(estimate.projected == .value(100))
+        // 15% in half a day, then 11.5 days to Dec 20.
+        #expect(isClose(estimate.averagePerDay, 30))
+        #expect(isClose(estimate.last24hPerDay, 30))
+        #expect(isClose(estimate.projectedPercent, 370))
         #expect(estimate.range == nil)
         #expect(estimate.confidence == .low)
+
+        let display = display(readings, now: date("2026-12-08T12:00:00Z"))
+        #expect(display.headline == "At reset 100%+")
+        #expect(display.outlinedCells == [19])
     }
 
-    @Test("the range spreads slow and fast daily samples over the remaining window")
-    func rangeUsesDailySamples() {
+    @Test("the range crosses 100% with the plus copy")
+    func rangeCrossesLimit() {
         let readings = series([20, 25, 33], from: "2026-12-06")
 
-        guard case .ready(let estimate) = state(readings, now: date("2026-12-08T00:00:00Z")) else {
+        guard case .ready(let estimate) = state(
+            readings,
+            now: date("2026-12-08T00:00:00Z")
+        ) else {
             Issue.record("Expected a ready forecast.")
             return
         }
-        // Slow 5%/day → 93% → 95%; fast 8%/day → 129% → 100%.
-        #expect(estimate.range == ForecastRange(slow: .value(95), fast: .value(100)))
+        #expect(estimate.range?.glanceText == "95% to 100%+")
+        #expect(estimate.range?.outlinedCells == [19])
         #expect(estimate.confidence == .medium)
-
-        let display = display(readings, now: date("2026-12-08T00:00:00Z"))
-        #expect(display.headline == "At reset 95–100%")
-        #expect(display.outlinedCells == [19])
-        #expect(display.annotation == "Medium confidence")
     }
 
     @Test("a gap between observed days does not manufacture a daily sample")
@@ -165,15 +341,20 @@ struct MonthlyForecastTests {
             reading("2026-12-09T00:00:00Z", 35)
         ]
 
-        guard case .ready(let estimate) = state(readings, now: date("2026-12-09T00:00:00Z")) else {
+        guard case .ready(let estimate) = state(
+            readings,
+            now: date("2026-12-09T00:00:00Z")
+        ) else {
             Issue.record("Expected a ready forecast.")
             return
         }
-        // Only Dec 6 follows an observed day; the Dec 8 jump spans a gap and
-        // cannot be attributed to one day. Pace 5%/day → 90%.
-        #expect(estimate.pacePerDay == 5)
-        #expect(estimate.range == nil)
-        #expect(estimate.projected == .value(90))
+        // The Dec 8 jump spans a gap and cannot be attributed to one day; the
+        // range's fast end is the Average, not 20%/day.
+        #expect(isClose(estimate.averagePerDay, 7.5))
+        #expect(isClose(estimate.last24hPerDay, 5))
+        #expect(isClose(estimate.range?.slow ?? 0, 90))
+        #expect(isClose(estimate.range?.fast ?? 0, 117.5))
+        #expect(estimate.range?.glanceText == "90% to 100%+")
     }
 
     @Test("idle days are excluded from the daily samples")
@@ -186,27 +367,63 @@ struct MonthlyForecastTests {
             reading("2026-12-09T00:00:00Z", 35)
         ]
 
-        guard case .ready(let estimate) = state(readings, now: date("2026-12-09T00:00:00Z")) else {
+        guard case .ready(let estimate) = state(
+            readings,
+            now: date("2026-12-09T00:00:00Z")
+        ) else {
             Issue.record("Expected a ready forecast.")
             return
         }
-        // Dec 8 used nothing, so it is not a 0%/day sample. The only daily
-        // sample equals the 10%/day pace, so the range collapses.
-        #expect(estimate.pacePerDay == 10)
-        #expect(estimate.range == nil)
+        // Dec 8 used nothing, so it is not a 0%/day sample. The slow end is
+        // the Average, which is above 100% at reset.
+        #expect(isClose(estimate.averagePerDay, 25.0 / 3.0))
+        #expect(isClose(estimate.last24hPerDay, 10))
+        #expect(isClose(estimate.range?.slow ?? 0, 35 + (25.0 / 3.0) * 11))
+        #expect(isClose(estimate.range?.fast ?? 0, 145))
+        #expect(estimate.range?.glanceText == nil)
         #expect(estimate.confidence == .medium)
     }
 
     @Test("a range that rounds to one cell is omitted and the point projection stands")
     func collapsedRangeIsOmitted() {
-        let readings = series([20, 25, 30], from: "2026-12-06")
+        let estimate = ForecastEstimate(
+            projectedPercent: 90,
+            range: ForecastRange(slow: 90, fast: 90),
+            confidence: .medium,
+            averagePerDay: 5,
+            last24hPerDay: 5,
+            averageBasis: .firstReading(date("2026-12-06T00:00:00Z")),
+            observedDays: 3,
+            latestPercent: 30,
+            resetsAt: resetsAt,
+            observedAt: date("2026-12-08T00:00:00Z"),
+            isStale: false
+        )
 
-        let display = display(readings, now: date("2026-12-08T00:00:00Z"))
+        let display = MonthlyForecastDisplay.derive(
+            .ready(estimate),
+            now: date("2026-12-08T00:00:00Z"),
+            freshnessFormat: freshness
+        )
         #expect(display.headline == "At reset 90%")
         #expect(display.outlinedCells == [17])
     }
 
     // MARK: Rounding and copy
+
+    @Test("the glance range clamps at the meter and omits collapsed cells")
+    func rangeGlanceCopy() {
+        #expect(ForecastRange(slow: 95, fast: 100).glanceText == "95–100%")
+        #expect(ForecastRange(slow: 95, fast: 129).glanceText == "95% to 100%+")
+        #expect(ForecastRange(slow: 99, fast: 129).glanceText == nil)
+        #expect(ForecastRange(slow: 20, fast: 22).glanceText == nil)
+        #expect(ForecastRange(slow: 0.4, fast: 6).glanceText == "under 5% to 5%")
+        #expect(ForecastRange(slow: 0.4, fast: 4).glanceText == nil)
+
+        #expect(ForecastRange(slow: 95, fast: 129).outlinedCells == [19])
+        #expect(ForecastRange(slow: 65, fast: 80).outlinedCells == [13, 14, 15])
+        #expect(ForecastRange(slow: 0.4, fast: 6).outlinedCells == [0])
+    }
 
     @Test("five-percent rounding keeps 100 exact and states below-five in words")
     func fivePercentRounding() {
@@ -290,8 +507,8 @@ struct MonthlyForecastTests {
             Issue.record("Expected a ready forecast.")
             return
         }
-        // The trailing day is flat, so its pace is 0, which forces Low.
-        #expect(estimate.pacePerDay == 0)
+        // The trailing day is flat, so Last 24 h is 0, which forces Low.
+        #expect(isClose(estimate.last24hPerDay, 0))
         #expect(estimate.confidence == .low)
     }
 

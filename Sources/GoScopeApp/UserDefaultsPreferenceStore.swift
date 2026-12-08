@@ -9,6 +9,8 @@ final class UserDefaultsPreferenceStore: PreferenceStore {
         static let lastSuccessAt = "goscope.lastSuccessAt"
         static let lastExportAt = "goscope.lastExportAt"
         static let exportPausedUntil = "goscope.exportPausedUntil"
+        static let forecastPeriodStart = "goscope.forecastPeriodStart"
+        static let forecastPeriodResetsAt = "goscope.forecastPeriodResetsAt"
         static let appearance = "goscope.appearance"
     }
 
@@ -72,6 +74,25 @@ final class UserDefaultsPreferenceStore: PreferenceStore {
                 defaults.set(newValue, forKey: Key.exportPausedUntil)
             } else {
                 defaults.removeObject(forKey: Key.exportPausedUntil)
+            }
+        }
+    }
+
+    var forecastPeriodAnchor: ForecastPeriodAnchor? {
+        get {
+            guard
+                let start = defaults.object(forKey: Key.forecastPeriodStart) as? Date,
+                let resetsAt = defaults.object(forKey: Key.forecastPeriodResetsAt) as? Date
+            else { return nil }
+            return ForecastPeriodAnchor(start: start, resetsAt: resetsAt)
+        }
+        set {
+            if let newValue {
+                defaults.set(newValue.start, forKey: Key.forecastPeriodStart)
+                defaults.set(newValue.resetsAt, forKey: Key.forecastPeriodResetsAt)
+            } else {
+                defaults.removeObject(forKey: Key.forecastPeriodStart)
+                defaults.removeObject(forKey: Key.forecastPeriodResetsAt)
             }
         }
     }

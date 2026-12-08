@@ -100,6 +100,7 @@ public final class FakePreferenceStore: PreferenceStore {
     public var lastSuccessAt: Date?
     public var lastExportAt: Date?
     public var exportPausedUntil: Date?
+    public var forecastPeriodAnchor: ForecastPeriodAnchor?
     public var appearance: AppearancePreference
 
     public init(
@@ -108,6 +109,7 @@ public final class FakePreferenceStore: PreferenceStore {
         lastSuccessAt: Date? = nil,
         lastExportAt: Date? = nil,
         exportPausedUntil: Date? = nil,
+        forecastPeriodAnchor: ForecastPeriodAnchor? = nil,
         appearance: AppearancePreference = .system
     ) {
         self.lastCheckAt = lastCheckAt
@@ -115,6 +117,7 @@ public final class FakePreferenceStore: PreferenceStore {
         self.lastSuccessAt = lastSuccessAt
         self.lastExportAt = lastExportAt
         self.exportPausedUntil = exportPausedUntil
+        self.forecastPeriodAnchor = forecastPeriodAnchor
         self.appearance = appearance
     }
 }

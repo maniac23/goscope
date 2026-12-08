@@ -772,6 +772,52 @@ struct StoreTests {
         #expect(store.currentReading == lastReading)
         #expect(store.refreshFailure == .unreachable)
     }
+
+    @Test("a monthly reset is captured outside the 30-day history")
+    func capturesMonthlyPeriodAnchor() async throws {
+        let clock = ManualClock(Builders.utcDay("2026-12-10"))
+        let transport = StubHTTPTransport(
+            status: 200,
+            data: meterJSON(percent: 10, resetsAt: "2026-12-20T00:00:00.000Z")
+        )
+        let preferences = FakePreferenceStore()
+        let store = StoreFactory.make(
+            transport: transport,
+            credentials: FakeCredentialStore(),
+            preferences: preferences,
+            clock: clock
+        )
+        _ = await store.addKey("sk-test-1234")
+        #expect(preferences.forecastPeriodAnchor == nil)
+
+        let next = meterJSON(percent: 1, resetsAt: "2027-01-20T00:00:00.000Z")
+        clock.current = Builders.utcDay("2026-12-21")
+        await transport.setHandler { request in
+            let response = HTTPStub.response(url: request.url!, status: 200, headers: [:])
+            return (next, response)
+        }
+        await store.refresh()
+
+        #expect(
+            preferences.forecastPeriodAnchor
+                == ForecastPeriodAnchor(
+                    start: Builders.utcDay("2026-12-20"),
+                    resetsAt: Builders.utcDay("2027-01-20")
+                )
+        )
+    }
+
+    private func meterJSON(percent: Int, resetsAt: String) -> Data {
+        Data(
+            """
+            {"usage":{
+              "rolling":{"status":"ok","percent":5,"resetsAt":"2026-12-08T06:00:00.000Z"},
+              "weekly":{"status":"ok","percent":13,"resetsAt":"2026-12-10T00:00:00.000Z"},
+              "monthly":{"status":"ok","percent":\(percent),"resetsAt":"\(resetsAt)"}
+            }}
+            """.utf8
+        )
+    }
 }
 
 private actor TransportGate {

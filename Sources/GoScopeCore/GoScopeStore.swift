@@ -98,7 +98,8 @@ public final class GoScopeStore {
         return MonthlyForecastEngine.evaluate(
             readings: readings,
             now: now,
-            timeZone: timeZone
+            timeZone: timeZone,
+            periodAnchor: preferences.forecastPeriodAnchor
         )
     }
 
@@ -603,6 +604,7 @@ public final class GoScopeStore {
         preferences.lastSuccessAt = nil
         preferences.lastExportAt = nil
         preferences.exportPausedUntil = nil
+        preferences.forecastPeriodAnchor = nil
 
         sessionKey = nil
         keySuffix = nil
@@ -647,12 +649,33 @@ public final class GoScopeStore {
 
     private func applyConnected(payload: MeterPayload, at now: Date) async {
         let reading = MeterReading(observedAt: now, payload: payload)
+        captureForecastPeriodAnchor(
+            previous: currentReading ?? recentReadings.last,
+            next: reading
+        )
         currentReading = reading
         connection = .connected
         refreshFailure = nil
         log.log(.info, source: "meter", message: "200")
         recordSuccess(at: now)
         await persist(reading, at: now)
+    }
+
+    /// A changed monthly reset means a new period began at the old window's
+    /// reset instant. Capture it outside the 30-day history so pruning the last
+    /// reading of the previous segment cannot move the Average.
+    private func captureForecastPeriodAnchor(previous: MeterReading?, next: MeterReading) {
+        guard
+            let previous,
+            previous.monthly.resetsAt != next.monthly.resetsAt,
+            previous.observedAt < previous.monthly.resetsAt,
+            previous.monthly.resetsAt <= next.observedAt
+        else { return }
+
+        preferences.forecastPeriodAnchor = ForecastPeriodAnchor(
+            start: previous.monthly.resetsAt,
+            resetsAt: next.monthly.resetsAt
+        )
     }
 
     private func persist(_ reading: MeterReading, at now: Date) async {

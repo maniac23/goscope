@@ -133,7 +133,7 @@ struct MockOverview {
             ),
             MockDestination(
                 title: "Forecasts",
-                summary: "The monthly projection, the pace behind it, and the method.",
+                summary: "The monthly projection, the average behind it, and the method.",
                 systemImage: "chart.line.uptrend.xyaxis"
             ),
         ]

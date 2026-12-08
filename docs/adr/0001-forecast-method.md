@@ -1,6 +1,6 @@
 # 0001 — Forecast from meter percent, monthly window only
 
-- **Status:** Accepted
+- **Status:** Superseded by [0006](0006-forecast-from-observed-average.md)
 - **Date:** 2026-12-04
 - **Ticket:** [#9](https://github.com/maniac23/goscope/issues/9)
 
