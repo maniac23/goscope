@@ -1,6 +1,6 @@
 # GoScope
 
-![GoScope — Know your usage. Stay in control.](./assets/social-preview.png)
+![GoScope — Know your usage. Stay in control.](./assets/social-preview.webp)
 
 Read-only OpenCode Go allowance meter for the macOS menu bar. GoScope keeps a
 quiet status item, reads the live meter with a Read only key, and never sends
