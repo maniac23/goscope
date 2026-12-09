@@ -47,7 +47,7 @@ public final class GoScopeStore {
     private var isRefreshAllInFlight = false
     private var stateGeneration = 0
     private var isDeletingLocalData = false
-    private var keyReadFailed = false
+    public private(set) var keyReadFailed = false
 
     public init(
         api: any GoAPIClient,

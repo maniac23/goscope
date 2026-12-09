@@ -190,7 +190,7 @@ struct DeletionTests {
         await store.signOutAndDelete()
 
         #expect(store.deletionFailure == .meterHistory)
-        #expect(store.deletionFailure?.message == "GoScope couldn’t remove local meter history. Try again.")
+        #expect(store.deletionFailure?.message == "GoScope couldn’t remove your meter readings. Try again.")
         #expect(credentials.storedKey == Self.key)
         #expect(credentials.deleteCount == 0)
         #expect(await history.snapshot().isEmpty == false)
@@ -238,7 +238,7 @@ struct DeletionTests {
         await store.signOutAndDelete()
 
         #expect(store.deletionFailure == .usageHistory)
-        #expect(store.deletionFailure?.message == "GoScope removed meter history but couldn’t remove usage history. Try again.")
+        #expect(store.deletionFailure?.message == "GoScope removed your meter readings but couldn’t remove your usage records. Try again.")
         #expect(credentials.storedKey == Self.key)
         #expect(credentials.deleteCount == 0)
         #expect(await history.snapshot().isEmpty)
@@ -285,7 +285,7 @@ struct DeletionTests {
         await store.signOutAndDelete()
 
         #expect(store.deletionFailure == .keychain)
-        #expect(store.deletionFailure?.message == "GoScope removed local history but couldn’t remove the key. Try again.")
+        #expect(store.deletionFailure?.message == "GoScope removed your meter readings and usage records but couldn’t remove the key. Try again.")
         #expect(credentials.storedKey == Self.key)
         #expect(credentials.deleteCount == 0)
         #expect(await history.snapshot().isEmpty)

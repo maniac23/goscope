@@ -104,11 +104,11 @@ public enum DataDeletionFailure: Equatable, Sendable {
     public var message: String {
         switch self {
         case .keychain:
-            "GoScope removed local history but couldn’t remove the key. Try again."
+            "GoScope removed your meter readings and usage records but couldn’t remove the key. Try again."
         case .meterHistory:
-            "GoScope couldn’t remove local meter history. Try again."
+            "GoScope couldn’t remove your meter readings. Try again."
         case .usageHistory:
-            "GoScope removed meter history but couldn’t remove usage history. Try again."
+            "GoScope removed your meter readings but couldn’t remove your usage records. Try again."
         }
     }
 }

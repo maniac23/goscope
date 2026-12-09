@@ -277,6 +277,14 @@ tell application "System Events"
             error "delete confirmation default button is " & defaultButtonText
         end if
 
+        set cancelButton to my findByIdentifier(deletionSheet, "delete-confirmation-cancel")
+        if cancelButton is missing value then
+            error "delete confirmation Cancel button has no stable identifier"
+        end if
+        set actionButton to my findByIdentifier(deletionSheet, "delete-confirmation-confirm")
+        if actionButton is missing value then
+            error "delete confirmation action button has no stable identifier"
+        end if
         if my findButton(deletionSheet, "Cancel") is missing value then
             error "delete confirmation Cancel button not found"
         end if

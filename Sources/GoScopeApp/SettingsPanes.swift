@@ -98,7 +98,7 @@ struct ConnectionSettingsPane: View {
             return "Checking…"
         }
         switch store.connection {
-        case .notConnected: return "Not connected"
+        case .notConnected: return store.keyReadFailed ? "Key unavailable" : "Not connected"
         case .checking: return "Checking…"
         case .connected: return "Connected"
         case .rejected: return "Key rejected"
@@ -120,7 +120,9 @@ struct ConnectionSettingsPane: View {
 
         switch store.connection {
         case .notConnected:
-            return "Add a read-only key to see your allowance."
+            return store.keyReadFailed
+                ? "Couldn’t read the key from the Keychain."
+                : "Add a read-only key to see your allowance."
         case .checking:
             return "Trying OpenCode Go"
         case .connected:
@@ -136,7 +138,8 @@ struct ConnectionSettingsPane: View {
 
     private var statusColor: Color {
         switch store.connection {
-        case .notConnected, .checking: Palette.inkTertiary
+        case .notConnected: store.keyReadFailed ? Palette.amber : Palette.inkTertiary
+        case .checking: Palette.inkTertiary
         case .connected: Palette.green
         case .rejected: Palette.red
         case .noUsageAccess: Palette.amber
@@ -148,10 +151,25 @@ struct ConnectionSettingsPane: View {
     private var statusActions: some View {
         switch store.connection {
         case .notConnected:
-            PrimaryActionButton(title: "Add Key") {
-                store.beginKeyEntry()
+            if store.keyReadFailed {
+                HStack(spacing: Spacing.tight) {
+                    PrimaryActionButton(title: "Try Again") {
+                        Task { await store.start() }
+                    }
+                    .accessibilityIdentifier("try-again")
+
+                    Button("Replace Key…") {
+                        store.beginKeyEntry()
+                    }
+                    .controlSize(.small)
+                    .accessibilityIdentifier("replace-key")
+                }
+            } else {
+                PrimaryActionButton(title: "Add Key") {
+                    store.beginKeyEntry()
+                }
+                .accessibilityIdentifier("add-key")
             }
-            .accessibilityIdentifier("add-key")
         case .checking:
             EmptyView()
         case .connected, .rejected:
@@ -182,7 +200,9 @@ struct ConnectionSettingsPane: View {
     private var stateNote: String? {
         switch store.connection {
         case .notConnected:
-            return "GoScope never sees your prompts or sends requests to a model."
+            return store.keyReadFailed
+                ? "The key is still in the Keychain. Try again, or remove it from Data."
+                : "GoScope never sees your prompts or sends requests to a model."
         case .rejected:
             return "The key is still on this Mac. Add a new read-only key to reconnect. Your history is kept."
         case .noUsageAccess:
@@ -440,11 +460,12 @@ struct DataSettingsPane: View {
                     Text(deletion.footer)
 
                     if let failure = store.deletionFailure {
-                        Text(failure.message)
-                            .font(.gsLabel)
-                            .foregroundStyle(Palette.noticeRedInk)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityIdentifier("delete-local-data-failure")
+                        NoticeView(
+                            tone: .red,
+                            title: "Couldn’t remove all local data",
+                            text: failure.message
+                        )
+                        .accessibilityIdentifier("delete-local-data-failure")
                     }
                 }
             }
@@ -455,9 +476,11 @@ struct DataSettingsPane: View {
         .alert(deleteTitle, isPresented: $showDeleteConfirmation) {
             Button("Cancel", role: .cancel) {}
                 .keyboardShortcut(.defaultAction)
+                .accessibilityIdentifier("delete-confirmation-cancel")
             Button(deletion.confirmationActionTitle, role: .destructive) {
                 Task { await store.signOutAndDelete() }
             }
+            .accessibilityIdentifier("delete-confirmation-confirm")
         } message: {
             Text(deletion.message)
         }

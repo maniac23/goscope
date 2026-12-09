@@ -17,7 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var sleepObserver: NSObjectProtocol?
     private var wakeObserver: NSObjectProtocol?
     private var announcedStatusLabel: String?
-    private var observedHasStoredKey: Bool?
+    private var observedIsSignedIn: Bool?
     private var hasStarted = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -456,7 +456,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             _ = self.store.isRefreshing
             _ = self.store.isValidatingKey
             _ = self.store.appearance
-            _ = self.store.hasStoredKey
+            _ = self.store.isSignedIn
             _ = self.store.isAsleep
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in
@@ -490,10 +490,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     /// to populate the Models page. Catalog work still respects its daily due
     /// check and the stored-key gate.
     private func refreshCatalogIfKeyAppeared() {
-        let hasKey = store.isSignedIn
-        guard hasKey != observedHasStoredKey else { return }
-        observedHasStoredKey = hasKey
-        guard hasKey else { return }
+        let isSignedIn = store.isSignedIn
+        guard isSignedIn != observedIsSignedIn else { return }
+        observedIsSignedIn = isSignedIn
+        guard isSignedIn else { return }
         Task { @MainActor [weak self] in
             await self?.store.refreshModelCatalogIfNeeded()
         }
