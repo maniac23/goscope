@@ -15,7 +15,7 @@ import AppKit
 // MARK: - Variants
 
 enum Variant: Int, CaseIterable {
-    case wave, dial, split, bars, reticle
+    case forecast, dial, split, windows, reticle
 
     var letter: String {
         ["A", "B", "C", "D", "E"][rawValue]
@@ -23,56 +23,56 @@ enum Variant: Int, CaseIterable {
 
     var name: String {
         switch self {
-        case .wave: "Wave"
+        case .forecast: "Forecast"
         case .dial: "Dial"
         case .split: "Split"
-        case .bars: "Pixel Bars"
+        case .windows: "Two Windows"
         case .reticle: "Reticle"
         }
     }
 
     var concept: String {
         switch self {
-        case .wave:
-            "An oscilloscope trace: a filled usage curve over a three-line grid, with the latest reading marked. Time series and forecast in one mark."
+        case .forecast:
+            "Usage against the cap: a solid history, a dotted now, and a dashed projection that meets the amber limit line. This is the forecast, not a generic signal."
         case .dial:
-            "A 270° allowance dial: track, a filled arc to two-thirds, and a knob. The product reads as a meter first."
+            "A 270° allowance dial: track, a filled arc to two-thirds, a knob, and the cap marked in amber. The product reads as a meter first."
         case .split:
             "A diagonal channel cut through a solid tile, the channel in the opposite theme, its lower half filled with the meter. Figure and ground swap; the slash is the progress."
-        case .bars:
-            "A five-column pixel bar chart with every crest in accent. The brand's pixel grid carries data instead of a letter."
+        case .windows:
+            "The two rolling windows as segmented pixel meters: a 5-hour row and a weekly row, each filled to its share of the cap. The product's two limits, no chart axis."
         case .reticle:
-            "Four corner brackets frame a single meter: a scope reticle and an allowance bar in one mark."
+            "A scope reticle framing GoScope's two windows: a 5-hour meter above a weekly meter. The name and the product in one mark."
         }
     }
 
     var tradeoff: String {
         switch self {
-        case .wave:
-            "Says \"monitor\" at every size and survives 16 pt. The curve is generic; without the GoScope name it could belong to any metrics app."
+        case .forecast:
+            "Specific at 128 pt and still reads at 16 as a trace under a cap. The dashed projection and the amber line are the first things to disappear when small."
         case .dial:
-            "Most legible at 16 pt, and the only icon that says \"allowance\" without explanation. It is the most generic gauge shape here."
+            "The most legible at 16 pt and the only one that says \"allowance\" without explanation. Without the amber cap it is still the most generic gauge here."
         case .split:
             "The boldest silhouette in the Dock and a real inversion rather than a tint. A slash is abstract; it can read as \"broken\" before it reads as a scope."
-        case .bars:
-            "Legible at 16 pt and unmistakably a chart. It competes with every analytics app; the pixel grid is the only GoScope-specific cue."
+        case .windows:
+            "The most literal GoScope mark and still legible at 16 pt. Two rows of small cells need the accent fills to stay distinct when the gaps close up."
         case .reticle:
-            "The most on-name and the least like the OpenCode mark. Brackets can read as crop marks, so the meter has to carry the meaning below 32 pt."
+            "The most on-name and the most literal. Two meters inside the brackets are fragile at 16 pt; the brackets survive, the readout may not."
         }
     }
 
     var reaction: String {
         switch self {
-        case .wave:
-            "The tile and grid flip; the trace and its fill keep the meter blue. The curve is identical in both appearances."
+        case .forecast:
+            "Tile and grid flip; the trace stays blue and the cap stays amber. The curve is identical in both appearances."
         case .dial:
-            "The tile flips paper ↔ charcoal. The track is translucent ink, so it flips with the tile; the filled arc keeps the meter blue."
+            "The tile flips paper ↔ charcoal. The track is translucent ink, so it flips with the tile; the filled arc and the amber cap tick stay."
         case .split:
             "Deliberately inverted: light mode is an ink tile with a paper channel, dark mode a paper tile with an ink channel. The meter keeps the accent."
-        case .bars:
-            "Tile and bar ink flip; the accent crests stay. The chart shape is identical in both appearances."
+        case .windows:
+            "The tile flips; empty cells are translucent ink and flip with it. The filled cells keep the meter blue."
         case .reticle:
-            "The tile flips; the brackets and the meter track flip with it. The fill keeps the meter blue."
+            "The tile flips; the brackets and the meter tracks flip with it. The fills keep the meter blue."
         }
     }
 }
@@ -155,6 +155,13 @@ enum Appearance {
         switch self {
         case .light: NSColor(srgbRed: 0, green: 0.400, blue: 0.800, alpha: 1)
         case .dark: NSColor(srgbRed: 0.039, green: 0.518, blue: 1.0, alpha: 1)
+        }
+    }
+
+    var warning: NSColor {
+        switch self {
+        case .light: NSColor(srgbRed: 1.0, green: 0.584, blue: 0.0, alpha: 1)
+        case .dark: NSColor(srgbRed: 1.0, green: 0.624, blue: 0.039, alpha: 1)
         }
     }
 
@@ -260,10 +267,10 @@ private func drawIconBody(_ variant: Variant, appearance: Appearance, context: C
     }
 
     switch variant {
-    case .wave: drawWave(context, appearance)
+    case .forecast: drawForecast(context, appearance)
     case .dial: drawDial(context, appearance)
     case .split: drawSplit(context, appearance)
-    case .bars: drawBars(context, appearance)
+    case .windows: drawWindows(context, appearance)
     case .reticle: drawReticle(context, appearance)
     }
 }
@@ -306,22 +313,34 @@ private func drawTile(_ context: CGContext, top: NSColor, bottom: NSColor, rim: 
     context.strokePath()
 }
 
-// A — an oscilloscope trace over a grid.
-private func drawWave(_ context: CGContext, _ appearance: Appearance) {
+// A — usage against the cap, with a projection.
+private func drawForecast(_ context: CGContext, _ appearance: Appearance) {
     let left: CGFloat = 206
     let right: CGFloat = 818
     let baseline: CGFloat = 704
+    let limit: CGFloat = 352
 
     context.setStrokeColor(appearance.softInk.cgColor)
     context.setLineWidth(6)
-    for y in [368.0, 480.0, 592.0] {
+    for y in [480.0, 592.0] {
         context.move(to: CGPoint(x: left, y: y))
         context.addLine(to: CGPoint(x: right, y: y))
         context.strokePath()
     }
 
+    context.move(to: CGPoint(x: left, y: limit))
+    context.addLine(to: CGPoint(x: right, y: limit))
+    context.setStrokeColor(appearance.warning.cgColor)
+    context.setLineWidth(34)
+    context.strokePath()
+    context.move(to: CGPoint(x: right, y: limit - 34))
+    context.addLine(to: CGPoint(x: right, y: limit + 34))
+    context.setLineWidth(34)
+    context.strokePath()
+
     context.move(to: CGPoint(x: left, y: baseline))
     context.addLine(to: CGPoint(x: right, y: baseline))
+    context.setStrokeColor(appearance.softInk.cgColor)
     context.setLineWidth(8)
     context.strokePath()
 
@@ -334,7 +353,7 @@ private func drawWave(_ context: CGContext, _ appearance: Appearance) {
         context.strokePath()
     }
 
-    let tracePoints = [
+    let solid = [
         CGPoint(x: 206, y: 636),
         CGPoint(x: 286, y: 636),
         CGPoint(x: 330, y: 470),
@@ -343,25 +362,22 @@ private func drawWave(_ context: CGContext, _ appearance: Appearance) {
         CGPoint(x: 532, y: 660),
         CGPoint(x: 578, y: 392),
         CGPoint(x: 656, y: 392),
-        CGPoint(x: 700, y: 548),
-        CGPoint(x: 776, y: 548),
-        CGPoint(x: 806, y: 460),
     ]
 
     let area = CGMutablePath()
-    area.move(to: CGPoint(x: tracePoints[0].x, y: baseline))
-    for point in tracePoints {
+    area.move(to: CGPoint(x: solid[0].x, y: baseline))
+    for point in solid {
         area.addLine(to: point)
     }
-    area.addLine(to: CGPoint(x: tracePoints[tracePoints.count - 1].x, y: baseline))
+    area.addLine(to: CGPoint(x: solid[solid.count - 1].x, y: baseline))
     area.closeSubpath()
     context.addPath(area)
     context.setFillColor(appearance.accent.withAlphaComponent(0.16).cgColor)
     context.fillPath()
 
     let trace = CGMutablePath()
-    trace.move(to: tracePoints[0])
-    for point in tracePoints.dropFirst() {
+    trace.move(to: solid[0])
+    for point in solid.dropFirst() {
         trace.addLine(to: point)
     }
     context.addPath(trace)
@@ -371,9 +387,37 @@ private func drawWave(_ context: CGContext, _ appearance: Appearance) {
     context.setLineJoin(.round)
     context.strokePath()
 
-    let last = tracePoints[tracePoints.count - 1]
+    let now = solid[solid.count - 1]
+    context.saveGState()
+    context.setLineDash(phase: 0, lengths: [58, 40])
+    context.move(to: now)
+    context.addLine(to: CGPoint(x: 806, y: 300))
+    context.setStrokeColor(appearance.accent.cgColor)
+    context.setLineWidth(44)
+    context.setLineCap(.round)
+    context.strokePath()
+    context.restoreGState()
+
+    let tip = CGPoint(x: 806, y: 300)
+    let dx: CGFloat = 150
+    let dy: CGFloat = -92
+    let length = sqrt(dx * dx + dy * dy)
+    let ux = dx / length
+    let uy = dy / length
+    let base = CGPoint(x: tip.x - ux * 62, y: tip.y - uy * 62)
+    let nx = -uy
+    let ny = ux
+    let head = CGMutablePath()
+    head.move(to: tip)
+    head.addLine(to: CGPoint(x: base.x + nx * 30, y: base.y + ny * 30))
+    head.addLine(to: CGPoint(x: base.x - nx * 30, y: base.y - ny * 30))
+    head.closeSubpath()
+    context.addPath(head)
     context.setFillColor(appearance.accent.cgColor)
-    context.fillEllipse(in: CGRect(x: last.x - 28, y: last.y - 28, width: 56, height: 56))
+    context.fillPath()
+
+    context.setFillColor(appearance.accent.cgColor)
+    context.fillEllipse(in: CGRect(x: now.x - 32, y: now.y - 32, width: 64, height: 64))
 }
 
 // B — a 270° dial.
@@ -404,15 +448,16 @@ private func drawDial(_ context: CGContext, _ appearance: Appearance) {
     )
 
     for tick in 0...10 {
+        let isCap = tick == 10
         let angle = start + sweep * CGFloat(tick) / 10
         let inner = point(center: center, radius: radius + 54, angle: angle)
-        let outer = point(center: center, radius: radius + 82, angle: angle)
+        let outer = point(center: center, radius: radius + (isCap ? 96 : 82), angle: angle)
         let path = CGMutablePath()
         path.move(to: inner)
         path.addLine(to: outer)
         context.addPath(path)
-        context.setStrokeColor(appearance.softInk.cgColor)
-        context.setLineWidth(9)
+        context.setStrokeColor((isCap ? appearance.warning : appearance.softInk).cgColor)
+        context.setLineWidth(isCap ? 14 : 9)
         context.setLineCap(.butt)
         context.strokePath()
     }
@@ -458,37 +503,31 @@ private func drawSplit(_ context: CGContext, _ appearance: Appearance) {
     context.restoreGState()
 }
 
-// D — a five-column pixel bar chart.
-private func drawBars(_ context: CGContext, _ appearance: Appearance) {
-    let baseline: CGFloat = 736
-    let barWidth: CGFloat = 96
-    let gap: CGFloat = 34
-    let heights = [1, 2, 2, 3, 4]
-    let pitch: CGFloat = 104
-    let cellHeight: CGFloat = 92
+// D — the two rolling windows on one time axis.
+private func drawWindows(_ context: CGContext, _ appearance: Appearance) {
+    let cell: CGFloat = 80
+    let gap: CGFloat = 22
+    let rightEdge: CGFloat = 854
+    let rows: [(y: CGFloat, cells: Int, filled: Int)] = [(396, 5, 3), (544, 7, 3)]
 
-    let count = CGFloat(heights.count)
-    let total = count * barWidth + (count - 1) * gap
-    let originX = (IconShape.canvas - total) / 2
-
-    context.setStrokeColor(appearance.softInk.cgColor)
-    context.setLineWidth(8)
-    context.move(to: CGPoint(x: originX - 22, y: baseline + 14))
-    context.addLine(to: CGPoint(x: originX + total + 22, y: baseline + 14))
-    context.strokePath()
-
-    for (index, height) in heights.enumerated() {
-        let x = originX + CGFloat(index) * (barWidth + gap)
-        for level in 0..<height {
-            let y = baseline - CGFloat(level) * pitch - cellHeight
-            let color = level == height - 1 ? appearance.accent : appearance.ink
+    for row in rows {
+        let width = CGFloat(row.cells) * cell + CGFloat(row.cells - 1) * gap
+        let startX = rightEdge - width
+        for index in 0..<row.cells {
+            let rect = CGRect(
+                x: startX + CGFloat(index) * (cell + gap),
+                y: row.y,
+                width: cell,
+                height: cell
+            )
+            let color = index < row.filled ? appearance.accent : appearance.softInk
             context.setFillColor(color.cgColor)
-            context.fill(CGRect(x: x, y: y, width: barWidth, height: cellHeight))
+            context.fill(rect)
         }
     }
 }
 
-// E — a scope reticle around a single meter.
+// E — a scope reticle around the two windows.
 private func drawReticle(_ context: CGContext, _ appearance: Appearance) {
     let inset: CGFloat = 238
     let arm: CGFloat = 206
@@ -519,18 +558,21 @@ private func drawReticle(_ context: CGContext, _ appearance: Appearance) {
     context.setLineJoin(.round)
     context.strokePath()
 
-    let track = CGRect(x: 336, y: 476, width: 352, height: 72)
-    let trackPath = CGPath(roundedRect: track, cornerWidth: 36, cornerHeight: 36, transform: nil)
-    context.addPath(trackPath)
-    context.setFillColor(appearance.softInk.cgColor)
-    context.fillPath()
+    let tracks: [(y: CGFloat, width: CGFloat, fill: CGFloat)] = [(424, 280, 0.70), (536, 400, 0.45)]
+    for track in tracks {
+        let rect = CGRect(x: 688 - track.width, y: track.y, width: track.width, height: 64)
+        let path = CGPath(roundedRect: rect, cornerWidth: 32, cornerHeight: 32, transform: nil)
+        context.addPath(path)
+        context.setFillColor(appearance.softInk.cgColor)
+        context.fillPath()
 
-    context.saveGState()
-    context.addPath(trackPath)
-    context.clip()
-    context.setFillColor(appearance.accent.cgColor)
-    context.fill(CGRect(x: track.minX, y: track.minY, width: track.width * 0.68, height: track.height))
-    context.restoreGState()
+        context.saveGState()
+        context.addPath(path)
+        context.clip()
+        context.setFillColor(appearance.accent.cgColor)
+        context.fill(CGRect(x: rect.minX, y: rect.minY, width: rect.width * track.fill, height: rect.height))
+        context.restoreGState()
+    }
 }
 
 // MARK: - Shape helpers
@@ -668,7 +710,7 @@ final class DockDemo {
     private var original: NSImage?
     private var token: NSObjectProtocol?
 
-    var variant: Variant = .wave {
+    var variant: Variant = .forecast {
         didSet { refreshIfEnabled() }
     }
 
@@ -712,7 +754,7 @@ final class DockDemo {
 // MARK: - Gallery
 
 final class GalleryView: NSView {
-    var variant: Variant = .wave {
+    var variant: Variant = .forecast {
         didSet { variantChanged() }
     }
 
