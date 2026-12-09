@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GoScope — GitHub social preview</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1280px; height: 640px; overflow: hidden; }
+  body {
+    position: relative;
+    background: #080b11;
+    color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .bg {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(820px 620px at 76% 8%, rgba(43, 92, 186, 0.44), transparent 66%),
+      radial-gradient(720px 520px at 8% 108%, rgba(16, 52, 112, 0.40), transparent 70%),
+      linear-gradient(128deg, #0b1019 0%, #090e16 46%, #0c1421 100%);
+  }
+
+  .grid {
+    position: absolute; inset: 0; opacity: 0.5;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px);
+    background-size: 64px 64px;
+    -webkit-mask-image: radial-gradient(ellipse 75% 90% at 68% 45%, #000 10%, transparent 78%);
+            mask-image: radial-gradient(ellipse 75% 90% at 68% 45%, #000 10%, transparent 78%);
+  }
+
+  .frame {
+    position: absolute; inset: 20px;
+    border-radius: 30px;
+    border: 1px solid rgba(255,255,255,0.10);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,0.10),
+      inset 0 0 70px rgba(255,255,255,0.015);
+  }
+
+  .waves { position: absolute; inset: 0; }
+
+  /* ---- left: icon + copy ---- */
+  .row {
+    position: absolute;
+    left: 78px; top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+  }
+
+  .icon-wrap { position: relative; width: 252px; height: 252px; flex: none; }
+  .icon-wrap::before {
+    content: "";
+    position: absolute; inset: -44px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(10,132,255,0.38) 0%, rgba(10,132,255,0.13) 45%, transparent 70%);
+    filter: blur(16px);
+  }
+  .icon {
+    position: relative;
+    width: 252px; height: 252px;
+    display: block;
+    filter: brightness(1.07) drop-shadow(0 26px 48px rgba(0,0,0,0.62)) drop-shadow(0 0 26px rgba(70,140,255,0.20));
+  }
+
+  .divider {
+    width: 1px; height: 246px;
+    margin: 0 42px;
+    background: linear-gradient(180deg,
+      rgba(255,255,255,0) 0%,
+      rgba(255,255,255,0.16) 18%,
+      rgba(255,255,255,0.16) 82%,
+      rgba(255,255,255,0) 100%);
+  }
+
+  .copy { position: relative; padding-top: 8px; }
+
+  .wordmark {
+    font-size: 92px;
+    font-weight: 700;
+    line-height: 0.94;
+    letter-spacing: -0.045em;
+    color: #fbfcfe;
+    text-shadow: 0 10px 40px rgba(0,0,0,0.45);
+  }
+
+  .tagline {
+    margin-top: 27px;
+    font-size: 28px;
+    font-weight: 400;
+    letter-spacing: -0.012em;
+    color: #a9bad0;
+    white-space: nowrap;
+  }
+
+  .meta {
+    margin-top: 25px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    font-size: 19px;
+    font-weight: 500;
+    letter-spacing: 0.015em;
+    color: #7d90aa;
+    white-space: nowrap;
+  }
+  .meta .dot {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: #6f819b;
+  }
+
+  /* ---- right: glass chart card ---- */
+  .chart {
+    position: absolute;
+    right: 30px; top: 158px;
+    width: 408px; height: 250px;
+    opacity: 0.95;
+  }
+
+  .ring {
+    position: absolute;
+    right: 40px; top: 404px;
+    width: 104px; height: 104px;
+  }
+</style>
+</head>
+<body>
+  <div class="bg"></div>
+  <div class="grid"></div>
+
+  <svg class="waves" width="1280" height="640" viewBox="0 0 1280 640" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="waveStroke" x1="280" y1="470" x2="1280" y2="470" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#4d8ff0" stop-opacity="0"/>
+        <stop offset="0.28" stop-color="#6fa6f5" stop-opacity="0.55"/>
+        <stop offset="0.62" stop-color="#9dc2fb" stop-opacity="0.85"/>
+        <stop offset="1" stop-color="#cfe0ff" stop-opacity="0.55"/>
+      </linearGradient>
+      <linearGradient id="waveFill" x1="720" y1="430" x2="720" y2="640" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#3d7fdc" stop-opacity="0.20"/>
+        <stop offset="1" stop-color="#3d7fdc" stop-opacity="0"/>
+      </linearGradient>
+      <filter id="waveBlur" x="-10%" y="-40%" width="120%" height="180%">
+        <feGaussianBlur stdDeviation="6"/>
+      </filter>
+    </defs>
+
+    <path d="M 300 585 C 430 585 470 566 540 548 C 610 530 660 548 706 526 C 752 504 780 452 840 432 C 900 412 942 434 996 452 C 1052 471 1108 476 1160 466 C 1214 456 1246 442 1280 428 L 1280 640 L 300 640 Z"
+          fill="url(#waveFill)"/>
+    <path d="M 300 585 C 430 585 470 566 540 548 C 610 530 660 548 706 526 C 752 504 780 452 840 432 C 900 412 942 434 996 452 C 1052 471 1108 476 1160 466 C 1214 456 1246 442 1280 428"
+          stroke="url(#waveStroke)" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M 300 585 C 430 585 470 566 540 548 C 610 530 660 548 706 526 C 752 504 780 452 840 432 C 900 412 942 434 996 452 C 1052 471 1108 476 1160 466 C 1214 456 1246 442 1280 428"
+          stroke="#8fbaff" stroke-width="7" stroke-linecap="round" opacity="0.22" filter="url(#waveBlur)"/>
+  </svg>
+
+  <div class="frame"></div>
+
+  <div class="row">
+    <div class="icon-wrap">
+      <img class="icon" src="goscope-icon.png" alt="GoScope app icon">
+    </div>
+    <div class="divider"></div>
+    <div class="copy">
+      <h1 class="wordmark">GoScope</h1>
+      <p class="tagline">Know your usage. Stay in control.</p>
+      <p class="meta">OpenCode Go<span class="dot"></span>Limits<span class="dot"></span>Statistics</p>
+    </div>
+  </div>
+
+  <svg class="chart" width="408" height="250" viewBox="0 0 408 250" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="cardFill" x1="0" y1="0" x2="0" y2="250" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#ffffff" stop-opacity="0.055"/>
+        <stop offset="1" stop-color="#ffffff" stop-opacity="0.015"/>
+      </linearGradient>
+      <linearGradient id="lineGrad" x1="56" y1="190" x2="366" y2="66" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#5b93ec"/>
+        <stop offset="0.55" stop-color="#8db8fa"/>
+        <stop offset="1" stop-color="#dce9ff"/>
+      </linearGradient>
+      <linearGradient id="lineFill" x1="210" y1="70" x2="210" y2="212" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#5b93ec" stop-opacity="0.22"/>
+        <stop offset="1" stop-color="#5b93ec" stop-opacity="0"/>
+      </linearGradient>
+      <filter id="dotGlow" x="-400%" y="-400%" width="900%" height="900%">
+        <feGaussianBlur stdDeviation="7"/>
+      </filter>
+      <clipPath id="cardClip">
+        <rect x="1" y="1" width="406" height="248" rx="26"/>
+      </clipPath>
+    </defs>
+
+    <rect x="1" y="1" width="406" height="248" rx="26" fill="url(#cardFill)" stroke="rgba(255,255,255,0.13)"/>
+    <g clip-path="url(#cardClip)">
+      <g stroke="rgba(255,255,255,0.10)" stroke-dasharray="2 9" stroke-linecap="round">
+        <path d="M118 18V232"/>
+        <path d="M210 18V232"/>
+        <path d="M302 18V232"/>
+      </g>
+      <path d="M52 190 C 84 190 92 168 116 168 C 140 168 148 186 170 180 C 196 172 206 124 232 126 C 258 128 268 152 292 150 C 316 148 330 108 348 92 C 360 81 372 74 384 72 L 384 232 L 52 232 Z" fill="url(#lineFill)"/>
+      <path d="M52 190 C 84 190 92 168 116 168 C 140 168 148 186 170 180 C 196 172 206 124 232 126 C 258 128 268 152 292 150 C 316 148 330 108 348 92 C 360 81 372 74 384 72"
+            stroke="url(#lineGrad)" stroke-width="2.6" stroke-linecap="round"/>
+    </g>
+
+    <!-- mini bar glyph -->
+    <g>
+      <rect x="34" y="72" width="9" height="22" rx="2" fill="rgba(255,255,255,0.30)"/>
+      <rect x="49" y="58" width="9" height="36" rx="2" fill="rgba(255,255,255,0.30)"/>
+      <rect x="64" y="44" width="9" height="50" rx="2" fill="#9dc2fb"/>
+    </g>
+
+    <!-- endpoint -->
+    <circle cx="384" cy="72" r="16" fill="#9cc4ff" opacity="0.35" filter="url(#dotGlow)"/>
+    <circle cx="384" cy="72" r="6" fill="#eaf3ff"/>
+    <circle cx="384" cy="72" r="10" stroke="rgba(190,220,255,0.45)" stroke-width="1.4"/>
+  </svg>
+
+  <svg class="ring" width="104" height="104" viewBox="0 0 104 104" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="ringGrad" x1="12" y1="12" x2="92" y2="92" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#a9ccff"/>
+        <stop offset="1" stop-color="#4c88e6"/>
+      </linearGradient>
+      <filter id="ringGlow" x="-40%" y="-40%" width="180%" height="180%">
+        <feGaussianBlur stdDeviation="5"/>
+      </filter>
+    </defs>
+    <circle cx="52" cy="52" r="38" stroke="rgba(255,255,255,0.14)" stroke-width="9"/>
+    <circle cx="52" cy="52" r="38" stroke="url(#ringGrad)" stroke-width="9" stroke-linecap="round"
+            stroke-dasharray="168 239" transform="rotate(-90 52 52)"/>
+    <circle cx="52" cy="52" r="38" stroke="url(#ringGrad)" stroke-width="9" stroke-linecap="round"
+            stroke-dasharray="168 239" transform="rotate(-90 52 52)" opacity="0.45" filter="url(#ringGlow)"/>
+  </svg>
+</body>
+</html>
