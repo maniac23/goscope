@@ -110,6 +110,26 @@ human-only.
 - [ ] VoiceOver reads the toggle’s name, on/off state, and the note; the toggle
   and **Open System Settings** are reachable by keyboard.
 
+## Delete local data (#41)
+
+Core tests cover deletion and preference retention, including the keyless action
+copy, in-flight refresh cancellation, relaunch, and no network requests after
+deletion. The alert’s default button and VoiceOver-visible text are human-only.
+
+- [x] With a stored key, Data shows **Sign Out and Delete…** and the footer says
+  it removes the key and all history.
+- [x] Clicking it opens one confirmation titled **Sign out and delete all local
+  data?** with the key/history/account/preferences message and a destructive
+  **Sign Out and Delete** button.
+- [x] **Cancel** is the default button: Return dismissed the alert and kept the
+  Keychain item. The alert also exposes the title, full message, and both button
+  names to accessibility, so VoiceOver can read them.
+- [ ] With a disposable key, confirm deletion: the popover and dashboard return
+  to the not-connected empty state, and the appearance, launch-at-login state,
+  window frame, and selected dashboard destination survive. Not run in this pass
+  to preserve the stored personal key; the Core behaviour is covered by
+  `Tests/GoScopeCoreTests/DeletionTests.swift`.
+
 ## Status item and popover
 
 - [x] Launch `GoScope.app`; a template gauge appears in the menu bar with no percentage or number.

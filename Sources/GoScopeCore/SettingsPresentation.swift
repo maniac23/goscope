@@ -55,3 +55,35 @@ public enum SettingsPresentation {
     public static let storageValue = "This Mac only"
     public static let historyNotFetchedValue = "Not fetched yet"
 }
+
+/// The single destructive action in Settings. The wording changes with the
+/// stored-key state so the confirmation never claims to remove a key that is
+/// not there. Deletion itself is owned by `GoScopeStore`.
+public enum DataDeletionPresentation {
+    public static func actionTitle(hasKey: Bool) -> String {
+        hasKey ? "Sign Out and Delete…" : "Delete All Local Data…"
+    }
+
+    public static func confirmationTitle(hasKey: Bool) -> String {
+        hasKey ? "Sign out and delete all local data?" : "Delete all local data?"
+    }
+
+    public static func confirmationActionTitle(hasKey: Bool) -> String {
+        hasKey ? "Sign Out and Delete" : "Delete All Local Data"
+    }
+
+    public static func footer(hasKey: Bool) -> String {
+        hasKey
+            ? "Removes the key and all history from this Mac."
+            : "Removes all local history from this Mac. No key is stored."
+    }
+
+    public static func message(hasKey: Bool) -> String {
+        if hasKey {
+            return "Your API key and all local history are removed from this Mac. "
+                + "Your OpenCode Go account and preferences are unchanged. This can’t be undone."
+        }
+        return "All local history is removed from this Mac. No API key is stored. "
+            + "Your OpenCode Go account and preferences are unchanged. This can’t be undone."
+    }
+}

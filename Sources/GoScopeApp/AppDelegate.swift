@@ -17,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var sleepObserver: NSObjectProtocol?
     private var wakeObserver: NSObjectProtocol?
     private var announcedStatusLabel: String?
+    private var observedKeySuffix: String?
     private var hasStarted = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -30,7 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         observeStore()
         observeSleepWake()
         observeWindowCloses()
-        startMeterTimer()
+        updateMeterTimer()
 
         Task { @MainActor in
             await store.start()
@@ -455,11 +456,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             _ = self.store.isRefreshing
             _ = self.store.isValidatingKey
             _ = self.store.appearance
+            _ = self.store.keySuffix
+            _ = self.store.isAsleep
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 self.updateStatusItem(announceChanges: self.hasStarted)
                 self.applyAppearance()
+                self.updateMeterTimer()
+                self.refreshCatalogIfKeyAppeared()
                 if self.panel.isVisible {
                     self.layoutPanel()
                 }
@@ -479,6 +484,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var preferredAppearance: NSAppearance? {
         guard let name = store.appearance.appearanceName else { return nil }
         return NSAppearance(named: NSAppearance.Name(rawValue: name))
+    }
+
+    /// A key added after a keyless launch should not wait for the next cadence
+    /// to populate the Models page. Catalog work still respects its daily due
+    /// check and the stored-key gate.
+    private func refreshCatalogIfKeyAppeared() {
+        let suffix = store.keySuffix
+        guard suffix != observedKeySuffix else { return }
+        observedKeySuffix = suffix
+        guard suffix != nil else { return }
+        Task { @MainActor [weak self] in
+            await self?.store.refreshModelCatalogIfNeeded()
+        }
+    }
+
+    /// The cadence timer only runs while a key is stored. Signing out stops it,
+    /// and adding a key starts it again.
+    private func updateMeterTimer() {
+        if store.keySuffix == nil || store.isAsleep {
+            stopMeterTimer()
+        } else {
+            startMeterTimer()
+        }
     }
 
     private func startMeterTimer() {
@@ -523,7 +551,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             Task { @MainActor in
                 guard let self else { return }
                 await self.store.systemDidWake()
-                self.startMeterTimer()
+                self.updateMeterTimer()
                 await self.store.refreshModelCatalogIfNeeded()
             }
         }

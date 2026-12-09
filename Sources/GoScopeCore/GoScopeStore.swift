@@ -225,8 +225,9 @@ public final class GoScopeStore {
         canRefreshExport && isExportDue
     }
 
-    /// The public catalog is due once a day, needs no key, and is skipped while
-    /// asleep. A failed attempt waits for the next cadence rather than retrying
+    /// The public catalog is due once a day and is skipped while asleep or
+    /// signed out. It still makes a network request, so a missing key must stay
+    /// silent. A failed attempt waits for the next cadence rather than retrying
     /// on every tick.
     public var isModelCatalogDue: Bool {
         guard let modelCatalogLastAttemptAt else { return true }
@@ -235,7 +236,7 @@ public final class GoScopeStore {
     }
 
     public var shouldAutoRefreshModelCatalog: Bool {
-        !isAsleep && !isRefreshingModelCatalog && isModelCatalogDue
+        sessionKey != nil && !isAsleep && !isRefreshingModelCatalog && isModelCatalogDue
     }
 
     public var exportStatus: HistoryStatus {
@@ -575,7 +576,7 @@ public final class GoScopeStore {
         }
     }
 
-    /// Fetches the public model catalog. No key is required and the result is
+    /// Fetches the public model catalog while a key is stored. The result is
     /// kept in memory; a failure leaves any previous catalog in place.
     public func refreshModelCatalog() async {
         if let catalogRefreshTask {
@@ -583,7 +584,7 @@ public final class GoScopeStore {
             return
         }
 
-        guard !isRefreshingModelCatalog else { return }
+        guard sessionKey != nil, !isAsleep, !isRefreshingModelCatalog else { return }
 
         let task = Task { @MainActor [weak self] in
             await self?.performModelCatalogRefresh()
@@ -697,10 +698,22 @@ public final class GoScopeStore {
         keyValidationMessage = nil
     }
 
-    /// Removes the key, readings, and stored check timestamps. Preferences stay.
+    /// Signs out by removing the key and all local data.
     public func signOutAndDelete() async {
+        await deleteAllLocalData()
+    }
+
+    /// Removes the key, meter readings, usage records, and stored refresh
+    /// timestamps. Retained preferences (appearance, launch at login, window
+    /// frame, and selected destination) live outside this method's scope and
+    /// stay untouched.
+    public func deleteAllLocalData() async {
         refreshTask?.cancel()
+        exportRefreshTask?.cancel()
+        catalogRefreshTask?.cancel()
         refreshTask = nil
+        exportRefreshTask = nil
+        catalogRefreshTask = nil
         stateGeneration += 1
 
         try? credentials.deleteKey()
@@ -724,7 +737,13 @@ public final class GoScopeStore {
         exportFailure = nil
         exportPausedUntil = nil
         usageRecords = []
+        modelCatalog = nil
+        modelCatalogLastAttemptAt = nil
         isAsleep = false
+        isRefreshing = false
+        isRefreshingExport = false
+        isRefreshingModelCatalog = false
+        isRefreshAllInFlight = false
         refreshFailure = nil
         connection = .notConnected
         isKeyEntryOpen = false
@@ -883,6 +902,8 @@ public final class GoScopeStore {
     // MARK: Export refresh
 
     private func performModelCatalogRefresh() async {
+        guard sessionKey != nil else { return }
+
         let generation = stateGeneration
         isRefreshingModelCatalog = true
         modelCatalogLastAttemptAt = clock.now()

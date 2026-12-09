@@ -37,7 +37,7 @@ struct CatalogRefreshTests {
         )
     }
 
-    @Test("start does not fetch the catalog; the launch hook does, without a key")
+    @Test("start does not fetch the catalog; the launch hook does with a stored key")
     func launchFetchesCatalog() async throws {
         let transport = Self.transport()
         let store = Self.makeStore(transport: transport, clock: ManualClock())
@@ -53,6 +53,23 @@ struct CatalogRefreshTests {
         let requests = await modelsRequests(transport)
         #expect(requests.count == 1)
         #expect(requests.first?.value(forHTTPHeaderField: "Authorization") == nil)
+    }
+
+    @Test("a launch without a stored key makes no catalog request")
+    func launchWithoutKeyFetchesNothing() async {
+        let transport = Self.transport()
+        let store = StoreFactory.make(
+            transport: transport,
+            credentials: FakeCredentialStore(),
+            clock: ManualClock()
+        )
+
+        await store.start()
+        await store.refreshModelCatalogIfNeeded()
+        await store.refreshModelCatalog()
+
+        #expect(store.modelCatalog == nil)
+        #expect(await modelsRequests(transport).isEmpty)
     }
 
     @Test("the catalog refreshes about once a day, not on every check")

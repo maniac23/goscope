@@ -436,9 +436,7 @@ struct DataSettingsPane: View {
                 .accessibilityLabel(deleteButtonTitle)
                 .accessibilityIdentifier("delete-local-data")
             } footer: {
-                Text(store.keySuffix == nil
-                     ? "Removes all local history from this Mac. No key is stored."
-                     : "Removes the key and all history from this Mac.")
+                Text(DataDeletionPresentation.footer(hasKey: hasStoredKey))
             }
         }
         .formStyle(.grouped)
@@ -446,11 +444,19 @@ struct DataSettingsPane: View {
         .contentMargins(.top, 8, for: .scrollContent)
         .alert(deleteTitle, isPresented: $showDeleteConfirmation) {
             Button("Cancel", role: .cancel) {}
-            Button("Delete", role: .destructive) {
-                Task { await store.signOutAndDelete() }
+                .keyboardShortcut(.defaultAction)
+            Button(DataDeletionPresentation.confirmationActionTitle(hasKey: hasStoredKey),
+                   role: .destructive) {
+                Task {
+                    if hasStoredKey {
+                        await store.signOutAndDelete()
+                    } else {
+                        await store.deleteAllLocalData()
+                    }
+                }
             }
         } message: {
-            Text("The key and history are removed from this Mac. Your OpenCode account and preferences are unchanged. This can’t be undone.")
+            Text(DataDeletionPresentation.message(hasKey: hasStoredKey))
         }
     }
 
@@ -501,12 +507,16 @@ struct DataSettingsPane: View {
         }
     }
 
+    private var hasStoredKey: Bool {
+        store.keySuffix != nil
+    }
+
     private var deleteTitle: String {
-        store.keySuffix == nil ? "Delete all local data?" : "Sign out and delete local data?"
+        DataDeletionPresentation.confirmationTitle(hasKey: hasStoredKey)
     }
 
     private var deleteButtonTitle: String {
-        store.keySuffix == nil ? "Delete All Local Data…" : "Sign Out and Delete Local Data…"
+        DataDeletionPresentation.actionTitle(hasKey: hasStoredKey)
     }
 }
 
