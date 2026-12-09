@@ -469,17 +469,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func applyAppearance() {
+        // App windows follow the preference. The status item is intentionally
+        // left alone so it always follows the system menu bar.
         panel?.appearance = preferredAppearance
         settingsController?.window?.appearance = preferredAppearance
         dashboardController?.window?.appearance = preferredAppearance
     }
 
     private var preferredAppearance: NSAppearance? {
-        switch store.appearance {
-        case .system: nil
-        case .light: NSAppearance(named: .aqua)
-        case .dark: NSAppearance(named: .darkAqua)
-        }
+        guard let name = store.appearance.appearanceName else { return nil }
+        return NSAppearance(named: NSAppearance.Name(rawValue: name))
     }
 
     private func startMeterTimer() {

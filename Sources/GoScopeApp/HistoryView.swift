@@ -116,14 +116,7 @@ struct HistoryView: View {
     private var refreshButton: some View {
         let control = store.historyRefreshControl
         return Button {
-            switch control.action {
-            case .checkAgain:
-                Task { await store.checkHistoryAgain() }
-            case .refreshExport:
-                Task { await store.refreshExport() }
-            case nil:
-                break
-            }
+            Task { await store.runHistoryRefresh() }
         } label: {
             HStack(spacing: Spacing.micro) {
                 Image(systemName: "arrow.clockwise")

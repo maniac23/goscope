@@ -215,6 +215,15 @@ public final class GoScopeStore {
         )
     }
 
+    /// True while the usage export is waiting on a retry, a rejected key, or a
+    /// missing permission. Settings shows the retry action only in these states.
+    public var isHistoryPaused: Bool {
+        switch exportStatus {
+        case .rateLimited, .unauthorized, .forbidden, .unavailable: true
+        case .waitingForFirstExport, .fresh, .stale: false
+        }
+    }
+
     /// The History page's refresh label, help, and action, derived with the clock.
     public var historyRefreshControl: HistoryRefreshControl {
         HistoryRefreshControl.derive(
@@ -441,6 +450,14 @@ public final class GoScopeStore {
         await refresh()
     }
 
+    /// The Settings Refresh Now action: the meter and usage history, now.
+    /// Automatic pause rules still apply, so a rejected key or a rate-limited
+    /// export is not retried behind the user's back.
+    public func refreshAll() async {
+        await refresh()
+        await refreshExport()
+    }
+
     /// Manual history check after a 401 or 403. Automatic retries stay paused,
     /// but this one attempt checks whether the key or its permissions changed.
     public func checkHistoryAgain() async {
@@ -484,6 +501,19 @@ public final class GoScopeStore {
     public func refreshExportIfNeeded() async {
         guard shouldAutoRefreshExport else { return }
         await refreshExport()
+    }
+
+    /// Runs the action the History refresh control currently offers. Shared by
+    /// the History page and Settings so the retry policy lives in one place.
+    public func runHistoryRefresh() async {
+        switch historyRefreshControl.action {
+        case .checkAgain:
+            await checkHistoryAgain()
+        case .refreshExport:
+            await refreshExport()
+        case nil:
+            break
+        }
     }
 
     /// Fetches the public model catalog. No key is required and the result is

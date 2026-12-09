@@ -273,25 +273,29 @@ struct GeneralSettingsPane: View {
     var body: some View {
         Form {
             Section {
-                LabeledContent {
-                    Text("about every 5 minutes")
-                        .font(.gsBody)
-                        .foregroundStyle(Palette.inkSecondary)
-                } label: {
-                    VStack(alignment: .leading, spacing: Spacing.gap) {
-                        Text("Allowance")
+                ForEach(SettingsRefreshTarget.allCases) { target in
+                    LabeledContent {
+                        Text(target.cadence)
                             .font(.gsBody)
-                        Text("The live meter.")
-                            .font(.gsLabel)
                             .foregroundStyle(Palette.inkSecondary)
+                    } label: {
+                        VStack(alignment: .leading, spacing: Spacing.gap) {
+                            Text(target.name)
+                                .font(.gsBody)
+                            Text(target.detail)
+                                .font(.gsLabel)
+                                .foregroundStyle(Palette.inkSecondary)
+                        }
                     }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("settings-target-\(target.rawValue)")
                 }
 
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.base) {
                     VStack(alignment: .leading, spacing: Spacing.gap) {
                         Text("Refresh now")
                             .font(.gsBody)
-                        Text("Check the meter immediately.")
+                        Text("Check the meter and history now.")
                             .font(.gsLabel)
                             .foregroundStyle(Palette.inkSecondary)
                     }
@@ -299,12 +303,17 @@ struct GeneralSettingsPane: View {
                     Spacer(minLength: Spacing.base)
 
                     Button("Refresh Now") {
-                        Task { await store.checkAgain() }
+                        Task { await store.refreshAll() }
                     }
                     .controlSize(.small)
+                    .disabled(store.isRefreshing || store.isRefreshingExport)
+                    .accessibilityLabel("Refresh allowance and usage history now")
+                    .accessibilityIdentifier("settings-refresh-now")
                 }
             } header: {
                 Text("Checking")
+            } footer: {
+                Text(SettingsPresentation.refreshTargetsNote)
             }
 
             Section {
@@ -313,12 +322,18 @@ struct GeneralSettingsPane: View {
                     set: { store.setAppearance($0) }
                 )) {
                     ForEach(AppearancePreference.allCases, id: \.self) { appearance in
-                        Text(appearance.label).tag(appearance)
+                        Text(appearance.label)
+                            .tag(appearance)
+                            .accessibilityLabel(appearance.label)
                     }
                 }
                 .pickerStyle(.segmented)
+                .accessibilityLabel("Appearance")
+                .accessibilityIdentifier("settings-appearance")
+            } header: {
+                Text("Appearance")
             } footer: {
-                Text("The menu bar icon always follows the system appearance.")
+                Text("The status item always follows the system appearance.")
             }
         }
         .formStyle(.grouped)
@@ -338,22 +353,20 @@ struct DataSettingsPane: View {
         Form {
             Section {
                 dataRow(
-                    name: "Retention",
-                    note: "Meter readings older than this are pruned.",
-                    value: "30 days"
+                    name: "Usage history",
+                    note: "Older readings are deleted automatically.",
+                    value: SettingsPresentation.retentionValue
                 )
                 dataRow(
                     name: "Storage",
-                    note: "The key is in the macOS Keychain; readings are in GoScope’s sandbox.",
-                    value: "This Mac only"
+                    note: "Nothing is synced or uploaded.",
+                    value: SettingsPresentation.storageValue
                 )
-                dataRow(
-                    name: "Usage history",
-                    note: "Daily requests, tokens, and list prices from the OpenCode export.",
-                    value: store.historyStatusText ?? "Not fetched yet"
-                )
+                exportRow
             } header: {
                 Text("On this Mac")
+            } footer: {
+                Text(SettingsPresentation.dataNote)
             }
 
             Section {
@@ -363,6 +376,7 @@ struct DataSettingsPane: View {
                     Text(deleteButtonTitle)
                         .foregroundStyle(Palette.red)
                 }
+                .accessibilityLabel(deleteButtonTitle)
                 .accessibilityIdentifier("delete-local-data")
             } footer: {
                 Text(store.keySuffix == nil
@@ -380,6 +394,36 @@ struct DataSettingsPane: View {
             }
         } message: {
             Text("The key and history are removed from this Mac. Your OpenCode account and preferences are unchanged. This can’t be undone.")
+        }
+    }
+
+    private var exportRow: some View {
+        let control = store.historyRefreshControl
+        return LabeledContent {
+            HStack(spacing: Spacing.tight) {
+                Text(store.historyStatusText ?? SettingsPresentation.historyNotFetchedValue)
+                    .font(.gsBody)
+                    .foregroundStyle(store.isHistoryPaused ? Palette.amber : Palette.inkSecondary)
+                    .multilineTextAlignment(.trailing)
+
+                if store.isHistoryPaused, control.isEnabled {
+                    Button(control.title) {
+                        Task { await store.runHistoryRefresh() }
+                    }
+                    .controlSize(.small)
+                    .help(control.help)
+                    .accessibilityLabel(control.title)
+                    .accessibilityIdentifier("settings-retry-history")
+                }
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: Spacing.gap) {
+                Text("History export")
+                    .font(.gsBody)
+                Text("Daily usage and model detail.")
+                    .font(.gsLabel)
+                    .foregroundStyle(Palette.inkSecondary)
+            }
         }
     }
 
@@ -430,10 +474,17 @@ struct AboutSettingsPane: View {
             }
 
             Section {
+                aboutRow("Local first", "Meter readings stay in GoScope’s sandbox and are pruned after \(UsageRetention.days) days.")
+                aboutRow("No telemetry", "No analytics, crash reporting, or update checks.")
+            } header: {
+                Text("Privacy")
+            } footer: {
+                Text("Your key stays on this Mac. Nothing is sent anywhere except OpenCode Go.")
+            }
+
+            Section {
                 aboutRow("Read-only key", "GoScope can read your allowance, never change your plan.")
                 aboutRow("No inference", "GoScope never sends prompts or test requests.")
-                aboutRow("Local first", "Meter readings stay in GoScope’s sandbox and are pruned after 30 days.")
-                aboutRow("No telemetry", "No analytics, crash reporting, or update checks.")
             } header: {
                 Text("Read-only by design")
             }
@@ -442,6 +493,8 @@ struct AboutSettingsPane: View {
                 Link("GoScope documentation", destination: AppIdentity.documentationURL)
                     .font(.gsBody)
                     .foregroundStyle(Palette.link)
+                    .accessibilityLabel("Open the GoScope documentation")
+                    .accessibilityIdentifier("settings-documentation")
             }
         }
         .formStyle(.grouped)

@@ -129,6 +129,7 @@ struct ExportRefreshTests {
             retryAt: clock.now().addingTimeInterval(600)
         ))
         #expect(store.shouldAutoRefreshExport == false)
+        #expect(store.isHistoryPaused)
         #expect(store.historyStatusText == "History paused · retry in 10 minutes")
 
         clock.advance(by: 301)

@@ -836,6 +836,32 @@ struct StoreTests {
         )
     }
 
+    @Test("Refresh Now refreshes the meter and the usage history")
+    func refreshAllRefreshesMeterAndHistory() async throws {
+        let clock = ManualClock(Builders.historyNow)
+        let transport = StubHTTPTransport { request in
+            let response = HTTPStub.response(for: request, status: 200, headers: [:])
+            if request.url?.path.contains("export") == true {
+                return (try Fixtures.usageExport(), response)
+            }
+            return (try Fixtures.meter(), response)
+        }
+        let store = StoreFactory.make(
+            transport: transport,
+            credentials: FakeCredentialStore(storedKey: "sk-test"),
+            clock: clock,
+            exportDue: true
+        )
+        await store.start()
+
+        let before = await transport.requests.count
+        await store.refreshAll()
+
+        let paths = await transport.requests.dropFirst(before).map { $0.url?.path ?? "" }
+        #expect(paths.contains { $0.contains("inference/go/v1/usage") })
+        #expect(paths.contains { $0.contains("console/api/v2/usage/export") })
+    }
+
     private func meterJSON(percent: Int, resetsAt: String) -> Data {
         Data(
             """

@@ -66,6 +66,18 @@ eye on a macOS 26 display.
 - [x] The window is resizable, stops at the 620 pt width and 460 pt content minimum (about 512 pt including the toolbar), and restores its size after relaunch.
 - [x] Each pane scrolls when the window is short; the Connection key field focuses when key entry opens.
 - [x] Back/forward move between visited panes and disable at the ends of the history.
+- [x] General lists Allowance (about every 5 minutes), Usage history (about every 30 minutes), and Models (about once a day) as read-only facts, with the “Targets, not guarantees” note.
+- [x] **Refresh Now** on General checks the meter and history; it is disabled while either check is in flight.
+- [x] System/Light/Dark apply immediately to the popover, dashboard, and Settings and survive relaunch; the status item keeps the system appearance in all three settings.
+- [x] Data shows Keep 30 days, On this Mac only, and history export freshness. The paused/Retry rendering is exercised by Core tests; no rate-limit state was reproduced manually.
+- [x] About shows the version, privacy and read-only notes, and the documentation link.
+- [x] Every Settings action button and appearance option exposes an accessibility label (Refresh Now, the appearance radio group, the documentation link, and Sign Out and Delete); the sidebar takes keyboard focus and the arrow keys switch panes.
+
+Verified in this run: General’s three refreshing targets and note, the appearance
+radio group (System/Light/Dark), Dark applied to Settings, the dashboard, and the
+popover, Dark survived a quit and relaunch, and the status item stayed on the
+light system menu bar while the app was dark. Data and About were checked in
+Dark. The appearance was returned to System afterwards.
 
 ## Status item and popover
 

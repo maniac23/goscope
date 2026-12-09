@@ -163,6 +163,18 @@ public enum AppearancePreference: String, CaseIterable, Sendable {
         case .dark: "Dark"
         }
     }
+
+    /// The `NSAppearance.Name` raw value for an explicit preference, or `nil`
+    /// to follow the system. Core cannot import AppKit, so the name is a value
+    /// the app resolves; keeping the mapping here makes it testable. The status
+    /// item never uses this and always follows the system.
+    public var appearanceName: String? {
+        switch self {
+        case .system: nil
+        case .light: "NSAppearanceNameAqua"
+        case .dark: "NSAppearanceNameDarkAqua"
+        }
+    }
 }
 
 /// Freshness of the latest meter reading, using the 15-minute threshold.
