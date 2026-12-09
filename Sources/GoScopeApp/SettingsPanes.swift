@@ -596,7 +596,7 @@ struct AboutSettingsPane: View {
     }
 
     private var appMark: some View {
-        Image(nsImage: NSImage(named: NSImage.applicationIconName) ?? NSApplication.shared.applicationIconImage)
+        Image(nsImage: NSApplication.shared.applicationIconImage)
             .resizable()
             .interpolation(.high)
             .frame(width: 72, height: 72)

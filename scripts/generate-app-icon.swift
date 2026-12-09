@@ -1,3 +1,4 @@
+#!/usr/bin/env swift
 // Draw the Two Windows app-icon layers as SVG outlines.
 //
 // The source of truth is prototypes/app-icon-gallery (issue #48). The prototype
@@ -8,7 +9,7 @@
 // one per appearance. The 5H and 7D labels become CoreText outlines so no live
 // text ships in the icon.
 //
-// Run: swift scripts/generate-app-icon.swift
+// Run from anywhere: swift scripts/generate-app-icon.swift
 // Writes Resources/AppIcon.icon/Assets/{accent,empty,labels}.svg.
 
 import AppKit
@@ -16,39 +17,47 @@ import CoreText
 import Foundation
 
 private let scale = 1024.0 / 824.0
-private let cell = 76.0 * scale
+private let prototypeCell = 76.0
+private let cell = prototypeCell * scale
 private let gap = 14.0 * scale
 
-private func x(_ value: Double) -> Double { (value - 100) * scale }
-private func y(_ value: Double) -> Double { (value - 100) * scale }
+/// Maps prototype coordinates (824 pt tile at 100,100) into the 1024 canvas.
+private func art(_ value: Double) -> Double { (value - 100) * scale }
 
-private func cellRect(column: Int, top: Double) -> CGRect {
+private struct Row {
+    let top: Double
+    let cells: Int
+    let filled: Int
+    let label: String
+
+    /// The prototype puts the baseline at the cell centre plus 20 pt.
+    var baseline: Double { top + prototypeCell / 2 + 20 }
+}
+
+private let rows = [
+    Row(top: 410, cells: 5, filled: 3, label: "5H"),
+    Row(top: 542, cells: 7, filled: 3, label: "7D"),
+]
+
+private func rect(column: Int, top: Double) -> CGRect {
     CGRect(
-        x: x(260) + Double(column) * (cell + gap),
-        y: y(top),
+        x: art(260) + Double(column) * (cell + gap),
+        y: art(top),
         width: cell,
         height: cell
     )
 }
 
-private let accentColumns = Array(repeating: 0..<3, count: 2)
-private let emptyColumns = [3..<5, 3..<7]
-private let rows = [(top: 410.0, baseline: 468.0, label: "5H"), (top: 542.0, baseline: 600.0, label: "7D")]
-
-private func rects(_ ranges: [Range<Int>]) -> String {
-    var out: [String] = []
-    for (row, columns) in zip(rows, ranges) {
-        for column in columns {
-            let rect = cellRect(column: column, top: row.top)
-            out.append(
-                String(
-                    format: "<rect x=\"%.3f\" y=\"%.3f\" width=\"%.3f\" height=\"%.3f\" fill=\"#FFFFFF\"/>",
-                    rect.minX, rect.minY, rect.width, rect.height
-                )
+private func cellRects(_ columns: (Row) -> Range<Int>) -> String {
+    rows.flatMap { row in
+        columns(row).map { column in
+            let rect = rect(column: column, top: row.top)
+            return String(
+                format: "<rect x=\"%.3f\" y=\"%.3f\" width=\"%.3f\" height=\"%.3f\" fill=\"#FFFFFF\"/>",
+                rect.minX, rect.minY, rect.width, rect.height
             )
         }
-    }
-    return out.joined(separator: "\n  ")
+    }.joined(separator: "\n  ")
 }
 
 private func svg(_ body: String) -> String {
@@ -65,11 +74,11 @@ private func labelPaths() -> String {
     var out: [String] = []
 
     for row in rows {
-        let attributed = NSAttributedString(string: row.label, attributes: [.font: font])
+        let attributed = NSAttributedString(string: row.label, attributes: [.font: font, .kern: 2 * scale])
         let line = CTLineCreateWithAttributedString(attributed)
         let width = CTLineGetTypographicBounds(line, nil, nil, nil)
-        let originX = x(240) - width
-        let baseline = y(row.baseline)
+        let originX = art(240) - width
+        let baseline = art(row.baseline)
 
         guard let runs = CTLineGetGlyphRuns(line) as? [CTRun] else { continue }
         for run in runs {
@@ -78,6 +87,7 @@ private func labelPaths() -> String {
             var positions = [CGPoint](repeating: .zero, count: count)
             CTRunGetGlyphs(run, CFRange(location: 0, length: count), &glyphs)
             CTRunGetPositions(run, CFRange(location: 0, length: count), &positions)
+
             let attributes = CTRunGetAttributes(run) as NSDictionary
             let runFont = attributes[kCTFontAttributeName] as! CTFont
 
@@ -124,9 +134,17 @@ private func svgPath(_ path: CGPath) -> String {
     return commands.joined(separator: " ")
 }
 
-let root = URL(fileURLWithPath: "Resources/AppIcon.icon/Assets", isDirectory: true)
+private let root = URL(fileURLWithPath: #filePath)
+    .standardizedFileURL
+    .deletingLastPathComponent()
+    .deletingLastPathComponent()
+    .appendingPathComponent("Resources/AppIcon.icon/Assets", isDirectory: true)
+
 try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-try svg(rects(accentColumns)).write(to: root.appendingPathComponent("accent.svg"), atomically: true, encoding: .utf8)
-try svg(rects(emptyColumns)).write(to: root.appendingPathComponent("empty.svg"), atomically: true, encoding: .utf8)
-try svg(labelPaths()).write(to: root.appendingPathComponent("labels.svg"), atomically: true, encoding: .utf8)
+try svg(cellRects { 0..<$0.filled })
+    .write(to: root.appendingPathComponent("accent.svg"), atomically: true, encoding: .utf8)
+try svg(cellRects { $0.filled..<$0.cells })
+    .write(to: root.appendingPathComponent("empty.svg"), atomically: true, encoding: .utf8)
+try svg(labelPaths())
+    .write(to: root.appendingPathComponent("labels.svg"), atomically: true, encoding: .utf8)
 print("Wrote \(root.path)")

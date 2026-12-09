@@ -651,8 +651,9 @@ long-range, Reduce Motion, and VoiceOver checks remain human-only:
   the same session typed into the focused key field and enabled Add, while
   `⌘V` did not reach GoScope because the LSUIElement app could not become the
   frontmost application for the command-key event. This is the focus/paste
-  harness path, not the icon or About change; the run never reached About.
-  Rerunning with GoScope frontmost is the follow-up.
+  harness path, not the icon or About change; `qa-ui.sh` never reaches the About
+  tab, so the separate manual Settings capture above is what verified that pane.
+  Rerunning `qa-ui.sh` with GoScope frontmost is the follow-up.
 
 ## Findings from the #47 QA run
 

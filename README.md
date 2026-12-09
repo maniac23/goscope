@@ -16,7 +16,7 @@ placeholder.
 ```sh
 swift test                    # deterministic core + SwiftData tests
 ./scripts/test-core.sh --filter MonthlyForecastTests  # fast loop without the App
-./scripts/check.sh            # tests, design/test/UI lints, build, signature, entitlements, LSUIElement, macOS 26
+./scripts/check.sh            # tests, design/test/UI lints, build, signature, entitlements, LSUIElement, macOS 26, app icon
 ./scripts/build-app.sh        # build, ad-hoc sign, and open GoScope.app
 ./scripts/build-app.sh --no-open
 ./scripts/qa-ui.sh            # build, relaunch, and drive the AppKit shell

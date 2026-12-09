@@ -22,7 +22,7 @@ Where the shell, dashboard pages, Core presentation, Theme tokens, test support,
 
 Run `./scripts/check.sh` before saying done. It runs the tests, lints design
 tokens and design docs, test seams, and UI tokens, builds and signs the app, and
-asserts the sandbox entitlements and the macOS 26 floor. For the fast Core loop use
+asserts the sandbox entitlements, the macOS 26 floor, and the compiled app icon. For the fast Core loop use
 `./scripts/test-core.sh --filter <name>`; `swift test -q` and
 `./scripts/check.sh` are the final gate.
 Run `./scripts/qa-ui.sh` when the AppKit shell changes; it drives the status
