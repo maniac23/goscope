@@ -62,7 +62,7 @@ struct DashboardView: View {
                     Image(systemName: "arrow.clockwise")
                         .font(.gsIcon)
                         .foregroundStyle(Palette.inkSecondary)
-                        .frame(width: 28, height: 28)
+                        .frame(width: IconButtonMetrics.target, height: IconButtonMetrics.target)
                         .contentShape(Rectangle())
                 }
                 .disabled(store.connection == .checking || store.isRefreshing)
@@ -889,7 +889,7 @@ private struct AllowanceCard: View {
             minHeight: AllowanceCardTokens.minHeight,
             alignment: .topLeading
         )
-        .background(AllowanceCardSurface())
+        .background(MeterCardSurface())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
             [row.accessibilityLabel, forecast?.accessibilityLabel]
@@ -899,38 +899,4 @@ private struct AllowanceCard: View {
     }
 }
 
-/// The prototype's inset card with a single-hue meter wash from the top-leading
-/// corner and a matching hairline border. The only card gradient in the app.
-private struct AllowanceCardSurface: View {
-    private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
-    }
 
-    var body: some View {
-        shape
-            .fill(Palette.inset)
-            .overlay {
-                shape.fill(
-                    LinearGradient(
-                        colors: [
-                            Palette.allowanceWashTop,
-                            Palette.allowanceWashMid,
-                            .clear
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-            }
-            .overlay {
-                shape.strokeBorder(
-                    LinearGradient(
-                        colors: [Palette.allowanceBorderTop, Palette.separator],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: SurfaceMetrics.borderWidth
-                )
-            }
-    }
-}

@@ -10,9 +10,12 @@ struct PopoverView: View {
         VStack(alignment: .leading, spacing: Spacing.inset) {
             header
             contentSection
-            footer
-            // Fill the hosting view so the glass surface rounds the bottom edge too.
-            Spacer(minLength: 0)
+            VStack(alignment: .leading, spacing: Spacing.none) {
+                footer
+                // Fill the hosting view so the glass surface rounds the bottom edge
+                // too, without adding stack spacing below the footer.
+                Spacer(minLength: 0)
+            }
         }
         .padding(Spacing.frame)
         .frame(width: 360)
@@ -68,7 +71,7 @@ struct PopoverView: View {
                 Image(systemName: "arrow.clockwise")
                     .font(.gsIcon)
                     .foregroundStyle(Palette.inkSecondary)
-                    .frame(width: 28, height: 28)
+                    .frame(width: IconButtonMetrics.target, height: IconButtonMetrics.target)
             }
             .buttonStyle(.plain)
             .disabled(store.connection == .checking || store.isRefreshing)
@@ -105,10 +108,10 @@ struct PopoverView: View {
                 store.monthlyForecast(now: now),
                 now: now
             )
-            meterRows(rows, forecast: forecast)
+            meterCards(rows, forecast: forecast)
         case .atLimit(let notice, let rows):
             limitSection(notice)
-            meterRows(rows, forecast: nil)
+            meterCards(rows, forecast: nil)
         case .unavailable:
             EmptyView()
         }
@@ -225,13 +228,13 @@ struct PopoverView: View {
         action.perform(on: store, openSettings: openSettings)
     }
 
-    private func meterRows(
+    private func meterCards(
         _ rows: [MeterRowDisplay],
         forecast: MonthlyForecastDisplay?
     ) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.inset) {
+        VStack(alignment: .leading, spacing: Spacing.base) {
             ForEach(rows, id: \.window) { row in
-                MeterRowView(
+                PopoverMeterCard(
                     row: row,
                     forecast: row.window == .monthly ? forecast : nil,
                     outlineCells: row.window == .monthly
@@ -247,22 +250,34 @@ struct PopoverView: View {
 
     // MARK: Forecast
 
+    /// The forecast strip under the cards: a hairline, the title and
+    /// confidence, the headline, and the explanation when it adds detail.
     private func forecastView(_ forecast: MonthlyForecastDisplay) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.micro) {
-            Text(forecast.title)
-                .font(.gsMicro)
-                .foregroundStyle(Palette.inkSecondary)
+        VStack(alignment: .leading, spacing: Spacing.gap) {
+            Rectangle()
+                .fill(Palette.separator)
+                .frame(height: SurfaceMetrics.borderWidth)
+                .accessibilityHidden(true)
+
             HStack(alignment: .firstTextBaseline, spacing: Spacing.base) {
-                Text(forecast.headline)
-                    .font(.gsBody)
-                    .foregroundStyle(Palette.ink)
-                Spacer(minLength: 8)
+                Text(forecast.title)
+                    .font(.gsMicro)
+                    .foregroundStyle(Palette.inkSecondary)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
                 if let annotation = forecast.annotation {
                     Text(annotation)
                         .font(.gsLabel)
                         .foregroundStyle(Palette.inkSecondary)
+                        .lineLimit(1)
                 }
             }
+
+            Text(forecast.headline)
+                .font(.gsBody)
+                .foregroundStyle(Palette.ink)
+                .fixedSize(horizontal: false, vertical: true)
+
             if forecast.detail != forecast.annotation {
                 Text(forecast.detail)
                     .font(.gsLabel)
@@ -270,8 +285,6 @@ struct PopoverView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(Spacing.base)
-        .background(Palette.inset, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityLabel(forecast.accessibilityLabel)
         .accessibilityIdentifier("popover-monthly-forecast")
@@ -283,25 +296,38 @@ struct PopoverView: View {
         VStack(alignment: .leading, spacing: Spacing.base) {
             Rectangle()
                 .fill(Palette.separator)
-                .frame(height: 0.5)
-            HStack {
-                Button("Dashboard") {
+                .frame(height: SurfaceMetrics.borderWidth)
+            HStack(spacing: Spacing.base) {
+                Button {
                     openDashboard(nil)
+                } label: {
+                    HStack(spacing: Spacing.micro) {
+                        Image(systemName: "rectangle.grid.2x2")
+                            .font(.gsIcon)
+                            .accessibilityHidden(true)
+                        Text("Dashboard")
+                            .font(.gsBody)
+                    }
+                    .foregroundStyle(Palette.link)
                 }
                 .buttonStyle(.plain)
-                .font(.gsBody)
-                .foregroundStyle(Palette.link)
+                .accessibilityLabel("Open Dashboard")
                 .accessibilityIdentifier("popover-dashboard")
 
-                Button("Settings…") {
+                Spacer()
+
+                Button {
                     openSettings(.connection)
+                } label: {
+                    Image(systemName: "gearshape")
+                        .font(.gsIcon)
+                        .foregroundStyle(Palette.inkSecondary)
+                        .frame(width: IconButtonMetrics.target, height: IconButtonMetrics.target)
                 }
                 .buttonStyle(.plain)
-                .font(.gsBody)
-                .foregroundStyle(Palette.link)
+                .help("Settings…")
+                .accessibilityLabel("Open Settings")
                 .accessibilityIdentifier("popover-settings")
-
-                Spacer()
 
                 Button {
                     NSApp.terminate(nil)
@@ -309,60 +335,76 @@ struct PopoverView: View {
                     Image(systemName: "power")
                         .font(.gsIcon)
                         .foregroundStyle(Palette.inkSecondary)
-                        .frame(width: 28, height: 28)
+                        .frame(width: IconButtonMetrics.target, height: IconButtonMetrics.target)
                 }
                 .buttonStyle(.plain)
+                .help("Quit GoScope")
                 .accessibilityLabel("Quit GoScope")
             }
         }
     }
 }
 
-// MARK: - Meter row
+// MARK: - Meter card
 
-struct MeterRowView: View {
+/// One of the popover's three equal meter cards. The label and readout hold the
+/// left column so every track starts at the same x, and the reset line sits
+/// beneath the card content.
+struct PopoverMeterCard: View {
     let row: MeterRowDisplay
     var forecast: MonthlyForecastDisplay?
     var outlineCells: [Int] = []
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.none) {
-            HStack(alignment: .firstTextBaseline, spacing: Spacing.base) {
-                HStack(alignment: .firstTextBaseline, spacing: Spacing.tight) {
+        VStack(alignment: .leading, spacing: Spacing.tight) {
+            HStack(alignment: .center, spacing: Spacing.inset) {
+                VStack(alignment: .leading, spacing: Spacing.gap) {
                     Text(row.window.label)
                         .font(.gsMicro)
                         .foregroundStyle(Palette.inkSecondary)
-                    if let word = row.attentionWord {
-                        Text(word)
-                            .font(.gsMicro)
-                            .foregroundStyle(attentionColor ?? Palette.inkSecondary)
+                        .lineLimit(1)
+
+                    HStack(alignment: .firstTextBaseline, spacing: Spacing.gap) {
+                        Text("\(row.percent)")
+                            .font(.gsPopoverReadout)
+                            .foregroundStyle(valueColor)
+                        Text("%")
+                            .font(.gsLabel)
+                            .foregroundStyle(Palette.inkSecondary)
                     }
                 }
-                Spacer(minLength: 8)
+                .frame(width: PopoverMetrics.cardReadoutColumn, alignment: .leading)
+
+                CellTrack(
+                    fractions: row.cells,
+                    color: fillColor,
+                    height: PopoverMetrics.cardTrackHeight,
+                    cellFill: .topSheen,
+                    outlineCells: outlineCells
+                )
+            }
+
+            HStack(spacing: Spacing.micro) {
+                if let word = row.attentionWord {
+                    Text(word)
+                        .font(.gsLabel)
+                        .foregroundStyle(valueColor)
+                        .lineLimit(1)
+                    Text("·")
+                        .font(.gsLabel)
+                        .foregroundStyle(Palette.inkTertiary)
+                        .accessibilityHidden(true)
+                }
                 Text(row.resetText)
                     .font(.gsLabel)
-                    .foregroundStyle(Palette.inkSecondary)
+                    .foregroundStyle(Palette.inkTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-
-            HStack(alignment: .firstTextBaseline, spacing: Spacing.gap) {
-                Text("\(row.percent)")
-                    .font(.gsDisplay)
-                    .monospacedDigit()
-                    .foregroundStyle(valueColor)
-                Text("%")
-                    .font(.gsBody)
-                    .foregroundStyle(Palette.inkSecondary)
-            }
-            .padding(.top, Spacing.gap)
-
-            CellTrack(
-                fractions: row.cells,
-                color: fillColor,
-                outlineCells: outlineCells
-            )
-            .padding(.top, Spacing.tight)
         }
-        .accessibilityElement(children: .combine)
+        .padding(Spacing.inset)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(MeterCardSurface())
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(
             [row.accessibilityLabel, forecast?.accessibilityLabel]
                 .compactMap { $0 }

@@ -113,6 +113,13 @@ typography:
     lineHeight: 1.1
     letterSpacing: -0.02em
     fontFeature: "tnum"
+  popover-readout:
+    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif"
+    fontSize: 30px
+    fontWeight: 600
+    lineHeight: 1.1
+    letterSpacing: -0.02em
+    fontFeature: "tnum"
 rounded:
   panel: 12px
   control: 7px
@@ -260,9 +267,10 @@ stop. State is named rather than implied: refreshing, stale, offline, at the lim
 rejected key, no Go access. The system prefers one honest number over a composed
 impression, and a range with a confidence word over a fabricated date.
 
-Density is deliberate but low. A data state is 209–379 pt tall at 360 pt wide,
-sized to its contents rather than padded to a fixed frame. Surfaces are translucent,
-borders are hairlines, and motion is limited to a reading arriving.
+Density is deliberate but low. A data state is content-sized at 360 pt wide,
+from the no-key message to the tallest notice state with three meter cards, rather
+than padded to a fixed frame. Surfaces are translucent, borders are hairlines, and
+motion is limited to a reading arriving.
 
 **Confirmed anti-references:** the SaaS usage dashboard (rounded metric cards, a
 gradient headline, three progress bars with no history); the terminal or hacker
@@ -325,13 +333,13 @@ ring. Text-link and button fills use darker variants for contrast: **Link Blue**
 (`#0066CC`, `#4DA3FF` dark) and **Fill Blue** (`#0066CC`, `#0A6AD6` dark, always with
 white text).
 
-**The one gradient exception.** The dashboard Overview allowance cards may carry a
-single-hue Meter Blue wash from the top-leading corner and their filled cells may
-carry a matching sheen; nothing else uses a gradient. The wash runs Meter Blue at
-9 % light / 20 % dark, then Meter Fill at 2.5 % / 6 %, then clear. The card border
-runs Meter Blue at 22 % / 34 % to the separator. The cell sheen runs from 68 % of
-the cell tone to the flat tone, top to bottom. No second hue, glow, illustration,
-shadow, or custom glass joins them.
+**The one gradient exception.** The dashboard Overview allowance cards and the
+popover meter cards may carry a single-hue Meter Blue wash from the top-leading
+corner and their filled cells may carry a matching sheen; nothing else uses a
+gradient. The wash runs Meter Blue at 9 % light / 20 % dark, then Meter Fill at
+2.5 % / 6 %, then clear. The card border runs Meter Blue at 22 % / 34 % to the
+separator. The cell sheen runs from 68 % of the cell tone to the flat tone, top to
+bottom. No second hue, glow, illustration, shadow, or custom glass joins them.
 
 ### Tertiary — Status
 
@@ -386,10 +394,12 @@ never moves horizontally as it changes, because every figure is tabular.
 | Metric | 24 px | 600 | History metric-card values, tabular |
 | Metric hero | 36 px | 600 | History peak value, tabular |
 | Meter readout | 44 px | 600 | Overview allowance card percentage, tabular |
+| Popover readout | 30 px | 600 | Popover meter card percentage, tabular |
 
-The percent sign is 12 px and secondary ink, set beside the 26 px figure with a 1 px
-gap — the number is the message, the unit is a whisper. On the dashboard Overview
-the figure is 44 pt (`meter-readout`) and the sign is 13 pt.
+The percent sign is secondary ink, set beside the figure with a 1 px gap — the
+number is the message, the unit is a whisper. In the popover the figure is 30 pt
+(`popover-readout`) and the sign is 11 pt; on the dashboard Overview the figure is
+44 pt (`meter-readout`) and the sign is 13 pt.
 
 ### Named Rules
 
@@ -401,17 +411,27 @@ the figure is 44 pt (`meter-readout`) and the sign is 13 pt.
 
 The popover is a single 360 pt column with 16 pt side padding and a 0.5 pt hairline
 above the footer. Height is content-driven, so a calm state is short and a warning
-state is taller; the footer always sits directly under the last section.
+state is taller; the footer always sits directly under the last section. Its
+anatomy, in order: header, an optional notice above the cards, three equal meter
+cards, the monthly forecast strip, and the footer.
 
-Three rows stack at equal weight. Each row is: an 11 pt meta line carrying the
-window name on the left and the reset time on the right, the large percentage
-left-aligned below it, then the twenty-cell track. For the monthly window, the
-projection line sits under the track. Rows are separated by 14 pt of air, not by
-rules or cards.
+Three cards stack at equal weight with 9 pt between them. Each card keeps a left
+column 82 pt wide for the window name and the 30 pt percentage, with the readout's
+11 pt `%` beside it. The twenty-cell track sits to the right of that column and
+starts at the same x in all three cards. The reset line sits beneath the card
+content and wraps rather than shrinking below 11 pt; a monthly attention word
+leads it, separated by `·`. The window names and reset strings are unchanged.
 
-The track is always twenty cells, 4 pt tall with 2 pt gaps and 1 pt corners. The
+The card surface is the Overview allowance surface on the popover plane:
+`Palette.inset` with the single-hue Meter Blue wash, hairline border, panel radius,
+`Spacing.inset` padding, and filled-cell sheen, with no shadow, glass, or nested
+surface. It is a tonal group, not a second elevation.
+
+The track is always twenty cells, 8 pt tall with 2 pt gaps and 1 pt corners. The
 same scale serves the live value and the projection, so a forecast cell sits exactly
-where that percentage would sit.
+where that percentage would sit. The forecast strip is a hairline, then a row with
+the 11 pt secondary title and the 11 pt confidence annotation, then the 12 pt ink
+headline; a detail that differs from the annotation wraps beneath.
 
 Spacing runs 2 / 4 / 7 / 9 / 14 / 16 pt in the popover. There is no responsive
 reflow: the popover has one width, and its height follows content.
@@ -432,7 +452,9 @@ The window's shadow is the system's — the window server draws it for the panel
 the content itself casts nothing.
 
 Inset regions (the help panel) use a 10 % neutral fill, never a border and never an
-inner shadow. There are no stacked cards, no raised chips, no hover lift.
+inner shadow. There is no stacked glass or elevation: tonal meter cards on the
+single popover plane are a group, not a second surface. There are no raised chips
+and no hover lift.
 
 **Shadow Vocabulary**
 - **Window shadow** — system-provided, outside the content, the only shadow in the system.
@@ -455,8 +477,8 @@ second plane.
 Standard macOS 26 controls adopt Liquid Glass automatically. Settings keeps its
 inset data cards tonal; the popover shell and primary actions are the only
 custom glass. Primary actions use `PrimaryActionButton`, which applies the
-prominent glass style with the meter fill as its tint. Meter tracks, notices,
-and the forecast inset stay on the plane.
+prominent glass style with the meter fill as its tint. Meter cards, tracks,
+notices, and the forecast strip stay tonal on the plane.
 
 Glass must stay legible under Reduce Transparency, Increase Contrast, and both
 appearances. State is always carried by ink and words, never by translucency
@@ -476,21 +498,28 @@ circular or bevelled.
 ## Components
 
 **Popover panel.** A 360 pt regular Liquid Glass surface, 12 pt continuous corners,
-one hairline edge, content-sized height. Dark and light are equal citizens. It never
-scrolls; if the content does not fit, the content is wrong.
+one hairline edge, content-sized height. Dark and light are equal citizens. Its
+order is header, optional notice above the cards, three equal meter cards, the
+monthly forecast strip, and the footer. It never scrolls and never nests glass; if
+the content does not fit, the content is wrong.
 
-**Window row.** Name (11 pt secondary) and value (26 pt display) on one baseline,
-track beneath, meta line beneath that. Monthly adds a projection line: "At reset
-85–95 %" with "Medium confidence" opposite. A projection beyond the allowance
-reads "At reset 100%+"; a range crossing 100 % reads "At reset 85 % to 100%+" and
-outlines only the cells that exist. States: normal, near limit (amber cells
-from 85 %), at limit (100 % red, no projection), insufficient history ("At reset —").
+**Meter card.** One of three equal popover cards on the inset surface with the
+Meter Blue wash and hairline border, panel radius, and `Spacing.inset` padding. A
+left column 82 pt wide holds the 11 pt window name and the 30 pt tabular
+`popover-readout` percent with an 11 pt `%`; the twenty-cell track sits to the
+right; the reset line sits beneath the card content. Monthly near limit and at
+limit use the amber and red attention tones for the number, track, and attention
+word; all other windows stay Meter Blue. The track is hidden from accessibility
+and the card reads as one element with the row label. States: normal, near limit
+(amber, forecast remains), at limit (100 % red, forecast hidden), insufficient
+history ("Not enough history yet").
 
-**Cell track** — the signature component. Twenty 4 pt cells on a 2 pt gap. Filled
-cells are Meter Blue; the last cells turn Signal Amber as the monthly window
-approaches its limit. Projection cells are a 20 % amber fill with a 1 pt amber inset
-ring, so they read as outline, not as solid usage. Newly filled cells rise 180 ms
-with a 9 ms stagger after a refresh.
+**Cell track** — the signature component. Twenty cells on a 2 pt gap, 14 pt tall
+on Overview and 8 pt tall in the popover. Filled cells are Meter Blue; the last
+cells turn Signal Amber as the monthly window approaches its limit. Projection
+cells are a 20 % amber fill with a 1 pt amber inset ring, so they read as outline,
+not as solid usage. Newly filled cells rise 180 ms with a 9 ms stagger after a
+refresh.
 
 **Projection line.** Sits under the monthly track: a bold range in ink, a
 confidence disclosure opposite in 11 pt secondary. The disclosure is a real button
@@ -516,13 +545,19 @@ Refresh when empty, Open Settings on a key error. Apply it through
 `PrimaryActionButton`; do not hand-roll a solid fill or a nested glass surface.
 
 **Icon button.** A 28 pt hit target with a 13 pt SF Symbol, secondary ink, 5 pt
-corners. Refresh and Settings. No filled or bordered variants.
+corners, an accessibility label, and a tooltip. Refresh in the header; Settings
+`gearshape` immediately beside Quit `power` in the footer. No filled or bordered
+variants.
 
 **Notice.** An 11 pt line on a tinted 7 pt inset — amber for stale or permission,
 red for a reached limit. Holds one sentence and, when useful, one inline button.
+Notices sit above the popover's meter cards; no-key and checking replace the cards
+with their message and action.
 
-**Footer.** A hairline, then an "Open Dashboard" link in Link Blue and a Settings
-gear pushed right. The only navigation in the popover.
+**Footer.** A hairline, then the Dashboard link with a leading
+`rectangle.grid.2x2` icon in Link Blue, and the icon-only Settings and Quit
+buttons pushed right. Both icon buttons match the 28 pt target. The only
+navigation in the popover.
 
 **Metric card.** One of four equal cards on Usage history. Inset surface, 12 pt
 panel radius, hairline border, 14 pt padding. A 22 pt tinted icon tile with a 10 pt
@@ -706,7 +741,7 @@ date.
 ## Do's and Don'ts
 
 - Do present the three windows at equal weight; the reader compares, the design does not rank.
-- Do keep the Overview allowance wash single-hue Meter Blue, on the cards only, and keep every filled cell's sheen within its own tone.
+- Do keep the Meter Blue wash single-hue and limited to the Overview allowance and popover meter cards, and keep every filled cell's sheen within its own tone.
 - Do keep the compact meter band off Overview and unchanged on Usage history, Models, and Forecasts.
 - Do show freshness in every data state, and date the last reading when it is not today.
 - Do draw the forecast on the same 5 % scale as the value, as amber cells with a translucent fill and a 1 pt outline.
@@ -714,18 +749,18 @@ date.
 - Do pair every colour with a word; no state is colour-only.
 - Do draw the menu bar mark as the OpenCode-family O (4:5, quarter-width stroke): its counter carries the warning tone, and its ink is the system label colour.
 - Do use Liquid Glass for the popover shell, system type, SF Symbols, and stock control shapes.
-- Do keep meter tracks, notices, forecast insets, and Settings data cards on tonal fills.
+- Do keep meter cards, tracks, notices, forecast strips, and Settings data cards on tonal fills.
 - Do keep every animation to transform and opacity, and honour Reduce Motion.
 - Do keep text at 11 pt or larger.
 - Do keep the chart accents inside Usage history: requests Meter Blue, tokens Chart Teal, peak Fresh Green, selection Chart Violet, model rows blue/teal/violet/grey.
 - Do keep Models' share track Meter Blue and its token trend Chart Teal; reserve selection violet for Usage history.
 - Do keep the selected bar violet with an ink halo, and say "selected" in accessibility, so selection never depends on colour alone.
-- Don't apply custom glass to meter tracks, notices, forecast insets, Settings data cards, or nest custom glass surfaces.
+- Don't apply custom glass to meter cards, tracks, notices, forecast strips, Settings data cards, or nest custom glass surfaces.
 - Don't put a percentage in the menu bar label.
 - Don't add a dot, badge, or percentage to the menu bar mark; the counter is its only coloured part.
 - Don't merge meter percentages with export dollars into one claimed number.
 - Don't show a time-to-limit date; show a range and a confidence word.
-- Don't add a status accent beyond Signal Amber and Fresh Green, an illustration, or a gradient outside the Overview allowance wash and cell sheen.
+- Don't add a status accent beyond Signal Amber and Fresh Green, an illustration, or a gradient outside the Meter Blue wash and cell sheen on the Overview allowance and popover meter cards.
 - Don't use a chart accent for status, or a semantic status colour for chart selection.
-- Don't stack cards, add inner shadows, or lift content off the panel.
+- Don't stack glass or elevation, add inner shadows, or lift content off the panel; tonal meter cards on the one popover plane are groups, not a second surface.
 - Don't animate layout, height, or the panel itself.

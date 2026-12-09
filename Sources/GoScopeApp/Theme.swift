@@ -182,6 +182,9 @@ extension Font {
 
     /// The Overview allowance card readout.
     static let gsMeterReadout = Font.gsNumber(44)
+
+    /// The menu bar popover's meter-card readout.
+    static let gsPopoverReadout = Font.gsNumber(30)
 }
 
 // MARK: - Layout tokens
@@ -207,6 +210,11 @@ enum Radius {
 
 // MARK: - Surface
 
+/// The shared hit target for icon-only toolbar and footer buttons.
+enum IconButtonMetrics {
+    static let target: CGFloat = 28
+}
+
 enum SurfaceMetrics {
     static let borderWidth: CGFloat = 0.5
 }
@@ -223,6 +231,14 @@ enum AllowanceCardTokens {
     static let trackHeight: CGFloat = 14
     /// The top of a filled cell's top-to-bottom sheen, below the flat tone.
     static let cellSheenTop: CGFloat = 0.68
+}
+
+/// Fixed geometry for the menu bar popover's meter cards and footer.
+enum PopoverMetrics {
+    /// The left column that holds a card's label and readout.
+    static let cardReadoutColumn: CGFloat = 82
+    /// The popover's card track height; shorter than the Overview track.
+    static let cardTrackHeight: CGFloat = 8
 }
 
 /// Fixed geometry for the Overview header and its lower split.

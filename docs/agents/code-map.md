@@ -19,7 +19,9 @@ Orientation before opening a large file. Paths are from the repo root.
   `AllowanceCard`, or `MeterBandView`; destination cases live in
   `Sources/GoScopeCore/DashboardPresentation.swift`.
 - `Sources/GoScopeApp/PopoverView.swift` owns the status-item popover. Jump to
-  `MeterRowView`, `CellTrack`, `MeterCell`, or the `MARK: - Forecast` inset.
+  `PopoverMeterCard`, `CellTrack`, `MeterCell`, or the `MARK: - Forecast` strip.
+  `Sources/GoScopeApp/MeterCardSurface.swift` holds the tonal card surface shared
+  with the Overview allowance cards.
 - `Sources/GoScopeApp/HistoryView.swift` is the Usage history page and the home of
   the shared `HistoryFormat` helpers at the bottom. Jump by `MARK` or by type name.
 - `Sources/GoScopeApp/ModelsView.swift` is the Models ledger and its detail rail.

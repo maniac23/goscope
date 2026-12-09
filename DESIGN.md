@@ -113,6 +113,13 @@ typography:
     lineHeight: 1.1
     letterSpacing: -0.02em
     fontFeature: "tnum"
+  popover-readout:
+    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif"
+    fontSize: 30px
+    fontWeight: 600
+    lineHeight: 1.1
+    letterSpacing: -0.02em
+    fontFeature: "tnum"
 rounded:
   panel: 12px
   control: 7px
@@ -231,6 +238,20 @@ components:
     trackHeight: 14px
     trackSheen: "cell tone at 68% to the flat tone, top to bottom"
     cellSheenTop: 0.68
+  meter-card:
+    backgroundColor: "{colors.inset}"
+    wash: "{colors.meter-wash-top} -> {colors.meter-wash-mid} -> transparent"
+    wash-dark: "{colors.meter-wash-top-dark} -> {colors.meter-wash-mid-dark} -> transparent"
+    border: "{colors.meter-border-top} -> {colors.separator}"
+    border-dark: "{colors.meter-border-top-dark} -> {colors.separator}"
+    borderWidth: "{materials.panel-border-width}"
+    rounded: "{rounded.panel}"
+    padding: "{spacing.inset}"
+    readout: "{typography.popover-readout}"
+    readoutColumn: 82px
+    trackHeight: 8px
+    trackSheen: "cell tone at 68% to the flat tone, top to bottom"
+    cellSheenTop: 0.68
   destination-ledger:
     width: 300px
     rowPadding: "{spacing.base}"
@@ -265,14 +286,14 @@ Don't:
 - Don't add a dot, badge, or percentage to the menu bar mark; the counter is its only coloured part.
 - Don't merge meter percentages with export dollars into one claimed number.
 - Don't show a time-to-limit date; show a range and a confidence word.
-- Don't add a status accent beyond Signal Amber and Fresh Green, an illustration, or a gradient outside the Overview allowance wash and cell sheen.
+- Don't add a status accent beyond Signal Amber and Fresh Green, an illustration, or a gradient outside the Meter Blue allowance wash and cell sheen on the Overview allowance and popover meter cards.
 - Don't use a chart accent for status, or a semantic status colour for chart selection.
-- Don't stack cards, add inner shadows, or lift content off the panel.
+- Don't stack glass or elevation, add inner shadows, or lift content off the panel; tonal meter cards on the single popover plane are not a second surface.
 - Don't put custom glass on meter tracks, notices, forecast insets, Settings data cards, or inside another custom glass surface.
 - Don't animate layout, height, or the panel itself.
 Do:
 - Do present the three windows at equal weight; the reader compares, the design does not rank.
-- Do keep the Overview allowance wash single-hue Meter Blue, on the cards only, and keep every filled cell's sheen within its own tone.
+- Do keep the allowance wash single-hue Meter Blue, on the Overview allowance and popover meter cards only, and keep every filled cell's sheen within its own tone.
 - Do keep the compact meter band off Overview and unchanged on Usage history, Models, and Forecasts.
 - Do keep meters that sit side by side on one track baseline; let reset text wrap without moving a track.
 - Do show freshness in every data state, and date the last reading when it is not today.
@@ -300,13 +321,77 @@ Standard macOS 26 controls adopt Liquid Glass automatically. Settings uses the
 standard sidebar and grouped system Form sections; its section surfaces stay
 tonal, and the popover shell and primary actions are the only custom glass.
 Primary actions use `PrimaryActionButton`, which applies the prominent glass
-style with the meter fill as its tint. Meter tracks, notices, and the forecast
-inset stay on the plane.
+style with the meter fill as its tint. Meter cards, tracks, notices, and the
+forecast strip stay tonal on the plane.
 
 Glass must stay legible under Reduce Transparency, Increase Contrast, and both
 appearances. State is always carried by ink and words, never by translucency
 alone. Never nest custom glass surfaces or use glass to separate rows; system
 glass controls may sit on the popover plane.
+
+## Popover
+
+The menu bar popover is one 360 pt Liquid Glass plane with a hairline border and
+`Spacing.frame` (16 pt) side padding. Its height follows content; it never
+scrolls and never nests a second glass surface. Anatomy, in order:
+
+1. Header: "GoScope", the live status dot and word, and the 28 pt Refresh button.
+2. An optional notice above the cards: refresh failure, rejected key, no usage
+   access, offline, or the at-limit notice.
+3. Three equal meter cards.
+4. The monthly forecast strip, when a forecast exists.
+5. Footer: a hairline, the Dashboard link, and icon-only Settings and Quit
+   buttons.
+
+### Meter cards
+
+Three equal, full-width cards stack with `Spacing.base` (9 pt) between them.
+Each card is content-ordered so the tracks share one left edge:
+
+- A left column 82 pt wide holds the window label and a 30 pt tabular
+  `popover-readout` percent with a smaller `%`.
+- One full 20-cell track sits to the right, 8 pt tall on the existing 5 % scale
+  with a partial final cell. It uses the card's attention tone, or Meter Blue.
+- A reset line sits beneath the card content and wraps rather than shrinking
+  below 11 pt. When the monthly window has an attention word, the word leads the
+  line separated by `·`.
+
+The window labels stay `5-hour`, `Weekly`, and `Monthly`, and every reset string
+is unchanged. The track is hidden from accessibility and the card is one element
+using the existing row label. All three windows keep equal weight; attention
+colours belong to Monthly only, and a rate-limited rolling or weekly window is
+named by the at-limit notice.
+
+The card surface is `Palette.inset` with the same single-hue Meter Blue wash,
+hairline border, panel radius, and filled-cell sheen as the Overview allowance
+cards, with `Spacing.inset` padding. It has no shadow, custom glass, or nested
+surface; it is a tonal group on the popover plane, not a second elevation. This
+is the same exact gradient exception described under Allowance cards, extended
+to the popover meter cards. Nothing else may add a gradient.
+
+### Forecast strip
+
+The strip is a hairline, then a row with the 11 pt secondary title and the
+11 pt secondary confidence annotation, then the 12 pt ink headline. When the
+detail differs from the annotation, it wraps beneath at 11 pt. The strip has no
+inset background or border of its own.
+
+### Footer
+
+The hairline stays. The Dashboard link leads with a `rectangle.grid.2x2` icon in
+Link Blue. Settings is an icon-only `gearshape` button immediately beside the
+`power` Quit button; both are 28 pt targets with accessibility labels and
+tooltips, and Command-comma still opens Settings. There is no text Settings link.
+
+### States
+
+Notices sit above the cards. Key rejected and no usage access keep all three
+cards and their recovery actions; offline keeps the last reading with Try Again.
+No key and checking replace the card stack with their message and action. At
+limit names the blocked window in a red notice above the cards and hides the
+forecast. Near limit keeps the forecast. Monthly uses amber near the limit and
+red at the limit for the number, track, and attention word; the header and menu
+bar dot follow the same semantic tones, and no state relies on colour alone.
 
 ## Overview
 

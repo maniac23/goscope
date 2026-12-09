@@ -1,4 +1,4 @@
-# Manual QA — walking skeleton (#28), three-window popover (#29), durable history (#30), freshness and refresh (#31), automatic cadence (#32), connection and limit states (#33), dashboard history (#35), Models A · Ledger (#36), Usage history A · Ledger (#43), Overview A · Meterboard (#44), launch at login (#40)
+# Manual QA — walking skeleton (#28), three-window popover (#29), durable history (#30), freshness and refresh (#31), automatic cadence (#32), connection and limit states (#33), dashboard history (#35), Models A · Ledger (#36), Usage history A · Ledger (#43), Overview A · Meterboard (#44), popover C · Console (#46), launch at login (#40)
 
 Automated coverage lives in `swift test`, `./scripts/check.sh` (including the
 design-token, test-seam, and UI-token lints), and `./scripts/qa-ui.sh` (on an
@@ -432,6 +432,51 @@ Overview in dark and light at the default window and in dark and light at the
   waiting copy, and is suppressed at the monthly limit. When it is absent the
   ledger uses the full width rather than leaving an empty column. All three
   destination entries keep their summaries and navigation.
+
+## Popover, C · Console (#46)
+
+The popover keeps one 360 pt glass plane and its existing meter and status
+semantics; this pass checks the card layout, footer icons, and every state.
+Stage the states with `scripts/qa-mock-addon.py`; capture the live popover with
+`./scripts/qa-popover.sh --keep-open`.
+
+- [ ] The popover stays 360 pt wide with content-driven height, one glass plane,
+  the hairline edge, and no scrolling or nested glass.
+- [ ] The three meter cards are full width and equal weight: window label and a
+  30 pt tabular percent with a smaller `%` on the left, one 20-cell track 8 pt
+  tall on the right, and the reset text beneath. The labels are exactly
+  **5-hour**, **Weekly**, and **Monthly**, and every reset string is unchanged.
+- [ ] Filled cells keep partial final cells and the 5% scale. The card surface
+  is `Palette.inset` with the single-hue Meter Blue wash and a matching hairline
+  border at panel radius; there is no shadow, custom glass, or nested surface.
+- [ ] The footer keeps its hairline, the **Dashboard** link gains a leading
+  `rectangle.grid.2x2` icon, and **Settings** is an icon-only gear immediately
+  beside the **Quit** power button, both on 28 pt targets. Hover shows tooltips,
+  VoiceOver reads both labels, and Command-comma still opens Settings.
+- [ ] **Live** shows three cards and the forecast strip. Notices sit above the
+  cards; **No key** and **Checking…** replace the card stack with the existing
+  message and action, and **No readings**, **Unavailable**, **Stale**, and a
+  failed refresh keep their existing copy and recovery actions.
+- [ ] **Key rejected** shows the red notice above the last reading with **Open
+  Settings** and **Open Console**; **No access** shows the amber notice with the
+  same actions. Both fit the shortest supported display without clipping.
+- [ ] **Offline** shows the grey notice above the last reading with **Try Again**.
+- [ ] **Near limit** shows the monthly card at 92% with an amber number, track,
+  and **Near limit** word, the amber header and menu bar dot, and the forecast
+  strip. Rolling and weekly cards keep Meter Blue.
+- [ ] **At limit** shows the monthly card at 100% in red with **At limit**, the red
+  notice above the cards naming the blocked window, the red header and menu bar
+  dot, and no forecast. The card and notice fit the shortest supported display.
+- [ ] Light and Dark appearance both hold the card wash, notice tones, and footer
+  links. Reduce Transparency keeps the cards readable on their tonal fill;
+  Increase Contrast keeps the numbers, words, and borders distinct.
+- [ ] Keyboard focus reaches Refresh, the notice actions, Dashboard, Settings, and
+  Quit in order with a visible focus ring. VoiceOver reads each card as one
+  element containing the window, percentage, attention word, and reset, with the
+  track hidden; the monthly card's label also includes its forecast, and the
+  forecast strip below repeats it as its own element.
+- [ ] `./scripts/qa-popover.sh --keep-open` captures the full rounded bottom edge
+  and hairline with no clipping.
 
 ## Models, A · Ledger (#36)
 
