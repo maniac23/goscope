@@ -15,7 +15,7 @@ import AppKit
 // MARK: - Variants
 
 enum Variant: Int, CaseIterable {
-    case shade, dial, contrast, pixel, window
+    case wave, dial, split, bars, reticle
 
     var letter: String {
         ["A", "B", "C", "D", "E"][rawValue]
@@ -23,56 +23,56 @@ enum Variant: Int, CaseIterable {
 
     var name: String {
         switch self {
-        case .shade: "Shade O"
+        case .wave: "Wave"
         case .dial: "Dial"
-        case .contrast: "Contrast O"
-        case .pixel: "Pixel O"
-        case .window: "Mini Window"
+        case .split: "Split"
+        case .bars: "Pixel Bars"
+        case .reticle: "Reticle"
         }
     }
 
     var concept: String {
         switch self {
-        case .shade:
-            "The OpenCode O on the app tile. The counter's lower two-thirds carry a blue meter, so the icon and the menu-bar mark are the same object at two sizes."
+        case .wave:
+            "An oscilloscope trace: a filled usage curve over a three-line grid, with the latest reading marked. Time series and forecast in one mark."
         case .dial:
-            "A 270° allowance dial: track, a filled arc to two-thirds, and a knob. No O; the product reads as a meter first."
-        case .contrast:
-            "Figure and ground swap: the O is a hole in a solid tile. Light mode gets the ink tile with a paper O; dark mode gets a paper tile with an ink O."
-        case .pixel:
-            "The brand's pixel O blown up to the tile: a 4 × 5 cell frame with clipped corners and the base row in accent. Typographic, no chrome."
-        case .window:
-            "The app as a tiny window: title bar, three lights, a prompt chevron and a two-thirds meter. It describes what GoScope does instead of borrowing the O."
+            "A 270° allowance dial: track, a filled arc to two-thirds, and a knob. The product reads as a meter first."
+        case .split:
+            "A diagonal channel cut through a solid tile, the channel in the opposite theme, its lower half filled with the meter. Figure and ground swap; the slash is the progress."
+        case .bars:
+            "A five-column pixel bar chart with every crest in accent. The brand's pixel grid carries data instead of a letter."
+        case .reticle:
+            "Four corner brackets frame a single meter: a scope reticle and an allowance bar in one mark."
         }
     }
 
     var tradeoff: String {
         switch self {
-        case .shade:
-            "Safest and most coherent, and the meter survives 16 pt. But it is the menu-bar glyph enlarged; the icon adds no new idea."
+        case .wave:
+            "Says \"monitor\" at every size and survives 16 pt. The curve is generic; without the GoScope name it could belong to any metrics app."
         case .dial:
-            "Most legible at 16 pt, and the only icon that says \"allowance\" without explanation. Loses the OpenCode family resemblance entirely."
-        case .contrast:
-            "The boldest silhouette in the Dock, and the only theme reaction that is a deliberate inversion rather than a tint. It will surprise anyone who expects dark mode to mean a dark tile."
-        case .pixel:
-            "Unmistakably the brand at 128 pt. At 16 pt it is a heavy rectangle and the pixel corners disappear; the accent base is the only cue left."
-        case .window:
-            "The most \"utility app\" and the least OpenCode. Detail dies below 32 pt, where it becomes a rounded rectangle with a blue bar."
+            "Most legible at 16 pt, and the only icon that says \"allowance\" without explanation. It is the most generic gauge shape here."
+        case .split:
+            "The boldest silhouette in the Dock and a real inversion rather than a tint. A slash is abstract; it can read as \"broken\" before it reads as a scope."
+        case .bars:
+            "Legible at 16 pt and unmistakably a chart. It competes with every analytics app; the pixel grid is the only GoScope-specific cue."
+        case .reticle:
+            "The most on-name and the least like the OpenCode mark. Brackets can read as crop marks, so the meter has to carry the meaning below 32 pt."
         }
     }
 
     var reaction: String {
         switch self {
-        case .shade:
-            "Paper tile and dark O in light mode; charcoal tile and near-white O in dark. The meter blue stays put."
+        case .wave:
+            "The tile and grid flip; the trace and its fill keep the meter blue. The curve is identical in both appearances."
         case .dial:
             "The tile flips paper ↔ charcoal. The track is translucent ink, so it flips with the tile; the filled arc keeps the meter blue."
-        case .contrast:
-            "Deliberately inverted: the light-theme icon is the black tile, the dark-theme icon the paper tile. The base stroke keeps the accent."
-        case .pixel:
-            "The tile and the O ink invert between paper and charcoal. The accent base row stays."
-        case .window:
-            "The tile flips. The window keeps a dark card in both appearances so the chrome never disappears into the tile."
+        case .split:
+            "Deliberately inverted: light mode is an ink tile with a paper channel, dark mode a paper tile with an ink channel. The meter keeps the accent."
+        case .bars:
+            "Tile and bar ink flip; the accent crests stay. The chart shape is identical in both appearances."
+        case .reticle:
+            "The tile flips; the brackets and the meter track flip with it. The fill keeps the meter blue."
         }
     }
 }
@@ -243,7 +243,7 @@ func drawAppIcon(_ variant: Variant, appearance: Appearance, in rect: NSRect) {
 }
 
 private func drawIconBody(_ variant: Variant, appearance: Appearance, context: CGContext) {
-    if variant == .contrast {
+    if variant == .split {
         drawTile(
             context,
             top: appearance.contrastTop,
@@ -260,11 +260,11 @@ private func drawIconBody(_ variant: Variant, appearance: Appearance, context: C
     }
 
     switch variant {
-    case .shade: drawShadeO(context, appearance)
+    case .wave: drawWave(context, appearance)
     case .dial: drawDial(context, appearance)
-    case .contrast: drawContrast(context, appearance)
-    case .pixel: drawPixelO(context, appearance)
-    case .window: drawMiniWindow(context, appearance)
+    case .split: drawSplit(context, appearance)
+    case .bars: drawBars(context, appearance)
+    case .reticle: drawReticle(context, appearance)
     }
 }
 
@@ -306,28 +306,74 @@ private func drawTile(_ context: CGContext, top: NSColor, bottom: NSColor, rim: 
     context.strokePath()
 }
 
-// A — the O with the counter's lower two-thirds filled.
-private func drawShadeO(_ context: CGContext, _ appearance: Appearance) {
-    let width: CGFloat = 430
-    let height: CGFloat = 538
-    let stroke = width / 4
-    let frame = CGRect(
-        x: (IconShape.canvas - width) / 2,
-        y: (IconShape.canvas - height) / 2,
-        width: width,
-        height: height
-    )
+// A — an oscilloscope trace over a grid.
+private func drawWave(_ context: CGContext, _ appearance: Appearance) {
+    let left: CGFloat = 206
+    let right: CGFloat = 818
+    let baseline: CGFloat = 704
 
-    fillO(context, frame: frame, stroke: stroke, color: appearance.ink)
-    let counter = frame.insetBy(dx: stroke, dy: stroke)
-    let meter = CGRect(
-        x: counter.minX,
-        y: counter.minY + counter.height / 3,
-        width: counter.width,
-        height: counter.height * 2 / 3
-    )
+    context.setStrokeColor(appearance.softInk.cgColor)
+    context.setLineWidth(6)
+    for y in [368.0, 480.0, 592.0] {
+        context.move(to: CGPoint(x: left, y: y))
+        context.addLine(to: CGPoint(x: right, y: y))
+        context.strokePath()
+    }
+
+    context.move(to: CGPoint(x: left, y: baseline))
+    context.addLine(to: CGPoint(x: right, y: baseline))
+    context.setLineWidth(8)
+    context.strokePath()
+
+    let step = (right - left) / 6
+    for tick in 0...6 {
+        let x = left + CGFloat(tick) * step
+        context.move(to: CGPoint(x: x, y: baseline + 6))
+        context.addLine(to: CGPoint(x: x, y: baseline + 28))
+        context.setLineWidth(6)
+        context.strokePath()
+    }
+
+    let tracePoints = [
+        CGPoint(x: 206, y: 636),
+        CGPoint(x: 286, y: 636),
+        CGPoint(x: 330, y: 470),
+        CGPoint(x: 404, y: 470),
+        CGPoint(x: 452, y: 660),
+        CGPoint(x: 532, y: 660),
+        CGPoint(x: 578, y: 392),
+        CGPoint(x: 656, y: 392),
+        CGPoint(x: 700, y: 548),
+        CGPoint(x: 776, y: 548),
+        CGPoint(x: 806, y: 460),
+    ]
+
+    let area = CGMutablePath()
+    area.move(to: CGPoint(x: tracePoints[0].x, y: baseline))
+    for point in tracePoints {
+        area.addLine(to: point)
+    }
+    area.addLine(to: CGPoint(x: tracePoints[tracePoints.count - 1].x, y: baseline))
+    area.closeSubpath()
+    context.addPath(area)
+    context.setFillColor(appearance.accent.withAlphaComponent(0.16).cgColor)
+    context.fillPath()
+
+    let trace = CGMutablePath()
+    trace.move(to: tracePoints[0])
+    for point in tracePoints.dropFirst() {
+        trace.addLine(to: point)
+    }
+    context.addPath(trace)
+    context.setStrokeColor(appearance.accent.cgColor)
+    context.setLineWidth(58)
+    context.setLineCap(.round)
+    context.setLineJoin(.round)
+    context.strokePath()
+
+    let last = tracePoints[tracePoints.count - 1]
     context.setFillColor(appearance.accent.cgColor)
-    context.fill(meter)
+    context.fillEllipse(in: CGRect(x: last.x - 28, y: last.y - 28, width: 56, height: 56))
 }
 
 // B — a 270° dial.
@@ -378,169 +424,116 @@ private func drawDial(_ context: CGContext, _ appearance: Appearance) {
     context.fillEllipse(in: CGRect(x: knobCenter.x - 12, y: knobCenter.y - 12, width: 24, height: 24))
 }
 
-// C — the O as a hole in the tile.
-private func drawContrast(_ context: CGContext, _ appearance: Appearance) {
-    let width: CGFloat = 430
-    let height: CGFloat = 538
-    let stroke = width / 4
-    let frame = CGRect(
-        x: (IconShape.canvas - width) / 2,
-        y: (IconShape.canvas - height) / 2,
-        width: width,
-        height: height
+// C — a diagonal channel cut through the tile, with the meter in the channel.
+private func drawSplit(_ context: CGContext, _ appearance: Appearance) {
+    context.saveGState()
+    context.addPath(IconShape.tile)
+    context.clip()
+
+    let start = CGPoint(x: 88, y: 872)
+    let end = CGPoint(x: 936, y: 152)
+
+    context.move(to: start)
+    context.addLine(to: end)
+    context.setStrokeColor(appearance.contrastMark.cgColor)
+    context.setLineWidth(190)
+    context.setLineCap(.butt)
+    context.strokePath()
+
+    let low = CGPoint(
+        x: start.x + (end.x - start.x) * 0.10,
+        y: start.y + (end.y - start.y) * 0.10
+    )
+    let high = CGPoint(
+        x: start.x + (end.x - start.x) * 0.62,
+        y: start.y + (end.y - start.y) * 0.62
     )
 
-    fillO(context, frame: frame, stroke: stroke, color: appearance.contrastMark)
-    context.setFillColor(appearance.accent.cgColor)
-    context.fill(CGRect(
-        x: frame.minX,
-        y: frame.maxY - stroke,
-        width: frame.width,
-        height: stroke
-    ))
-}
+    context.move(to: low)
+    context.addLine(to: high)
+    context.setStrokeColor(appearance.accent.cgColor)
+    context.setLineWidth(88)
+    context.strokePath()
 
-// D — a 4 × 5 cell pixel O with clipped corners.
-private func drawPixelO(_ context: CGContext, _ appearance: Appearance) {
-    let cell: CGFloat = 132
-    let width = cell * 4
-    let height = cell * 5
-    let origin = CGPoint(x: (IconShape.canvas - width) / 2, y: (IconShape.canvas - height) / 2)
-    let notch = cell / 2
-
-    let outer = CGMutablePath()
-    outer.move(to: CGPoint(x: origin.x + notch, y: origin.y))
-    outer.addLine(to: CGPoint(x: origin.x + width - notch, y: origin.y))
-    outer.addLine(to: CGPoint(x: origin.x + width - notch, y: origin.y + notch))
-    outer.addLine(to: CGPoint(x: origin.x + width, y: origin.y + notch))
-    outer.addLine(to: CGPoint(x: origin.x + width, y: origin.y + height - notch))
-    outer.addLine(to: CGPoint(x: origin.x + width - notch, y: origin.y + height - notch))
-    outer.addLine(to: CGPoint(x: origin.x + width - notch, y: origin.y + height))
-    outer.addLine(to: CGPoint(x: origin.x + notch, y: origin.y + height))
-    outer.addLine(to: CGPoint(x: origin.x + notch, y: origin.y + height - notch))
-    outer.addLine(to: CGPoint(x: origin.x, y: origin.y + height - notch))
-    outer.addLine(to: CGPoint(x: origin.x, y: origin.y + notch))
-    outer.addLine(to: CGPoint(x: origin.x + notch, y: origin.y + notch))
-    outer.closeSubpath()
-
-    let counter = CGMutablePath()
-    counter.addRect(CGRect(
-        x: origin.x + cell,
-        y: origin.y + cell,
-        width: width - cell * 2,
-        height: height - cell * 2
-    ))
-
-    let ring = CGMutablePath()
-    ring.addPath(outer)
-    ring.addPath(counter)
-
-    context.addPath(ring)
-    context.setFillColor(appearance.ink.cgColor)
-    context.fillPath(using: .evenOdd)
-
-    context.saveGState()
-    context.addPath(ring)
-    context.clip(using: .evenOdd)
-    context.setFillColor(appearance.accent.cgColor)
-    context.fill(CGRect(x: origin.x, y: origin.y + height - cell, width: width, height: cell))
     context.restoreGState()
 }
 
-// E — a miniature GoScope window.
-private func drawMiniWindow(_ context: CGContext, _ appearance: Appearance) {
-    let card = CGRect(x: 222, y: 285, width: 580, height: 454)
-    let cardPath = CGPath(roundedRect: card, cornerWidth: 64, cornerHeight: 64, transform: nil)
-    let body = NSColor(srgbRed: 0.114, green: 0.114, blue: 0.122, alpha: 1)
-    let chrome = NSColor(srgbRed: 0.173, green: 0.173, blue: 0.184, alpha: 1)
-    let barInk = NSColor(srgbRed: 0.949, green: 0.949, blue: 0.965, alpha: 1)
+// D — a five-column pixel bar chart.
+private func drawBars(_ context: CGContext, _ appearance: Appearance) {
+    let baseline: CGFloat = 736
+    let barWidth: CGFloat = 96
+    let gap: CGFloat = 34
+    let heights = [1, 2, 2, 3, 4]
+    let pitch: CGFloat = 104
+    let cellHeight: CGFloat = 92
 
-    context.saveGState()
-    context.setShadow(
-        offset: CGSize(width: 0, height: 18),
-        blur: 34,
-        color: NSColor.black.withAlphaComponent(0.34).cgColor
-    )
-    context.addPath(cardPath)
-    context.setFillColor(body.cgColor)
-    context.fillPath()
-    context.restoreGState()
+    let count = CGFloat(heights.count)
+    let total = count * barWidth + (count - 1) * gap
+    let originX = (IconShape.canvas - total) / 2
 
-    context.saveGState()
-    context.addPath(cardPath)
-    context.clip()
-    context.setFillColor(chrome.cgColor)
-    context.fill(CGRect(x: card.minX, y: card.minY, width: card.width, height: 96))
-    context.setFillColor(NSColor.white.withAlphaComponent(0.08).cgColor)
-    context.fill(CGRect(x: card.minX, y: card.minY + 96, width: card.width, height: 2))
-    context.restoreGState()
-
-    context.addPath(cardPath)
-    context.setStrokeColor(NSColor.white.withAlphaComponent(0.16).cgColor)
-    context.setLineWidth(3)
+    context.setStrokeColor(appearance.softInk.cgColor)
+    context.setLineWidth(8)
+    context.move(to: CGPoint(x: originX - 22, y: baseline + 14))
+    context.addLine(to: CGPoint(x: originX + total + 22, y: baseline + 14))
     context.strokePath()
 
-    let lights: [NSColor] = [
-        NSColor(srgbRed: 1, green: 0.373, blue: 0.341, alpha: 1),
-        NSColor(srgbRed: 0.996, green: 0.737, blue: 0.180, alpha: 1),
-        NSColor(srgbRed: 0.157, green: 0.784, blue: 0.251, alpha: 1),
-    ]
-    for (index, color) in lights.enumerated() {
-        let center = CGPoint(x: card.minX + 48 + CGFloat(index) * 40, y: card.minY + 48)
-        context.setFillColor(color.cgColor)
-        context.fillEllipse(in: CGRect(x: center.x - 13, y: center.y - 13, width: 26, height: 26))
+    for (index, height) in heights.enumerated() {
+        let x = originX + CGFloat(index) * (barWidth + gap)
+        for level in 0..<height {
+            let y = baseline - CGFloat(level) * pitch - cellHeight
+            let color = level == height - 1 ? appearance.accent : appearance.ink
+            context.setFillColor(color.cgColor)
+            context.fill(CGRect(x: x, y: y, width: barWidth, height: cellHeight))
+        }
     }
+}
 
-    // Prompt chevron.
-    context.setStrokeColor(barInk.cgColor)
-    context.setLineWidth(17)
-    context.setLineCap(.square)
-    context.setLineJoin(.miter)
-    context.move(to: CGPoint(x: card.minX + 62, y: card.minY + 168))
-    context.addLine(to: CGPoint(x: card.minX + 110, y: card.minY + 204))
-    context.addLine(to: CGPoint(x: card.minX + 62, y: card.minY + 240))
+// E — a scope reticle around a single meter.
+private func drawReticle(_ context: CGContext, _ appearance: Appearance) {
+    let inset: CGFloat = 238
+    let arm: CGFloat = 206
+    let stroke: CGFloat = 62
+    let left = inset
+    let top = inset
+    let right = IconShape.canvas - inset
+    let bottom = IconShape.canvas - inset
+
+    let brackets = CGMutablePath()
+    brackets.move(to: CGPoint(x: left, y: top + arm))
+    brackets.addLine(to: CGPoint(x: left, y: top))
+    brackets.addLine(to: CGPoint(x: left + arm, y: top))
+    brackets.move(to: CGPoint(x: right - arm, y: top))
+    brackets.addLine(to: CGPoint(x: right, y: top))
+    brackets.addLine(to: CGPoint(x: right, y: top + arm))
+    brackets.move(to: CGPoint(x: right, y: bottom - arm))
+    brackets.addLine(to: CGPoint(x: right, y: bottom))
+    brackets.addLine(to: CGPoint(x: right - arm, y: bottom))
+    brackets.move(to: CGPoint(x: left + arm, y: bottom))
+    brackets.addLine(to: CGPoint(x: left, y: bottom))
+    brackets.addLine(to: CGPoint(x: left, y: bottom - arm))
+
+    context.addPath(brackets)
+    context.setStrokeColor(appearance.ink.cgColor)
+    context.setLineWidth(stroke)
+    context.setLineCap(.round)
+    context.setLineJoin(.round)
     context.strokePath()
 
-    // Two text-placeholder bars.
-    for (index, barWidth) in [240.0, 160.0].enumerated() {
-        let rect = CGRect(
-            x: card.minX + 136,
-            y: card.minY + 168 + CGFloat(index) * 38,
-            width: barWidth,
-            height: 20
-        )
-        context.setFillColor(NSColor.white.withAlphaComponent(index == 0 ? 0.30 : 0.16).cgColor)
-        context.addPath(CGPath(roundedRect: rect, cornerWidth: 10, cornerHeight: 10, transform: nil))
-        context.fillPath()
-    }
-
-    // Meter.
-    let track = CGRect(x: card.minX + 62, y: card.maxY - 132, width: card.width - 124, height: 44)
-    context.setFillColor(NSColor.white.withAlphaComponent(0.14).cgColor)
-    context.addPath(CGPath(roundedRect: track, cornerWidth: 22, cornerHeight: 22, transform: nil))
+    let track = CGRect(x: 336, y: 476, width: 352, height: 72)
+    let trackPath = CGPath(roundedRect: track, cornerWidth: 36, cornerHeight: 36, transform: nil)
+    context.addPath(trackPath)
+    context.setFillColor(appearance.softInk.cgColor)
     context.fillPath()
 
-    let fill = CGRect(x: track.minX, y: track.minY, width: track.width * 0.68, height: track.height)
     context.saveGState()
-    context.addPath(CGPath(roundedRect: track, cornerWidth: 22, cornerHeight: 22, transform: nil))
+    context.addPath(trackPath)
     context.clip()
     context.setFillColor(appearance.accent.cgColor)
-    context.fill(fill)
+    context.fill(CGRect(x: track.minX, y: track.minY, width: track.width * 0.68, height: track.height))
     context.restoreGState()
 }
 
 // MARK: - Shape helpers
-
-private func fillO(_ context: CGContext, frame: CGRect, stroke: CGFloat, color: NSColor) {
-    let blocks = [
-        CGRect(x: frame.minX, y: frame.minY, width: frame.width, height: stroke),
-        CGRect(x: frame.minX, y: frame.maxY - stroke, width: frame.width, height: stroke),
-        CGRect(x: frame.minX, y: frame.minY + stroke, width: stroke, height: frame.height - stroke * 2),
-        CGRect(x: frame.maxX - stroke, y: frame.minY + stroke, width: stroke, height: frame.height - stroke * 2),
-    ]
-    context.setFillColor(color.cgColor)
-    context.fill(blocks)
-}
 
 private func strokeArc(
     _ context: CGContext,
@@ -675,7 +668,7 @@ final class DockDemo {
     private var original: NSImage?
     private var token: NSObjectProtocol?
 
-    var variant: Variant = .shade {
+    var variant: Variant = .wave {
         didSet { refreshIfEnabled() }
     }
 
@@ -719,7 +712,7 @@ final class DockDemo {
 // MARK: - Gallery
 
 final class GalleryView: NSView {
-    var variant: Variant = .shade {
+    var variant: Variant = .wave {
         didSet { variantChanged() }
     }
 
