@@ -55,7 +55,7 @@ colors:
 materials:
   panel: "regular Liquid Glass"
   panel-border-width: 0.5px
-  popover-shadow: "0 3 10 rgba(0, 0, 0, 0.18), drawn behind the shell and masked out of its interior"
+  popover-shadow: "0 12 12 rgba(0, 0, 0, 0.20), drawn behind the shell and masked out of its interior"
 typography:
   display:
     fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif"
@@ -274,7 +274,7 @@ Spacing: gap 2px, micro 4px, tight 7px, base 9px, inset 14px, frame 16px, sectio
 Radius: panel 12px, control 7px, icon-target 5px, cell 1px, pill 999px
 Elevation:
 - Window shadow — system-provided, outside the content, for app windows. The popover takes none: its contact edge reads as a hard dark line over the glass, so the shell draws a soft shadow instead.
-- Popover shadow — drawn behind the glass shape only: 10 pt blur, 3 pt down, 18 % black, with the filled shape masked out so the translucent glass never sits on a dark backing.
+- Popover shadow — drawn behind the glass shape only: 12 pt blur, 12 pt down, 20 % black, with the filled shape masked out so the translucent glass never sits on a dark backing.
 - Hairline — 0.5 pt at 13 % ink; separates sections inside the panel, never the panel edge.
 - Inset — a tonal fill, not an elevation; used for help and disclosures.
 - One plane.

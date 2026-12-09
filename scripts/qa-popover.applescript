@@ -79,11 +79,11 @@ on openPopover()
 
             if popoverWindow is missing value then error "popover window with AXIdentifier popover did not open"
 
-            -- The panel window is the 360 pt glass plus a 14 pt transparent
+            -- The panel window is the 360 pt glass plus a 20 pt transparent
             -- shadow margin at the sides and bottom; the capture keeps it.
             set popoverSize to value of attribute "AXSize" of popoverWindow
             set popoverWidth to item 1 of popoverSize as integer
-            set expectedPopoverWidth to 360 + 2 * 14
+            set expectedPopoverWidth to 360 + 2 * 20
             if popoverWidth is not expectedPopoverWidth then error "popover window width is " & popoverWidth & ", expected " & expectedPopoverWidth
 
             set popoverPosition to value of attribute "AXPosition" of popoverWindow

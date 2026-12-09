@@ -228,12 +228,14 @@ enum SurfaceMetrics {
 
     /// The popover's drawn shadow. The window takes none: its contact edge
     /// reads as a hard dark line where it meets the glass.
-    static let popoverShadowRadius: CGFloat = 10
-    static let popoverShadowOffsetY: CGFloat = 3
-    static let popoverShadowOpacity: Double = 0.18
+    static let popoverShadowRadius: CGFloat = 12
+    /// Matches the radius, so the blur dies out at the shell's top edge. The
+    /// window has no room above, and a shadow clipped there draws a hard line.
+    static let popoverShadowOffsetY: CGFloat = 12
+    static let popoverShadowOpacity: Double = 0.20
     /// Transparent room to the sides and below the glass for the blur. The top
     /// takes none, so the window never covers the status item above it.
-    static let popoverShadowMargin: CGFloat = 14
+    static let popoverShadowMargin: CGFloat = 20
     /// How far the shadow's mask extends past the shell so the blur is not
     /// clipped at its edge.
     static var popoverShadowBleed: CGFloat { popoverShadowMargin * 2 }
