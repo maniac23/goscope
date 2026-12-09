@@ -20,6 +20,9 @@ struct PopoverView: View {
         .padding(Spacing.frame)
         .frame(width: 360)
         .panelSurface()
+        .background(PanelShadow())
+        .padding(.horizontal, SurfaceMetrics.popoverShadowMargin)
+        .padding(.bottom, SurfaceMetrics.popoverShadowMargin)
     }
 
     // MARK: Header

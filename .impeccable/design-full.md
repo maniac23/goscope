@@ -55,6 +55,7 @@ colors:
 materials:
   panel: "regular Liquid Glass"
   panel-border-width: 0.5px
+  popover-shadow: "0 7 18 rgba(0, 0, 0, 0.22), drawn behind the shell and masked out of its interior"
 typography:
   display:
     fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif"
@@ -445,8 +446,9 @@ The panel is one plane. Depth comes from the Liquid Glass material and its
 system blur and saturation; the shell draws no border. Glass is surface, not
 elevation.
 The window's shadow is the system's — the window server draws it for app windows,
-and the content itself casts nothing. The popover takes no window shadow: over the
-glass it reads as a hard dark edge, so the glass rim defines the shape.
+and the content itself casts nothing. The popover takes no window shadow: its
+contact edge reads as a hard dark line over the glass, so the shell draws a soft
+one behind the glass shape instead, with that shape's interior masked out.
 
 Inset regions (the help panel) use a 10 % neutral fill, never a border and never an
 inner shadow. There is no stacked glass or elevation: tonal meter cards on the
@@ -454,22 +456,24 @@ single popover plane are a group, not a second surface. There are no raised chip
 and no hover lift.
 
 **Shadow Vocabulary**
-- **Window shadow** — system-provided, outside the content, for app windows. The popover takes none: over the glass it reads as a hard dark edge, so the glass rim defines its shape.
+- **Window shadow** — system-provided, outside the content, for app windows. The popover takes none: its contact edge reads as a hard dark line over the glass, so the shell draws a soft shadow instead.
+- **Popover shadow** — 18 pt blur, 7 pt down, 22 % black, drawn behind the glass shape only; the filled shape is masked out so the translucent glass never sits on a dark backing.
 - **Hairline** — 0.5 pt at 13 % ink; separates sections inside the panel, never the panel edge.
 - **Inset** — a tonal fill, not an elevation; used for help and disclosures.
 
 **Named Rules**
 - **One plane.** Content never rises off the panel.
 - **Glass is surface, not elevation.** One glass plane; never nest it.
-- **Shadow belongs to the window.** Never draw a shadow inside the popover, and give the popover no window shadow.
+- **Shadow belongs to the window.** Never draw a shadow inside the popover, and give the popover window none; the shell draws one soft shadow behind the glass.
 - **Hierarchy is ink and size, not elevation.**
 
 ## Liquid Glass
 
 The popover shell is the one Liquid Glass plane. Apply it with `panelSurface()`
-on the 360 pt shell; the shell draws no border or window shadow of its own, so
-the glass rim defines the edge. Glass is a surface, not an elevation: it does
-not lift content, rank windows, or add a second plane.
+on the 360 pt shell; the shell draws no border, and the window no shadow. The
+shell draws one soft shadow behind the glass shape instead, and its interior is
+masked out of that shadow. Glass is a surface, not an elevation: it does not
+lift content, rank windows, or add a second plane.
 
 Standard macOS 26 controls adopt Liquid Glass automatically. Settings keeps its
 inset data cards tonal; the popover shell and primary actions are the only
@@ -495,7 +499,8 @@ circular or bevelled.
 ## Components
 
 **Popover panel.** A 360 pt regular Liquid Glass surface, 12 pt continuous corners,
-no drawn border or window shadow, content-sized height. Dark and light are equal citizens. Its
+no drawn border, a soft shadow behind the glass with its interior masked out,
+content-sized height. Dark and light are equal citizens. Its
 order is header, optional notice above the cards, three equal meter cards, the
 monthly forecast strip, and the footer. It never scrolls and never nests glass; if
 the content does not fit, the content is wrong.

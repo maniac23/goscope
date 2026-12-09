@@ -182,10 +182,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             }
         )
         let hosting = NSHostingView(rootView: root)
-        hosting.frame = NSRect(x: 0, y: 0, width: PanelMetrics.width, height: 200)
+        let initialFrame = NSRect(
+            x: 0,
+            y: 0,
+            width: PanelMetrics.windowWidth,
+            height: 200 + SurfaceMetrics.popoverShadowMargin
+        )
+        hosting.frame = initialFrame
 
         let panel = PopoverPanel(
-            contentRect: NSRect(x: 0, y: 0, width: PanelMetrics.width, height: 200),
+            contentRect: initialFrame,
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -198,9 +204,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         panel.becomesKeyOnlyIfNeeded = false
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        // A system window shadow over the light glass shell reads as a hard
-        // dark edge against the desktop. The glass provides its own edge.
+        // The system window shadow's contact edge reads as a hard dark line
+        // where it meets the glass, so the shell draws its own soft shadow
+        // (PanelShadow) and the window supplies only transparent room for it.
         panel.hasShadow = false
+        panel.onOutsideClick = { [weak self] in self?.hidePanel() }
         panel.delegate = self
         panel.setAccessibilityIdentifier("popover")
         panel.contentView = hosting
@@ -232,13 +240,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func layoutPanel() {
-        guard let hosting = panel?.contentView else { return }
+        guard let panel, let hosting = panel.contentView else { return }
         hosting.layoutSubtreeIfNeeded()
         let fitting = hosting.fittingSize
-        let height = max(1, ceil(fitting.height))
-        if abs(panel.frame.height - height) > 0.5 || abs(panel.frame.width - PanelMetrics.width) > 0.5 {
-            panel.setContentSize(NSSize(width: PanelMetrics.width, height: height))
+        let size = NSSize(width: ceil(fitting.width), height: max(1, ceil(fitting.height)))
+        if abs(panel.frame.height - size.height) > 0.5 || abs(panel.frame.width - size.width) > 0.5 {
+            panel.setContentSize(size)
         }
+
+        let margin = SurfaceMetrics.popoverShadowMargin
+        panel.glassRect = NSRect(
+            x: margin,
+            y: margin,
+            width: max(1, panel.frame.width - margin * 2),
+            height: max(1, panel.frame.height - margin)
+        )
         positionPanel()
     }
 
@@ -253,14 +269,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let screen = window.screen ?? NSScreen.main
         let visible = screen?.visibleFrame ?? .zero
 
-        let width = panel.frame.width
-        let height = panel.frame.height
-        var x = buttonRect.midX - width / 2
-        x = min(max(x, visible.minX + 8), visible.maxX - width - 8)
+        // The window is the glass plus a transparent shadow margin to the
+        // sides and below, so position and clamp the glass, not the window
+        // frame. The window's top edge is the glass's top edge, which keeps it
+        // clear of the status item.
+        let margin = SurfaceMetrics.popoverShadowMargin
+        let glassWidth = panel.frame.width - margin * 2
 
-        var y = buttonRect.minY - height - 4
-        y = max(y, visible.minY + 8)
-        y = min(y, visible.maxY - height - 8)
+        var x = buttonRect.midX - glassWidth / 2 - margin
+        x = min(max(x, visible.minX + 8 - margin), visible.maxX - 8 - glassWidth - margin)
+
+        var y = buttonRect.minY - 4 - panel.frame.height
+        y = max(y, visible.minY + 8 - margin)
+        y = min(y, visible.maxY - 8 - panel.frame.height)
 
         panel.setFrameOrigin(NSPoint(x: x, y: y))
     }
@@ -576,10 +597,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 // MARK: - Panel and status image
 
 enum PanelMetrics {
+    /// The visible glass width.
     static let width: CGFloat = 360
+
+    /// The window frame: the glass plus the transparent shadow margin.
+    static var windowWidth: CGFloat {
+        width + SurfaceMetrics.popoverShadowMargin * 2
+    }
 }
 
 final class PopoverPanel: NSPanel {
+    /// The visible glass shell in window coordinates. The shadow margin around
+    /// it is transparent and counts as an outside click.
+    var glassRect: NSRect = .zero
+    var onOutsideClick: (() -> Void)?
+
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
+
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .leftMouseDown || event.type == .rightMouseDown,
+           glassRect != .zero,
+           !glassRect.contains(event.locationInWindow) {
+            onOutsideClick?()
+            return
+        }
+        super.sendEvent(event)
+    }
 }

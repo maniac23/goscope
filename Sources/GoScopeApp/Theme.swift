@@ -225,6 +225,18 @@ enum IconButtonMetrics {
 
 enum SurfaceMetrics {
     static let borderWidth: CGFloat = 0.5
+
+    /// The popover's drawn shadow. The window takes none: its contact edge
+    /// reads as a hard dark line where it meets the glass.
+    static let popoverShadowRadius: CGFloat = 18
+    static let popoverShadowOffsetY: CGFloat = 7
+    static let popoverShadowOpacity: Double = 0.22
+    /// Transparent room to the sides and below the glass for the blur. The top
+    /// takes none, so the window never covers the status item above it.
+    static let popoverShadowMargin: CGFloat = 28
+    /// How far the shadow's mask extends past the shell so the blur is not
+    /// clipped at its edge.
+    static var popoverShadowBleed: CGFloat { popoverShadowMargin * 2 }
 }
 
 /// Geometry shared by every twenty-cell meter track.
@@ -354,6 +366,38 @@ private struct PanelSurface: ViewModifier {
         content
             .clipShape(shape)
             .glassEffect(.regular, in: shape)
+    }
+}
+
+/// The soft shadow behind the popover's glass shape. The filled shape is masked
+/// out after its shadow renders, so only the halo outside the glass remains and
+/// the translucent glass never samples a dark backing.
+struct PanelShadow: View {
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
+    }
+
+    var body: some View {
+        shape
+            .fill(.black)
+            .shadow(
+                color: .black.opacity(SurfaceMetrics.popoverShadowOpacity),
+                radius: SurfaceMetrics.popoverShadowRadius,
+                x: 0,
+                y: SurfaceMetrics.popoverShadowOffsetY
+            )
+            .mask {
+                GeometryReader { proxy in
+                    Rectangle()
+                        .padding(-SurfaceMetrics.popoverShadowBleed)
+                        .overlay {
+                            shape
+                                .frame(width: proxy.size.width, height: proxy.size.height)
+                                .blendMode(.destinationOut)
+                        }
+                        .compositingGroup()
+                }
+            }
     }
 }
 

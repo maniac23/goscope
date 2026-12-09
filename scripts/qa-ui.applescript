@@ -188,9 +188,12 @@ tell application "System Events"
         end if
         if popoverWindow is missing value then error "popover window with AXIdentifier popover did not open"
 
+        -- The panel window is the 360 pt glass plus a 28 pt transparent shadow
+        -- margin at the sides and bottom.
         set popoverSize to value of attribute "AXSize" of popoverWindow
         set popoverWidth to item 1 of popoverSize
-        if popoverWidth is not 360 then error "popover width is " & popoverWidth & ", expected 360"
+        set expectedPopoverWidth to 360 + 2 * 28
+        if popoverWidth is not expectedPopoverWidth then error "popover window width is " & popoverWidth & ", expected " & expectedPopoverWidth
 
         -- A forecast is present only when the stored readings are warm. When it
         -- is, the cells must not be colour-only: the combined element carries the
@@ -326,7 +329,7 @@ tell application "System Events"
         if keyField is missing value then
             set offlineButton to my findByIdentifier(settingsWindow, "try-again")
             if offlineButton is not missing value then
-                return "SKIP key entry: GoScope is offline (Try Again present). Status item, popover width 360, Settings, Edit menu, and UIElement checks passed."
+                return "SKIP key entry: GoScope is offline (Try Again present). Status item, popover glass width 360, Settings, Edit menu, and UIElement checks passed."
             end if
             error "no key field, Add Key, or Replace Key control found"
         end if
@@ -494,6 +497,6 @@ tell application "System Events"
         end repeat
         if not statusStillThere then error "status item disappeared after closing the dashboard"
 
-        return "PASS status item, popover width 360, " & forecastCheck & ", Settings main window, Edit menu, UIElement, " & dataCheck & ", key field focus, paste enables Add, Cancel closes, dashboard main window, regular activation round trip, sidebar destinations, sidebar collapse and restore. No key submitted."
+        return "PASS status item, popover glass width 360, " & forecastCheck & ", Settings main window, Edit menu, UIElement, " & dataCheck & ", key field focus, paste enables Add, Cancel closes, dashboard main window, regular activation round trip, sidebar destinations, sidebar collapse and restore. No key submitted."
     end tell
 end tell
