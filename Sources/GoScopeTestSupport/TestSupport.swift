@@ -307,6 +307,44 @@ public enum HTTPStub {
             headerFields: headers
         )!
     }
+
+    /// The response every store suite expects from the three fake endpoints.
+    /// Pass `exportHeaders: [:]` when a test needs an export with no headers.
+    public static func fixtureResponse(
+        for request: URLRequest,
+        modelsStatus: Int = 200,
+        exportStatus: Int = 200,
+        exportData: Data? = nil,
+        exportHeaders: [String: String]? = nil
+    ) throws -> (Data, HTTPURLResponse) {
+        let path = request.url?.path ?? ""
+        if path.contains("models") {
+            let data = modelsStatus == 200 ? try Fixtures.models() : Data()
+            return (
+                data,
+                response(
+                    for: request,
+                    status: modelsStatus,
+                    headers: ["Content-Type": "application/json"]
+                )
+            )
+        }
+        if path.contains("usage/export") {
+            let data = try exportData ?? Fixtures.usageExport()
+            return (
+                data,
+                response(
+                    for: request,
+                    status: exportStatus,
+                    headers: exportHeaders ?? ["Content-Type": "text/csv"]
+                )
+            )
+        }
+        return (
+            try Fixtures.meter(),
+            response(for: request, headers: ["Content-Type": "application/json"])
+        )
+    }
 }
 
 public actor StubHTTPTransport: HTTPTransport {
@@ -322,6 +360,26 @@ public actor StubHTTPTransport: HTTPTransport {
     public init(status: Int, data: Data, headers: [String: String] = [:]) {
         self.handler = { request in
             (data, HTTPStub.response(for: request, status: status, headers: headers))
+        }
+    }
+
+    /// A transport that answers the meter, model catalog, and usage export with
+    /// the shared fixtures. Suites override the status or body only when the
+    /// test is about a failure.
+    public static func fixtureService(
+        modelsStatus: Int = 200,
+        exportStatus: Int = 200,
+        exportData: Data? = nil,
+        exportHeaders: [String: String]? = nil
+    ) -> StubHTTPTransport {
+        StubHTTPTransport { request in
+            try HTTPStub.fixtureResponse(
+                for: request,
+                modelsStatus: modelsStatus,
+                exportStatus: exportStatus,
+                exportData: exportData,
+                exportHeaders: exportHeaders
+            )
         }
     }
 

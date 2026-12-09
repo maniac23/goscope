@@ -8,31 +8,6 @@ import GoScopeTestSupport
 struct DeletionTests {
     private static let key = "sk-test-1234"
 
-    private static func transport() -> StubHTTPTransport {
-        StubHTTPTransport { request in
-            let path = request.url?.path ?? ""
-            if path.contains("models") {
-                let response = HTTPStub.response(
-                    for: request,
-                    headers: ["Content-Type": "application/json"]
-                )
-                return (try Fixtures.models(), response)
-            }
-            if path.contains("usage/export") {
-                let response = HTTPStub.response(
-                    for: request,
-                    headers: ["Content-Type": "text/csv"]
-                )
-                return (try Fixtures.usageExport(), response)
-            }
-            let response = HTTPStub.response(
-                for: request,
-                headers: ["Content-Type": "application/json"]
-            )
-            return (try Fixtures.meter(), response)
-        }
-    }
-
     private static func preferences(now: Date) -> FakePreferenceStore {
         FakePreferenceStore(
             lastCheckAt: now,
@@ -51,7 +26,7 @@ struct DeletionTests {
     @Test("sign out clears local data and refresh state but keeps retained preferences")
     func signOutClearsLocalDataAndRefreshState() async throws {
         let clock = ManualClock(Builders.historyNow)
-        let transport = Self.transport()
+        let transport = StubHTTPTransport.fixtureService()
         let credentials = FakeCredentialStore(storedKey: Self.key)
         let history = InMemoryMeterReadingStore([
             Builders.reading(observedAt: clock.now().addingTimeInterval(-3_600)),
@@ -75,6 +50,8 @@ struct DeletionTests {
         await store.refreshModelCatalogIfNeeded()
 
         #expect(store.connection == .connected)
+        #expect(store.hasStoredKey)
+        #expect(store.shouldRunMeterTimer)
         #expect(store.currentReading != nil)
         #expect(store.usageRecords.isEmpty == false)
         #expect(store.modelCatalog != nil)
@@ -97,6 +74,8 @@ struct DeletionTests {
         #expect(preferences.appearance == .dark)
 
         #expect(store.connection == .notConnected)
+        #expect(!store.hasStoredKey)
+        #expect(!store.shouldRunMeterTimer)
         #expect(store.currentReading == nil)
         #expect(store.recentReadings.isEmpty)
         #expect(store.keySuffix == nil)
@@ -141,7 +120,7 @@ struct DeletionTests {
     @Test("delete all local data clears history without a stored key and makes no request")
     func deleteWithoutAKey() async {
         let clock = ManualClock(Builders.historyNow)
-        let transport = Self.transport()
+        let transport = StubHTTPTransport.fixtureService()
         let credentials = FakeCredentialStore()
         let history = InMemoryMeterReadingStore([Builders.reading()])
         let usageHistory = InMemoryUsageRecordStore([Builders.usageRecord()])
@@ -157,7 +136,7 @@ struct DeletionTests {
             loginItem: loginItem
         )
 
-        await store.deleteAllLocalData()
+        await store.signOutAndDelete()
 
         #expect(credentials.storedKey == nil)
         #expect(credentials.deleteCount == 1)
@@ -175,6 +154,8 @@ struct DeletionTests {
         #expect(store.launchAtLogin.isOn)
         #expect(loginItem.unregisterCount == 0)
         #expect(store.connection == .notConnected)
+        #expect(!store.hasStoredKey)
+        #expect(!store.shouldRunMeterTimer)
         #expect(store.currentReading == nil)
         #expect(store.recentReadings.isEmpty)
         #expect(store.usageRecords.isEmpty)
@@ -184,10 +165,32 @@ struct DeletionTests {
         #expect(!store.shouldAutoRefreshModelCatalog)
     }
 
+    @Test("the cadence timer runs only with a key and while awake")
+    func meterTimerPolicy() async {
+        let clock = ManualClock(Builders.historyNow)
+        let store = StoreFactory.make(
+            transport: .fixtureService(),
+            credentials: FakeCredentialStore(storedKey: Self.key),
+            clock: clock
+        )
+
+        await store.start()
+        #expect(store.shouldRunMeterTimer)
+
+        store.systemWillSleep()
+        #expect(!store.shouldRunMeterTimer)
+
+        await store.systemDidWake()
+        #expect(store.shouldRunMeterTimer)
+
+        await store.signOutAndDelete()
+        #expect(!store.shouldRunMeterTimer)
+    }
+
     @Test("relaunching after deletion does not restore local data")
     func relaunchDoesNotRestoreDeletedData() async throws {
         let clock = ManualClock(Builders.historyNow)
-        let transport = Self.transport()
+        let transport = StubHTTPTransport.fixtureService()
         let credentials = FakeCredentialStore(storedKey: Self.key)
         let history = InMemoryMeterReadingStore([
             Builders.reading(observedAt: clock.now().addingTimeInterval(-3_600)),
@@ -223,6 +226,8 @@ struct DeletionTests {
         await reopened.refreshModelCatalogIfNeeded()
 
         #expect(reopened.connection == .notConnected)
+        #expect(!reopened.hasStoredKey)
+        #expect(!reopened.shouldRunMeterTimer)
         #expect(reopened.currentReading == nil)
         #expect(reopened.recentReadings.isEmpty)
         #expect(reopened.usageRecords.isEmpty)
@@ -240,7 +245,7 @@ struct DeletionTests {
     @Test("deletion drops in-flight meter, export, and catalog results")
     func deletionDropsInFlightResults() async throws {
         let clock = ManualClock(Builders.historyNow)
-        let transport = Self.transport()
+        let transport = StubHTTPTransport.fixtureService()
         let store = StoreFactory.make(
             transport: transport,
             credentials: FakeCredentialStore(storedKey: Self.key),
@@ -259,26 +264,7 @@ struct DeletionTests {
         await transport.setHandler { request in
             await latch.arrive()
             await gate.wait()
-            let path = request.url?.path ?? ""
-            if path.contains("models") {
-                let response = HTTPStub.response(
-                    for: request,
-                    headers: ["Content-Type": "application/json"]
-                )
-                return (try Fixtures.models(), response)
-            }
-            if path.contains("usage/export") {
-                let response = HTTPStub.response(
-                    for: request,
-                    headers: ["Content-Type": "text/csv"]
-                )
-                return (try Fixtures.usageExport(), response)
-            }
-            let response = HTTPStub.response(
-                for: request,
-                headers: ["Content-Type": "application/json"]
-            )
-            return (try Fixtures.meter(), response)
+            return try HTTPStub.fixtureResponse(for: request)
         }
 
         let meter = Task { await store.refresh() }
@@ -306,35 +292,25 @@ struct DeletionTests {
 
     @Test("the destructive action copy names what is removed and kept")
     func destructiveActionCopy() {
-        #expect(DataDeletionPresentation.actionTitle(hasKey: true) == "Sign Out and Delete…")
-        #expect(DataDeletionPresentation.actionTitle(hasKey: false) == "Delete All Local Data…")
-        #expect(DataDeletionPresentation.confirmationActionTitle(hasKey: true) == "Sign Out and Delete")
-        #expect(
-            DataDeletionPresentation.confirmationActionTitle(hasKey: false)
-                == "Delete All Local Data"
-        )
-        #expect(
-            DataDeletionPresentation.confirmationTitle(hasKey: true)
-                == "Sign out and delete all local data?"
-        )
-        #expect(
-            DataDeletionPresentation.confirmationTitle(hasKey: false)
-                == "Delete all local data?"
-        )
+        let withKey = DataDeletionPresentation(hasKey: true)
+        #expect(withKey.actionTitle == "Sign Out and Delete…")
+        #expect(withKey.confirmationActionTitle == "Sign Out and Delete")
+        #expect(withKey.confirmationTitle == "Sign out and delete all local data?")
+        #expect(withKey.message.contains("API key"))
+        #expect(withKey.message.contains("all local history"))
+        #expect(withKey.message.contains("account and preferences are unchanged"))
+        #expect(withKey.message.contains("can’t be undone"))
+        #expect(withKey.footer.contains("key and all history"))
 
-        let withKey = DataDeletionPresentation.message(hasKey: true)
-        #expect(withKey.contains("API key"))
-        #expect(withKey.contains("all local history"))
-        #expect(withKey.contains("account and preferences are unchanged"))
-        #expect(withKey.contains("can’t be undone"))
-
-        let withoutKey = DataDeletionPresentation.message(hasKey: false)
-        #expect(withoutKey.contains("No API key is stored"))
-        #expect(withoutKey.lowercased().contains("all local history"))
-        #expect(withoutKey.contains("account and preferences are unchanged"))
-        #expect(withoutKey.contains("can’t be undone"))
-        #expect(DataDeletionPresentation.footer(hasKey: true).contains("key and all history"))
-        #expect(DataDeletionPresentation.footer(hasKey: false).contains("No key is stored"))
+        let withoutKey = DataDeletionPresentation(hasKey: false)
+        #expect(withoutKey.actionTitle == "Delete All Local Data…")
+        #expect(withoutKey.confirmationActionTitle == "Delete All Local Data")
+        #expect(withoutKey.confirmationTitle == "Delete all local data?")
+        #expect(withoutKey.message.contains("No API key is stored"))
+        #expect(withoutKey.message.lowercased().contains("all local history"))
+        #expect(withoutKey.message.contains("account and preferences are unchanged"))
+        #expect(withoutKey.message.contains("can’t be undone"))
+        #expect(withoutKey.footer.contains("No key is stored"))
     }
 }
 

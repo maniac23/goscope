@@ -413,6 +413,18 @@ public final class GoScopeStore {
         keySuffix.map { "Key ending \($0)" }
     }
 
+    /// Whether the store has a usable session key. This is the state Settings
+    /// uses to choose the destructive action; `keySuffix` is display copy only.
+    public var hasStoredKey: Bool {
+        sessionKey != nil
+    }
+
+    /// The app's cadence timer runs only while signed in and awake. The app
+    /// delegates the decision so the timer policy stays testable in Core.
+    public var shouldRunMeterTimer: Bool {
+        hasStoredKey && !isAsleep
+    }
+
     // MARK: Intents
 
     /// Launch entry point. A missing key makes no network call.
@@ -698,16 +710,11 @@ public final class GoScopeStore {
         keyValidationMessage = nil
     }
 
-    /// Signs out by removing the key and all local data.
+    /// Signs out by removing the key, meter readings, usage records, and stored
+    /// refresh timestamps. Retained preferences (appearance, launch at login,
+    /// window frame, and selected destination) live outside this method's scope
+    /// and stay untouched.
     public func signOutAndDelete() async {
-        await deleteAllLocalData()
-    }
-
-    /// Removes the key, meter readings, usage records, and stored refresh
-    /// timestamps. Retained preferences (appearance, launch at login, window
-    /// frame, and selected destination) live outside this method's scope and
-    /// stay untouched.
-    public func deleteAllLocalData() async {
         refreshTask?.cancel()
         exportRefreshTask?.cancel()
         catalogRefreshTask?.cancel()

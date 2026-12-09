@@ -87,7 +87,7 @@ A usage window is marked rate-limited by the meter or has reached 100% used. The
 The macOS registration that opens GoScope when you log in. It is off by default, and GoScope only offers it when the app runs from an Applications folder.
 
 **Sign-out**
-Removes the API key, all history, and the stored last-check timestamps. App preferences stay.
+The Settings action shown when a key is stored. It removes the API key, all meter readings, usage records, and stored refresh timestamps. Appearance, launch at login, window frames, and the selected dashboard destination stay.
 
 **Delete all local data**
-A Settings action that removes the API key and all history, the same as sign-out. There is no export in the first release.
+The same deletion as sign-out, shown when no key is stored. The confirmation says no key is stored, and the action still clears any readings, usage records, and refresh timestamps left on this Mac. There is no export in the first release.

@@ -59,26 +59,32 @@ public enum SettingsPresentation {
 /// The single destructive action in Settings. The wording changes with the
 /// stored-key state so the confirmation never claims to remove a key that is
 /// not there. Deletion itself is owned by `GoScopeStore`.
-public enum DataDeletionPresentation {
-    public static func actionTitle(hasKey: Bool) -> String {
+public struct DataDeletionPresentation: Equatable, Sendable {
+    public let hasKey: Bool
+
+    public init(hasKey: Bool) {
+        self.hasKey = hasKey
+    }
+
+    public var actionTitle: String {
         hasKey ? "Sign Out and Delete…" : "Delete All Local Data…"
     }
 
-    public static func confirmationTitle(hasKey: Bool) -> String {
+    public var confirmationTitle: String {
         hasKey ? "Sign out and delete all local data?" : "Delete all local data?"
     }
 
-    public static func confirmationActionTitle(hasKey: Bool) -> String {
+    public var confirmationActionTitle: String {
         hasKey ? "Sign Out and Delete" : "Delete All Local Data"
     }
 
-    public static func footer(hasKey: Bool) -> String {
+    public var footer: String {
         hasKey
             ? "Removes the key and all history from this Mac."
             : "Removes all local history from this Mac. No key is stored."
     }
 
-    public static func message(hasKey: Bool) -> String {
+    public var message: String {
         if hasKey {
             return "Your API key and all local history are removed from this Mac. "
                 + "Your OpenCode Go account and preferences are unchanged. This can’t be undone."

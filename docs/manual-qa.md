@@ -122,11 +122,12 @@ deletion. The alert’s default button and VoiceOver-visible text are human-only
   data?** with the key/history/account/preferences message and a destructive
   **Sign Out and Delete** button.
 - [x] **Cancel** is the default button: Return dismissed the alert and kept the
-  Keychain item. The alert also exposes the title, full message, and both button
-  names to accessibility, so VoiceOver can read them.
+  Keychain item. The alert exposes the title, full message, and both button names
+  in the accessibility tree; an actual VoiceOver pass remains human-only.
 - [ ] With a disposable key, confirm deletion: the popover and dashboard return
-  to the not-connected empty state, and the appearance, launch-at-login state,
-  window frame, and selected dashboard destination survive. Not run in this pass
+  to the not-connected empty state, the cadence timer stops (no request after the
+  next interval), and the appearance, launch-at-login state, window frame, and
+  selected dashboard destination survive. Not run in this pass
   to preserve the stored personal key; the Core behaviour is covered by
   `Tests/GoScopeCoreTests/DeletionTests.swift`.
 

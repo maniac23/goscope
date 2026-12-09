@@ -8,27 +8,6 @@ import GoScopeTestSupport
 struct CatalogRefreshTests {
     private static let key = "sk-test"
 
-    private static func transport(modelsStatus: Int = 200) -> StubHTTPTransport {
-        StubHTTPTransport { request in
-            let path = request.url?.path ?? ""
-            if path.contains("models") {
-                let response = HTTPStub.response(
-                    for: request,
-                    status: modelsStatus,
-                    headers: ["Content-Type": "application/json"]
-                )
-                let data = modelsStatus == 200 ? try Fixtures.models() : Data()
-                return (data, response)
-            }
-
-            let response = HTTPStub.response(
-                for: request,
-                headers: ["Content-Type": "application/json"]
-            )
-            return (try Fixtures.meter(), response)
-        }
-    }
-
     private static func makeStore(transport: StubHTTPTransport, clock: ManualClock) -> GoScopeStore {
         StoreFactory.make(
             transport: transport,
@@ -39,7 +18,7 @@ struct CatalogRefreshTests {
 
     @Test("start does not fetch the catalog; the launch hook does with a stored key")
     func launchFetchesCatalog() async throws {
-        let transport = Self.transport()
+        let transport = StubHTTPTransport.fixtureService()
         let store = Self.makeStore(transport: transport, clock: ManualClock())
 
         await store.start()
@@ -57,7 +36,7 @@ struct CatalogRefreshTests {
 
     @Test("a launch without a stored key makes no catalog request")
     func launchWithoutKeyFetchesNothing() async {
-        let transport = Self.transport()
+        let transport = StubHTTPTransport.fixtureService()
         let store = StoreFactory.make(
             transport: transport,
             credentials: FakeCredentialStore(),
@@ -74,7 +53,7 @@ struct CatalogRefreshTests {
 
     @Test("the catalog refreshes about once a day, not on every check")
     func refreshCadence() async throws {
-        let transport = Self.transport()
+        let transport = StubHTTPTransport.fixtureService()
         let clock = ManualClock()
         let store = Self.makeStore(transport: transport, clock: clock)
 
@@ -96,7 +75,7 @@ struct CatalogRefreshTests {
 
     @Test("a failed refresh keeps the previous catalog")
     func failureKeepsPreviousCatalog() async throws {
-        let transport = Self.transport()
+        let transport = StubHTTPTransport.fixtureService()
         let clock = ManualClock()
         let store = Self.makeStore(transport: transport, clock: clock)
 
@@ -117,7 +96,7 @@ struct CatalogRefreshTests {
 
     @Test("a failed first refresh leaves the catalog absent and waits before trying again")
     func failureWithoutPreviousCatalog() async throws {
-        let transport = Self.transport(modelsStatus: 500)
+        let transport = StubHTTPTransport.fixtureService(modelsStatus: 500)
         let clock = ManualClock()
         let store = Self.makeStore(transport: transport, clock: clock)
 
@@ -135,7 +114,7 @@ struct CatalogRefreshTests {
 
     @Test("the Models presentation reads the cached catalog")
     func presentationUsesCatalog() async throws {
-        let transport = Self.transport()
+        let transport = StubHTTPTransport.fixtureService()
         let usageHistory = InMemoryUsageRecordStore()
         try await usageHistory.replace(
             with: [

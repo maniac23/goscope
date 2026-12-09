@@ -436,7 +436,7 @@ struct DataSettingsPane: View {
                 .accessibilityLabel(deleteButtonTitle)
                 .accessibilityIdentifier("delete-local-data")
             } footer: {
-                Text(DataDeletionPresentation.footer(hasKey: hasStoredKey))
+                Text(deletion.footer)
             }
         }
         .formStyle(.grouped)
@@ -445,18 +445,11 @@ struct DataSettingsPane: View {
         .alert(deleteTitle, isPresented: $showDeleteConfirmation) {
             Button("Cancel", role: .cancel) {}
                 .keyboardShortcut(.defaultAction)
-            Button(DataDeletionPresentation.confirmationActionTitle(hasKey: hasStoredKey),
-                   role: .destructive) {
-                Task {
-                    if hasStoredKey {
-                        await store.signOutAndDelete()
-                    } else {
-                        await store.deleteAllLocalData()
-                    }
-                }
+            Button(deletion.confirmationActionTitle, role: .destructive) {
+                Task { await store.signOutAndDelete() }
             }
         } message: {
-            Text(DataDeletionPresentation.message(hasKey: hasStoredKey))
+            Text(deletion.message)
         }
     }
 
@@ -507,16 +500,16 @@ struct DataSettingsPane: View {
         }
     }
 
-    private var hasStoredKey: Bool {
-        store.keySuffix != nil
+    private var deletion: DataDeletionPresentation {
+        DataDeletionPresentation(hasKey: store.hasStoredKey)
     }
 
     private var deleteTitle: String {
-        DataDeletionPresentation.confirmationTitle(hasKey: hasStoredKey)
+        deletion.confirmationTitle
     }
 
     private var deleteButtonTitle: String {
-        DataDeletionPresentation.actionTitle(hasKey: hasStoredKey)
+        deletion.actionTitle
     }
 }
 

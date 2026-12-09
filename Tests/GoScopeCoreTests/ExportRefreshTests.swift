@@ -8,30 +8,6 @@ import GoScopeTestSupport
 struct ExportRefreshTests {
     private static let now = Builders.historyNow
 
-    private static func transport(
-        exportStatus: Int = 200,
-        exportData: Data? = nil,
-        headers: [String: String] = [:]
-    ) -> StubHTTPTransport {
-        StubHTTPTransport { request in
-            let isExport = request.url?.path.contains("usage/export") == true
-            if isExport {
-                let response = HTTPStub.response(
-                    for: request,
-                    status: exportStatus,
-                    headers: headers
-                )
-                let body = try exportData ?? Fixtures.usageExport()
-                return (body, response)
-            }
-            let response = HTTPStub.response(
-                for: request,
-                headers: ["Content-Type": "application/json"]
-            )
-            return (try Fixtures.meter(), response)
-        }
-    }
-
     private static func store(
         transport: StubHTTPTransport,
         usageHistory: InMemoryUsageRecordStore = InMemoryUsageRecordStore(),
@@ -59,7 +35,7 @@ struct ExportRefreshTests {
         ])
         let preferences = FakePreferenceStore()
         let store = Self.store(
-            transport: Self.transport(),
+            transport: StubHTTPTransport.fixtureService(exportHeaders: [:]),
             usageHistory: usageHistory,
             preferences: preferences,
             clock: clock
@@ -81,7 +57,7 @@ struct ExportRefreshTests {
 
     @Test("the export request uses the thirty-day CSV endpoint")
     func exportRequestShape() async throws {
-        let transport = Self.transport()
+        let transport = StubHTTPTransport.fixtureService(exportHeaders: [:])
         let store = Self.store(transport: transport)
 
         await store.start()
@@ -98,7 +74,7 @@ struct ExportRefreshTests {
         let original = Builders.usageRecord(day: "2026-12-03", model: "kept-model")
         let usageHistory = InMemoryUsageRecordStore([original])
         let store = Self.store(
-            transport: Self.transport(exportStatus: 503),
+            transport: StubHTTPTransport.fixtureService(exportStatus: 503, exportHeaders: [:]),
             usageHistory: usageHistory
         )
 
@@ -117,10 +93,10 @@ struct ExportRefreshTests {
     @Test("a 429 pauses export retries while the meter still refreshes")
     func rateLimitPausesOnlyTheExport() async {
         let clock = ManualClock(Self.now)
-        let transport = Self.transport(
+        let transport = StubHTTPTransport.fixtureService(
             exportStatus: 429,
             exportData: Data(),
-            headers: ["Retry-After": "600"]
+            exportHeaders: ["Retry-After": "600"]
         )
         let store = Self.store(transport: transport, clock: clock)
 
@@ -178,10 +154,10 @@ struct ExportRefreshTests {
         let lastSuccess = Self.now.addingTimeInterval(-2 * 3_600)
         let preferences = FakePreferenceStore(lastExportAt: lastSuccess)
         let store = Self.store(
-            transport: Self.transport(
+            transport: StubHTTPTransport.fixtureService(
                 exportStatus: 429,
                 exportData: Data(),
-                headers: ["Retry-After": "600"]
+                exportHeaders: ["Retry-After": "600"]
             ),
             preferences: preferences,
             exportDue: false
@@ -196,7 +172,7 @@ struct ExportRefreshTests {
     func unauthorizedStopsExportRefresh() async {
         let original = Builders.usageRecord(day: "2026-12-03", model: "kept-model")
         let usageHistory = InMemoryUsageRecordStore([original])
-        let transport = Self.transport(exportStatus: 401, exportData: Data())
+        let transport = StubHTTPTransport.fixtureService(exportStatus: 401, exportData: Data())
         let store = Self.store(transport: transport, usageHistory: usageHistory)
 
         await store.start()
@@ -220,7 +196,7 @@ struct ExportRefreshTests {
         let original = Builders.usageRecord(day: "2026-12-03", model: "kept-model")
         let usageHistory = InMemoryUsageRecordStore([original])
         let store = Self.store(
-            transport: Self.transport(exportStatus: 403, exportData: Data()),
+            transport: StubHTTPTransport.fixtureService(exportStatus: 403, exportData: Data()),
             usageHistory: usageHistory
         )
 
@@ -237,7 +213,7 @@ struct ExportRefreshTests {
     func validatedKeyCatchesUpExport() async throws {
         let credentials = FakeCredentialStore()
         let usageHistory = InMemoryUsageRecordStore()
-        let transport = Self.transport()
+        let transport = StubHTTPTransport.fixtureService(exportHeaders: [:])
         let store = Self.store(
             transport: transport,
             usageHistory: usageHistory,
@@ -266,7 +242,10 @@ struct ExportRefreshTests {
     @Test("signing out deletes usage history")
     func signOutDeletesUsageHistory() async {
         let usageHistory = InMemoryUsageRecordStore()
-        let store = Self.store(transport: Self.transport(), usageHistory: usageHistory)
+        let store = Self.store(
+            transport: StubHTTPTransport.fixtureService(exportHeaders: [:]),
+            usageHistory: usageHistory
+        )
         await store.start()
         #expect(await usageHistory.snapshot().isEmpty == false)
 
