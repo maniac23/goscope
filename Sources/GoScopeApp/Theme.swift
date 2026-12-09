@@ -354,9 +354,6 @@ private struct PanelSurface: ViewModifier {
         content
             .clipShape(shape)
             .glassEffect(.regular, in: shape)
-            .overlay {
-                shape.strokeBorder(Palette.separator, lineWidth: SurfaceMetrics.borderWidth)
-            }
     }
 }
 

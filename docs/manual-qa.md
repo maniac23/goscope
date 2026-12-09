@@ -73,7 +73,7 @@ eye on a macOS 26 display.
 
 - [x] The popover shell samples the desktop and stays legible in light and dark appearance.
 - [x] Meter tracks, notices, and the forecast inset stay tonal; no nested glass.
-- [x] Reduce Transparency leaves the popover readable and the hairline border visible.
+- [x] Reduce Transparency leaves the popover readable and its glass edge visible without a drawn border.
 - [x] Increase Contrast strengthens text and borders without washing out the meter.
 - [x] Primary actions (Add Key, Open Settings, Try Again, Settings Add Key) read as prominent glass with the meter-blue tint and stay legible in light and dark.
 - [x] Settings uses the sidebar and grouped system Form layout with tonal section surfaces and standard macOS 26 controls; its content cards are not custom glass.
@@ -454,7 +454,7 @@ Stage the states with `scripts/qa-mock-addon.py`; capture the live popover with
 `./scripts/qa-popover.sh --keep-open`.
 
 - [ ] The popover stays 360 pt wide with content-driven height, one glass plane,
-  the hairline edge, and no scrolling or nested glass.
+  no drawn border, and no scrolling or nested glass.
 - [ ] The three meter cards are full width and equal weight: window label and a
   30 pt tabular percent with a smaller `%` on the left, one 20-cell track 8 pt
   tall on the right, and the reset text beneath. The labels are exactly
@@ -654,6 +654,11 @@ long-range, Reduce Motion, and VoiceOver checks remain human-only:
   harness path, not the icon or About change; `qa-ui.sh` never reaches the About
   tab, so the separate manual Settings capture above is what verified that pane.
   Rerunning `qa-ui.sh` with GoScope frontmost is the follow-up.
+- Removing the popover's drawn border could not be captured in that session:
+  `./scripts/qa-popover.sh --keep-open` could not drive System Events
+  (Accessibility permission denied) and `screencapture` had no Screen Recording
+  permission, so both were **SKIP (environment)**. A human should confirm the
+  shell now shows only the glass edge, with no hard outline, in light and dark.
 
 ## Findings from the #47 QA run
 

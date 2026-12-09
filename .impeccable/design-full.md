@@ -54,7 +54,6 @@ colors:
   notice-red-ink: "#B3261E"
 materials:
   panel: "regular Liquid Glass"
-  panel-border: "{colors.separator}"
   panel-border-width: 0.5px
 typography:
   display:
@@ -137,15 +136,11 @@ spacing:
 components:
   panel:
     material: "{materials.panel}"
-    border: "{materials.panel-border}"
-    borderWidth: "{materials.panel-border-width}"
     textColor: "{colors.ink}"
     rounded: "{rounded.panel}"
     width: 360px
   panel-dark:
     material: "{materials.panel}"
-    border: "{materials.panel-border}"
-    borderWidth: "{materials.panel-border-width}"
     textColor: "{colors.ink-dark}"
     rounded: "{rounded.panel}"
     width: 360px
@@ -446,8 +441,9 @@ and a fixed 288 pt detail rail, each scrolling independently.
 
 ## Elevation & Depth
 
-The panel is one plane. Depth comes from the Liquid Glass material, its system
-blur and saturation, and a single hairline edge. Glass is surface, not elevation.
+The panel is one plane. Depth comes from the Liquid Glass material and its
+system blur and saturation; the shell draws no border. Glass is surface, not
+elevation.
 The window's shadow is the system's — the window server draws it for the panel, and
 the content itself casts nothing.
 
@@ -458,7 +454,7 @@ and no hover lift.
 
 **Shadow Vocabulary**
 - **Window shadow** — system-provided, outside the content, the only shadow in the system.
-- **Hairline** — 0.5 pt at 13 % ink; separates the footer and the panel edge.
+- **Hairline** — 0.5 pt at 13 % ink; separates sections inside the panel, never the panel edge.
 - **Inset** — a tonal fill, not an elevation; used for help and disclosures.
 
 **Named Rules**
@@ -470,9 +466,9 @@ and no hover lift.
 ## Liquid Glass
 
 The popover shell is the one Liquid Glass plane. Apply it with `panelSurface()`
-on the 360 pt shell; the hairline border and window shadow stay. Glass is a
-surface, not an elevation: it does not lift content, rank windows, or add a
-second plane.
+on the 360 pt shell; the window shadow stays and the shell draws no border of
+its own. Glass is a surface, not an elevation: it does not lift content, rank
+windows, or add a second plane.
 
 Standard macOS 26 controls adopt Liquid Glass automatically. Settings keeps its
 inset data cards tonal; the popover shell and primary actions are the only
@@ -498,7 +494,7 @@ circular or bevelled.
 ## Components
 
 **Popover panel.** A 360 pt regular Liquid Glass surface, 12 pt continuous corners,
-one hairline edge, content-sized height. Dark and light are equal citizens. Its
+no drawn border, content-sized height. Dark and light are equal citizens. Its
 order is header, optional notice above the cards, three equal meter cards, the
 monthly forecast strip, and the footer. It never scrolls and never nests glass; if
 the content does not fit, the content is wrong.
