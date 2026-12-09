@@ -654,11 +654,13 @@ long-range, Reduce Motion, and VoiceOver checks remain human-only:
   harness path, not the icon or About change; `qa-ui.sh` never reaches the About
   tab, so the separate manual Settings capture above is what verified that pane.
   Rerunning `qa-ui.sh` with GoScope frontmost is the follow-up.
-- Removing the popover's drawn border could not be captured in that session:
-  `./scripts/qa-popover.sh --keep-open` could not drive System Events
-  (Accessibility permission denied) and `screencapture` had no Screen Recording
-  permission, so both were **SKIP (environment)**. A human should confirm the
-  shell now shows only the glass edge, with no hard outline, in light and dark.
+- The popover's hard outline was two separate artifacts: the shell's drawn
+  hairline, then the window shadow's contact edge outside the glass rim. Both
+  are removed; the glass rim now defines the edge. Sampling a user capture
+  showed the near-black shadow pixel sat outside the brighter glass rim.
+  `./scripts/qa-popover.sh --keep-open` could not capture this in-session
+  (System Events Accessibility and Screen Recording both denied, **SKIP
+  (environment)**), so the user confirmed the result on their desktop.
 
 ## Findings from the #47 QA run
 

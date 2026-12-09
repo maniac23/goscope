@@ -270,11 +270,11 @@ Fonts: -apple-system (display, headline, title, body, label, micro, metric, metr
 Spacing: gap 2px, micro 4px, tight 7px, base 9px, inset 14px, frame 16px, section 22px
 Radius: panel 12px, control 7px, icon-target 5px, cell 1px, pill 999px
 Elevation:
-- Window shadow — system-provided, outside the content, the only shadow in the system.
+- Window shadow — system-provided, outside the content, for app windows. The popover takes none: over the glass it reads as a hard dark edge, so the glass rim defines its shape.
 - Hairline — 0.5 pt at 13 % ink; separates sections inside the panel, never the panel edge.
 - Inset — a tonal fill, not an elevation; used for help and disclosures.
 - One plane.
-- Shadow belongs to the window.
+- Shadow belongs to the window, not the content; the popover takes none.
 - Hierarchy is ink and size, not elevation.
 Don't:
 - Don't put a percentage in the menu bar label.
@@ -308,9 +308,9 @@ Full: .impeccable/design-full.md (read a section when you need its detail)
 ## Liquid Glass
 
 The popover shell is the one Liquid Glass plane. Apply it with `panelSurface()`
-on the 360 pt shell; the window shadow stays and the shell draws no border of
-its own. Glass is a surface, not an elevation: it does not lift content, rank
-windows, or add a second plane.
+on the 360 pt shell; the shell draws no border or window shadow of its own, so
+the glass rim defines the edge. Glass is a surface, not an elevation: it does
+not lift content, rank windows, or add a second plane.
 
 Standard macOS 26 controls adopt Liquid Glass automatically. Settings uses the
 standard sidebar and grouped system Form sections; its section surfaces stay
@@ -326,8 +326,8 @@ glass controls may sit on the popover plane.
 
 ## Popover
 
-The menu bar popover is one 360 pt Liquid Glass plane with no drawn border and
-`Spacing.frame` (16 pt) side padding. Its height follows content; it never
+The menu bar popover is one 360 pt Liquid Glass plane with no drawn border or
+window shadow, and `Spacing.frame` (16 pt) side padding. Its height follows content; it never
 scrolls and never nests a second glass surface. Anatomy, in order:
 
 1. Header: "GoScope", the live status dot and word, and the 28 pt Refresh button.
