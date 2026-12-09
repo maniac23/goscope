@@ -306,7 +306,7 @@ struct GeneralSettingsPane: View {
                         Task { await store.refreshAll() }
                     }
                     .controlSize(.small)
-                    .disabled(store.isRefreshing || store.isRefreshingExport)
+                    .disabled(store.isRefreshingAll)
                     .accessibilityLabel("Refresh allowance and usage history now")
                     .accessibilityIdentifier("settings-refresh-now")
                 }
@@ -398,27 +398,27 @@ struct DataSettingsPane: View {
     }
 
     private var exportRow: some View {
-        let control = store.historyRefreshControl
+        let retry = store.historyRetryControl
         return LabeledContent {
             HStack(spacing: Spacing.tight) {
                 Text(store.historyStatusText ?? SettingsPresentation.historyNotFetchedValue)
                     .font(.gsBody)
-                    .foregroundStyle(store.isHistoryPaused ? Palette.amber : Palette.inkSecondary)
+                    .foregroundStyle(store.isHistoryFailure ? Palette.amber : Palette.inkSecondary)
                     .multilineTextAlignment(.trailing)
 
-                if store.isHistoryPaused, control.isEnabled {
-                    Button(control.title) {
+                if let retry {
+                    Button(retry.title) {
                         Task { await store.runHistoryRefresh() }
                     }
                     .controlSize(.small)
-                    .help(control.help)
-                    .accessibilityLabel(control.title)
+                    .help(retry.help)
+                    .accessibilityLabel(retry.title)
                     .accessibilityIdentifier("settings-retry-history")
                 }
             }
         } label: {
             VStack(alignment: .leading, spacing: Spacing.gap) {
-                Text("History export")
+                Text("Usage export")
                     .font(.gsBody)
                 Text("Daily usage and model detail.")
                     .font(.gsLabel)

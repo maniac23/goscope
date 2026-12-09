@@ -15,7 +15,7 @@ struct SettingsPresentationTests {
         #expect(SettingsRefreshTarget.usageHistory.name == "Usage history")
         #expect(SettingsRefreshTarget.usageHistory.detail == "Daily requests and tokens.")
         #expect(SettingsRefreshTarget.models.name == "Models")
-        #expect(SettingsRefreshTarget.models.detail == "Model detail from the export.")
+        #expect(SettingsRefreshTarget.models.detail == "Names, families, and prices from the catalog.")
     }
 
     @Test("cadence copy follows the Core cadence constants")

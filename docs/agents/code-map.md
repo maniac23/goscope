@@ -44,6 +44,7 @@ Orientation before opening a large file. Paths are from the repo root.
 | Forecasts page state, chart data, and range copy | `Sources/GoScopeCore/ForecastPresentation.swift` |
 | Catalog fetch, parse, and cadence | `Sources/GoScopeCore/ModelCatalog.swift`, `Sources/GoScopeCore/API.swift` |
 | Usage record shape and token totals | `Sources/GoScopeCore/UsageRecord.swift` |
+| Settings refresh targets, retention, storage, and notes | `Sources/GoScopeCore/SettingsPresentation.swift` |
 | Observable store and refresh policy | `Sources/GoScopeCore/GoScopeStore.swift` |
 
 ## Visual tokens

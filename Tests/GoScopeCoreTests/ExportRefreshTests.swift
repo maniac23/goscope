@@ -37,7 +37,7 @@ struct ExportRefreshTests {
         usageHistory: InMemoryUsageRecordStore = InMemoryUsageRecordStore(),
         credentials: FakeCredentialStore = FakeCredentialStore(storedKey: "sk-test"),
         preferences: FakePreferenceStore = FakePreferenceStore(),
-        clock: ManualClock = ManualClock(ExportRefreshTests.now),
+        clock: ManualClock? = nil,
         exportDue: Bool = true
     ) -> GoScopeStore {
         StoreFactory.make(
@@ -45,7 +45,7 @@ struct ExportRefreshTests {
             credentials: credentials,
             preferences: preferences,
             usageHistory: usageHistory,
-            clock: clock,
+            clock: clock ?? ManualClock(Self.now),
             exportDue: exportDue
         )
     }
@@ -108,6 +108,10 @@ struct ExportRefreshTests {
         #expect(store.lastExportAt == nil)
         #expect(await usageHistory.replaceCount == 0)
         #expect(store.exportStatus == .unavailable(lastSuccess: nil))
+        #expect(!store.isHistoryPaused)
+        #expect(store.isHistoryFailure)
+        #expect(store.historyStatusText == "History couldn’t update · export unavailable")
+        #expect(store.historyRetryControl?.title == "Refresh history")
     }
 
     @Test("a 429 pauses export retries while the meter still refreshes")
@@ -130,6 +134,8 @@ struct ExportRefreshTests {
         ))
         #expect(store.shouldAutoRefreshExport == false)
         #expect(store.isHistoryPaused)
+        #expect(store.isHistoryFailure)
+        #expect(store.historyRetryControl == nil)
         #expect(store.historyStatusText == "History paused · retry in 10 minutes")
 
         clock.advance(by: 301)
@@ -243,6 +249,18 @@ struct ExportRefreshTests {
         #expect(stored)
         #expect(await usageHistory.snapshot().contains { $0.model == "deepseek-v4.1-flash" })
         #expect(store.lastExportAt != nil)
+    }
+
+    @Test("a transient outage is a failure but not a pause")
+    func transientOutageIsNotPaused() {
+        #expect(!HistoryStatus.unavailable(lastSuccess: nil).isPaused)
+        #expect(HistoryStatus.unavailable(lastSuccess: nil).isFailure)
+        #expect(HistoryStatus.rateLimited(lastSuccess: nil, retryAt: nil).isPaused)
+        #expect(HistoryStatus.unauthorized(lastSuccess: nil).isPaused)
+        #expect(HistoryStatus.forbidden(lastSuccess: nil).isPaused)
+        #expect(!HistoryStatus.fresh(lastSuccess: Self.now).isPaused)
+        #expect(!HistoryStatus.fresh(lastSuccess: Self.now).isFailure)
+        #expect(!HistoryStatus.stale(lastSuccess: Self.now).isFailure)
     }
 
     @Test("signing out deletes usage history")

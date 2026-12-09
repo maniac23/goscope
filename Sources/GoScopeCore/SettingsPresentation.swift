@@ -21,7 +21,7 @@ public enum SettingsRefreshTarget: String, CaseIterable, Equatable, Sendable, Id
         switch self {
         case .allowance: "The live meter."
         case .usageHistory: "Daily requests and tokens."
-        case .models: "Model detail from the export."
+        case .models: "Names, families, and prices from the catalog."
         }
     }
 

@@ -162,6 +162,25 @@ public enum HistoryStatus: Equatable, Sendable {
     case unauthorized(lastSuccess: Date?)
     case forbidden(lastSuccess: Date?)
     case unavailable(lastSuccess: Date?)
+
+    /// True when automatic export retries have stopped: a rate limit, a rejected
+    /// key, or a missing permission. A transient outage keeps retrying on the
+    /// next cadence and is not paused.
+    public var isPaused: Bool {
+        switch self {
+        case .rateLimited, .unauthorized, .forbidden: true
+        case .waitingForFirstExport, .fresh, .stale, .unavailable: false
+        }
+    }
+
+    /// True when the last export attempt failed. Settings uses this to warn and
+    /// offer a manual retry, including for a transient outage.
+    public var isFailure: Bool {
+        switch self {
+        case .rateLimited, .unauthorized, .forbidden, .unavailable: true
+        case .waitingForFirstExport, .fresh, .stale: false
+        }
+    }
 }
 
 /// What the History page's single refresh control should say and do. Derived in

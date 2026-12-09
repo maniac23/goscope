@@ -42,6 +42,7 @@ public final class GoScopeStore {
     private var exportRefreshTask: Task<Void, Never>?
     private var catalogRefreshTask: Task<Void, Never>?
     private var modelCatalogLastAttemptAt: Date?
+    private var isRefreshAllInFlight = false
     private var stateGeneration = 0
 
     public init(
@@ -215,13 +216,22 @@ public final class GoScopeStore {
         )
     }
 
-    /// True while the usage export is waiting on a retry, a rejected key, or a
-    /// missing permission. Settings shows the retry action only in these states.
+    /// True while automatic export retries have stopped: a rate limit, a
+    /// rejected key, or a missing permission.
     public var isHistoryPaused: Bool {
-        switch exportStatus {
-        case .rateLimited, .unauthorized, .forbidden, .unavailable: true
-        case .waitingForFirstExport, .fresh, .stale: false
-        }
+        exportStatus.isPaused
+    }
+
+    /// True when the last export attempt failed. Settings warns and offers a
+    /// manual retry in these states, including a transient outage.
+    public var isHistoryFailure: Bool {
+        exportStatus.isFailure
+    }
+
+    /// True while Settings' Refresh Now is between its meter and export checks,
+    /// or while either check is in flight.
+    public var isRefreshingAll: Bool {
+        isRefreshAllInFlight || isRefreshing || isRefreshingExport
     }
 
     /// The History page's refresh label, help, and action, derived with the clock.
@@ -231,6 +241,14 @@ public final class GoScopeStore {
             isRefreshing: isRefreshingExport,
             now: clock.now()
         )
+    }
+
+    /// The manual retry Settings offers after a failed export. `nil` when the
+    /// export is healthy, still waiting for its first check, or disabled (for
+    /// example, while a key rejection needs Settings instead).
+    public var historyRetryControl: HistoryRefreshControl? {
+        let control = historyRefreshControl
+        return isHistoryFailure && control.isEnabled ? control : nil
     }
 
     /// History freshness for status surfaces such as the band. `nil` until the first export.
@@ -262,12 +280,20 @@ public final class GoScopeStore {
         case .forbidden:
             return pausedStatus("usage access needed", freshness: freshness)
         case .unavailable:
-            return pausedStatus("export unavailable", freshness: freshness)
+            return failedStatus("export unavailable", freshness: freshness)
         }
     }
 
     private func pausedStatus(_ reason: String, freshness: String?) -> String {
-        var parts = ["History paused", reason]
+        statusText(prefix: "History paused", reason: reason, freshness: freshness)
+    }
+
+    private func failedStatus(_ reason: String, freshness: String?) -> String {
+        statusText(prefix: "History couldn’t update", reason: reason, freshness: freshness)
+    }
+
+    private func statusText(prefix: String, reason: String, freshness: String?) -> String {
+        var parts = [prefix, reason]
         if let core = freshnessCore(freshness) {
             parts.append(core)
         }
@@ -454,6 +480,9 @@ public final class GoScopeStore {
     /// Automatic pause rules still apply, so a rejected key or a rate-limited
     /// export is not retried behind the user's back.
     public func refreshAll() async {
+        guard !isRefreshAllInFlight else { return }
+        isRefreshAllInFlight = true
+        defer { isRefreshAllInFlight = false }
         await refresh()
         await refreshExport()
     }

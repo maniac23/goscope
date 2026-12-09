@@ -69,9 +69,9 @@ eye on a macOS 26 display.
 - [x] General lists Allowance (about every 5 minutes), Usage history (about every 30 minutes), and Models (about once a day) as read-only facts, with the “Targets, not guarantees” note.
 - [x] **Refresh Now** on General checks the meter and history; it is disabled while either check is in flight.
 - [x] System/Light/Dark apply immediately to the popover, dashboard, and Settings and survive relaunch; the status item keeps the system appearance in all three settings.
-- [x] Data shows Keep 30 days, On this Mac only, and history export freshness. The paused/Retry rendering is exercised by Core tests; no rate-limit state was reproduced manually.
+- [x] Data shows Keep 30 days, This Mac only, and usage export freshness. The paused/Retry rendering is exercised by Core tests; no rate-limit state was reproduced manually.
 - [x] About shows the version, privacy and read-only notes, and the documentation link.
-- [x] Every Settings action button and appearance option exposes an accessibility label (Refresh Now, the appearance radio group, the documentation link, and Sign Out and Delete); the sidebar takes keyboard focus and the arrow keys switch panes.
+- [x] Every Settings action control has an accessible name (Refresh Now, the appearance radio group, the documentation link, Sign Out, and Delete); the sidebar takes keyboard focus and the arrow keys switch panes.
 
 Verified in this run: General’s three refreshing targets and note, the appearance
 radio group (System/Light/Dark), Dark applied to Settings, the dashboard, and the
