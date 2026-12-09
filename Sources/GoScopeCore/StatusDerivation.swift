@@ -86,7 +86,7 @@ public enum StatusDerivation {
 
     /// The status item's accessibility label combines the product name with the
     /// state word and the control's purpose, so a screen reader never depends on
-    /// the warning dot's colour.
+    /// the counter's colour.
     public static func statusItemAccessibilityLabel(
         connection: ConnectionState,
         reading: MeterReading?,

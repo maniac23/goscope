@@ -154,6 +154,14 @@ extension WarningTone {
 
 }
 
+/// Menu-bar mark tokens. The mark draws into an `NSImage`, so these stay
+/// `NSColor` rather than SwiftUI `Color`.
+enum StatusItemInk {
+    /// The brand's faint counter. A template image carries only alpha, so the
+    /// same value serves light and dark and the system manages the contrast.
+    static let faintCounter = NSColor.labelColor.withAlphaComponent(0.24)
+}
+
 extension MeterIndicator {
     var color: Color {
         switch self {

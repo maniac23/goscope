@@ -9,8 +9,8 @@ enum StatusItemImageFactory {
 
     /// The O is 4:5 with a quarter-width stroke; the box is centred in 20 × 18.
     private static let mark = NSRect(x: 3.44, y: 0.8, width: 13.12, height: 16.4)
-    private static let stroke: CGFloat = 3.28
-    private static let counter = NSRect(x: 6.72, y: 4.08, width: 6.56, height: 9.84)
+    private static let stroke = mark.width / 4
+    private static let counter = mark.insetBy(dx: stroke, dy: stroke)
     /// The counter's lower two-thirds.
     private static let shade = NSRect(
         x: counter.minX,
@@ -28,7 +28,7 @@ enum StatusItemImageFactory {
                 NSBezierPath(rect: rect).fill()
             }
 
-            (tone?.nsColor ?? ink.withAlphaComponent(0.24)).setFill()
+            (tone?.nsColor ?? StatusItemInk.faintCounter).setFill()
             NSBezierPath(rect: shade).fill()
             return true
         }
@@ -38,11 +38,18 @@ enum StatusItemImageFactory {
 
     /// Four rects, not a ring, so the counter stays open.
     private static var frameRects: [NSRect] {
-        [
-            NSRect(x: mark.minX, y: mark.maxY - stroke, width: mark.width, height: stroke),
-            NSRect(x: mark.minX, y: mark.minY + stroke, width: stroke, height: mark.height - 2 * stroke),
-            NSRect(x: mark.maxX - stroke, y: mark.minY + stroke, width: stroke, height: mark.height - 2 * stroke),
-            NSRect(x: mark.minX, y: mark.minY, width: mark.width, height: stroke),
+        let horizontal = NSRect(x: mark.minX, y: mark.minY, width: mark.width, height: stroke)
+        let vertical = NSRect(
+            x: mark.minX,
+            y: mark.minY + stroke,
+            width: stroke,
+            height: mark.height - 2 * stroke
+        )
+        return [
+            horizontal.offsetBy(dx: 0, dy: mark.height - stroke),
+            vertical,
+            vertical.offsetBy(dx: mark.width - stroke, dy: 0),
+            horizontal,
         ]
     }
 }

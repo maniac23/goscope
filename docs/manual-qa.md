@@ -141,7 +141,7 @@ default Cancel button; an actual VoiceOver pass remains human-only.
 ## Status item and popover
 
 - [x] Launch `GoScope.app`; the O mark appears in the menu bar with the faint counter and no percentage or number.
-- [ ] While running, switch System Settings → Appearance between Light and Dark: the O's ink and faint counter follow immediately, and the counter tone stays correct in both.
+- [ ] While running, switch System Settings → Appearance between Light and Dark: the O's ink and faint counter follow immediately, and the counter tone stays correct in both. The Settings appearance preference leaves the mark on the system appearance by design.
 - [x] Left-click opens a 360 pt popover under the item; clicking outside or pressing Escape closes it.
 - [x] With no key the popover says **No key**, explains the read-only key, and offers **Add Key**.
 - [x] **Add Key** opens Settings on the Connection tab.
@@ -681,7 +681,7 @@ long-range, Reduce Motion, and VoiceOver checks remain human-only:
   width.
 - Screen Recording is granted for OpenCode. Captured the popover in light and
   dark appearance, Reduce Transparency, and Increase Contrast, plus the Settings
-  window and status item. The prominent primary-action states (no key,
+  window and template status item. The prominent primary-action states (no key,
   rejected, offline) still need a visual check; the connected state does not
   show one.
 - Real 200/403 responses were verified with a personal key. `qa-ui.sh` never
