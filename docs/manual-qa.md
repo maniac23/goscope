@@ -455,7 +455,7 @@ Stage the states with `scripts/qa-mock-addon.py`; capture the live popover with
 
 - [ ] The popover glass stays 360 pt wide with content-driven height, one glass
   plane, no drawn border, a soft shadow behind the shell, and no scrolling or
-  nested glass. The window is 28 pt larger on each side for the shadow and does
+  nested glass. The window is 14 pt larger at the sides and bottom for the shadow and does
   not capture clicks there.
 - [ ] The three meter cards are full width and equal weight: window label and a
   30 pt tabular percent with a smaller `%` on the left, one 20-cell track 8 pt
