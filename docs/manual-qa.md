@@ -1,4 +1,4 @@
-# Manual QA — walking skeleton (#28), three-window popover (#29), durable history (#30), freshness and refresh (#31), automatic cadence (#32), connection and limit states (#33), dashboard history (#35), Models A · Ledger (#36), Usage history A · Ledger (#43), Overview A · Meterboard (#44)
+# Manual QA — walking skeleton (#28), three-window popover (#29), durable history (#30), freshness and refresh (#31), automatic cadence (#32), connection and limit states (#33), dashboard history (#35), Models A · Ledger (#36), Usage history A · Ledger (#43), Overview A · Meterboard (#44), launch at login (#40)
 
 Automated coverage lives in `swift test`, `./scripts/check.sh` (including the
 design-token, test-seam, and UI-token lints), and `./scripts/qa-ui.sh` (on an
@@ -10,7 +10,8 @@ records the #28 run, the #29 follow-up, the #30 durable-history check, the #31
 freshness checks, the #32 cadence checks, the #33 connection and limit checks,
 the #34 dashboard checks, and the #35 history checks, plus the remaining
 human-only checks: real sleep/wake, real OpenCode Go responses, Keychain
-prompts, privacy inspection, and the Liquid Glass appearance checks.
+prompts, login-item registration and approval, privacy inspection, and the
+Liquid Glass appearance checks.
 
 ## Staging limits and errors
 
@@ -78,6 +79,36 @@ radio group (System/Light/Dark), Dark applied to Settings, the dashboard, and th
 popover, Dark survived a quit and relaunch, and the status item stayed on the
 light system menu bar while the app was dark. Data and About were checked in
 Dark. The appearance was returned to System afterwards.
+
+## Launch at login (#40)
+
+Core tests cover the install-path guard, status mapping, toggle state, and
+failure notes in `Tests/GoScopeCoreTests/LoginItemTests.swift`. Real
+registration, approval, login-launch behaviour, and moving the app are
+human-only.
+
+- [ ] On a fresh install, General shows a Startup section with **Launch at login**
+  off and the detail “Open GoScope when you log in.”
+- [ ] With GoScope running from `/Applications`, turning the toggle on adds the
+  main app login item; System Settings › General › Login Items lists GoScope.
+  Turning it off removes it.
+- [ ] With GoScope running from a build folder, the toggle is disabled and says
+  “Move GoScope to your Applications folder to turn this on.”
+- [ ] A registration that needs approval keeps the toggle on, shows “Allow
+  GoScope in System Settings to finish turning this on.”, and **Open System
+  Settings** lands on Login Items. Approving there and returning to GoScope
+  replaces the note with “GoScope opens when you log in.”
+- [ ] A failed register or unregister shows “GoScope couldn’t change this
+  setting. Check Login Items in System Settings.” inline with **Open System
+  Settings**. The error clears after the OS state matches the toggle.
+- [ ] Registration survives rebuilding in place and quitting and relaunching.
+  Moving the app out of Applications disables the toggle and shows the move
+  note; moving it back restores the toggle with the OS’s real state.
+- [ ] After logging out and back in, GoScope starts at login, the status item
+  appears, and the launch catch-up makes at most one meter request. A manual
+  refresh during that catch-up joins the in-flight request.
+- [ ] VoiceOver reads the toggle’s name, on/off state, and the note; the toggle
+  and **Open System Settings** are reachable by keyboard.
 
 ## Status item and popover
 
@@ -511,6 +542,16 @@ long-range, Reduce Motion, and VoiceOver checks remain human-only:
   only; a blocked meter pauses the page; a stale forecast reads **Last forecast**
   with an **As of** time in an amber notice and never presents the last range as
   current.
+
+## Findings from the #40 QA run
+
+- `./scripts/check.sh` passed: 254 Core tests, the design-token, design-doc,
+  test-seam, and UI-token lints, the signed build, and the sandbox,
+  network-client, `LSUIElement`, and macOS 26 assertions.
+- `./scripts/qa-ui.sh` exited 2 with **SKIP (environment)**: GoScope exposed
+  0 menu bars to System Events in this session, so the status item, popover,
+  and Settings path were not driven. No app failure was observed. The
+  human-only checks above still need an unlocked interactive desktop.
 
 ## Findings from the #34 QA run
 

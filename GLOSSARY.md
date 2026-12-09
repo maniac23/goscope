@@ -83,6 +83,9 @@ The monthly window is 85–99% used and not already at a limit. It turns the mon
 **At limit**
 A usage window is marked rate-limited by the meter or has reached 100% used. The at-limit state names the blocking window or windows, turns the status item red, and suppresses the monthly forecast.
 
+**Login item**
+The macOS registration that opens GoScope when you log in. It is off by default, and GoScope only offers it when the app runs from an Applications folder.
+
 **Sign-out**
 Removes the API key, all history, and the stored last-check timestamps. App preferences stay.
 

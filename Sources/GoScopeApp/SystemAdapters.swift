@@ -1,8 +1,38 @@
 import Foundation
 import GoScopeCore
+import ServiceManagement
 
 struct SystemClock: Clock {
     func now() -> Date { Date() }
+}
+
+/// The main app login item. Core maps this state to copy and decides whether
+/// the toggle is available; this adapter only talks to ServiceManagement.
+@MainActor
+final class SMAppServiceLoginItem: LoginItemService {
+    init() {}
+
+    var status: LoginItemStatus {
+        switch SMAppService.mainApp.status {
+        case .notRegistered: .notRegistered
+        case .enabled: .enabled
+        case .requiresApproval: .requiresApproval
+        case .notFound: .notFound
+        @unknown default: .unknown
+        }
+    }
+
+    func register() throws {
+        try SMAppService.mainApp.register()
+    }
+
+    func unregister() throws {
+        try SMAppService.mainApp.unregister()
+    }
+
+    func openSystemSettings() {
+        SMAppService.openSystemSettingsLoginItems()
+    }
 }
 
 /// Ephemeral, cache-free HTTP transport. There is no caller-supplied base URL.

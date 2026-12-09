@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import GoScopeCore
 import GoScopeData
@@ -32,6 +33,24 @@ enum AppEnvironment {
             clock: SystemClock(),
             log: log
         )
+    }
+
+    static func makeLoginItemController() -> LoginItemController {
+        LoginItemController(
+            service: SMAppServiceLoginItem(),
+            bundlePath: Bundle.main.bundleURL.path,
+            homeDirectory: homeDirectory,
+            log: OSLogSink()
+        )
+    }
+
+    /// The sandbox rewrites `NSHomeDirectory()` to the container, so the
+    /// per-user Applications check needs the account's real home.
+    private static var homeDirectory: String {
+        if let entry = getpwuid(getuid()), let directory = entry.pointee.pw_dir {
+            return String(cString: directory)
+        }
+        return FileManager.default.homeDirectoryForCurrentUser.path
     }
 }
 

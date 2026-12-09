@@ -7,7 +7,7 @@ Orientation before opening a large file. Paths are from the repo root.
 | Need | Start here |
 | --- | --- |
 | Launch and AppKit lifecycle | `Sources/GoScopeApp/GoScopeMain.swift`, `Sources/GoScopeApp/AppDelegate.swift` |
-| Store composition and adapters | `Sources/GoScopeApp/AppEnvironment.swift` |
+| Store composition and adapters | `Sources/GoScopeApp/AppEnvironment.swift`, `Sources/GoScopeApp/SystemAdapters.swift` |
 | Status item and popover | `Sources/GoScopeApp/PopoverView.swift`, `Sources/GoScopeApp/StatusItemImage.swift` |
 | Dashboard window | `Sources/GoScopeApp/DashboardWindowController.swift`, `Sources/GoScopeApp/DashboardView.swift` |
 | Settings | `Sources/GoScopeApp/SettingsWindowController.swift`, `Sources/GoScopeApp/SettingsView.swift`, `Sources/GoScopeApp/SettingsPanes.swift` |
@@ -45,6 +45,7 @@ Orientation before opening a large file. Paths are from the repo root.
 | Catalog fetch, parse, and cadence | `Sources/GoScopeCore/ModelCatalog.swift`, `Sources/GoScopeCore/API.swift` |
 | Usage record shape and token totals | `Sources/GoScopeCore/UsageRecord.swift` |
 | Settings refresh targets, retention, storage, and notes | `Sources/GoScopeCore/SettingsPresentation.swift` |
+| Login-item status, install guard, and Startup copy | `Sources/GoScopeCore/LoginItem.swift` |
 | Observable store and refresh policy | `Sources/GoScopeCore/GoScopeStore.swift` |
 
 ## Visual tokens

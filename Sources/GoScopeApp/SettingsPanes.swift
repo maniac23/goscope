@@ -1,3 +1,5 @@
+import AppKit
+import Combine
 import SwiftUI
 import GoScopeCore
 
@@ -269,6 +271,7 @@ struct ConnectionSettingsPane: View {
 
 struct GeneralSettingsPane: View {
     let store: GoScopeStore
+    let loginItem: LoginItemController
 
     var body: some View {
         Form {
@@ -335,10 +338,65 @@ struct GeneralSettingsPane: View {
             } footer: {
                 Text("The status item always follows the system appearance.")
             }
+
+            Section {
+                Toggle(isOn: loginItemBinding) {
+                    VStack(alignment: .leading, spacing: Spacing.gap) {
+                        Text(LoginItemPresentation.title)
+                            .font(.gsBody)
+                        Text(LoginItemPresentation.detail)
+                            .font(.gsLabel)
+                            .foregroundStyle(Palette.inkSecondary)
+                    }
+                }
+                .toggleStyle(.switch)
+                .disabled(!loginItem.presentation.isToggleEnabled)
+                .accessibilityIdentifier("settings-launch-at-login")
+
+                if let note = loginItem.presentation.note {
+                    HStack(alignment: .firstTextBaseline, spacing: Spacing.base) {
+                        Text(note)
+                            .font(.gsLabel)
+                            .foregroundStyle(
+                                loginItem.presentation.showsOpenSystemSettings
+                                    ? Palette.amber
+                                    : Palette.inkSecondary
+                            )
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        Spacer(minLength: Spacing.base)
+
+                        if loginItem.presentation.showsOpenSystemSettings {
+                            Button("Open System Settings") {
+                                loginItem.openSystemSettings()
+                            }
+                            .controlSize(.small)
+                            .accessibilityIdentifier("settings-open-login-items")
+                        }
+                    }
+                }
+            } header: {
+                Text("Startup")
+            }
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
         .contentMargins(.top, 8, for: .scrollContent)
+        .onAppear {
+            loginItem.refreshStatus()
+        }
+        .onReceive(NotificationCenter.default.publisher(
+            for: NSApplication.didBecomeActiveNotification
+        )) { _ in
+            loginItem.refreshStatus()
+        }
+    }
+
+    private var loginItemBinding: Binding<Bool> {
+        Binding(
+            get: { loginItem.presentation.isOn },
+            set: { loginItem.setEnabled($0) }
+        )
     }
 }
 

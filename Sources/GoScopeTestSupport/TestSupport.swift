@@ -94,6 +94,49 @@ public final class FakeCredentialStore: CredentialStore {
     }
 }
 
+public enum LoginItemFailure: Error, Equatable {
+    case registration
+    case removal
+}
+
+@MainActor
+public final class FakeLoginItemService: LoginItemService {
+    public var status: LoginItemStatus
+    public var statusAfterRegister: LoginItemStatus
+    public var statusAfterUnregister: LoginItemStatus
+    public var registerError: (any Error)?
+    public var unregisterError: (any Error)?
+    public var registerCount = 0
+    public var unregisterCount = 0
+    public var openSystemSettingsCount = 0
+
+    public init(
+        status: LoginItemStatus = .notRegistered,
+        statusAfterRegister: LoginItemStatus = .enabled,
+        statusAfterUnregister: LoginItemStatus = .notRegistered
+    ) {
+        self.status = status
+        self.statusAfterRegister = statusAfterRegister
+        self.statusAfterUnregister = statusAfterUnregister
+    }
+
+    public func register() throws {
+        registerCount += 1
+        if let registerError { throw registerError }
+        status = statusAfterRegister
+    }
+
+    public func unregister() throws {
+        unregisterCount += 1
+        if let unregisterError { throw unregisterError }
+        status = statusAfterUnregister
+    }
+
+    public func openSystemSettings() {
+        openSystemSettingsCount += 1
+    }
+}
+
 public final class FakePreferenceStore: PreferenceStore {
     public var lastCheckAt: Date?
     public var lastCheckOutcome: ConnectionOutcome?
