@@ -190,7 +190,7 @@ struct DeletionTests {
         await store.signOutAndDelete()
 
         #expect(store.deletionFailure == .meterHistory)
-        #expect(store.deletionFailure?.message == DataDeletionPresentation.failureMessage)
+        #expect(store.deletionFailure?.message == "GoScope couldn’t remove local meter history. Try again.")
         #expect(credentials.storedKey == Self.key)
         #expect(credentials.deleteCount == 0)
         #expect(await history.snapshot().isEmpty == false)
@@ -202,6 +202,53 @@ struct DeletionTests {
         #expect(store.lastCheckAt != nil)
 
         await history.clearDeleteFailure()
+        await store.signOutAndDelete()
+
+        #expect(store.deletionFailure == nil)
+        #expect(credentials.storedKey == nil)
+        #expect(credentials.deleteCount == 1)
+        #expect(await history.snapshot().isEmpty)
+        #expect(await usageHistory.snapshot().isEmpty)
+        #expect(store.connection == .notConnected)
+        #expect(preferences.lastCheckAt == nil)
+    }
+
+    @Test("a failed usage delete surfaces a retry after meter history is cleared")
+    func failedUsageDeleteKeepsKey() async {
+        let clock = ManualClock(Builders.historyNow)
+        let credentials = FakeCredentialStore(storedKey: Self.key)
+        let history = InMemoryMeterReadingStore([
+            Builders.reading(observedAt: clock.now().addingTimeInterval(-3_600)),
+        ])
+        let usageHistory = InMemoryUsageRecordStore([
+            Builders.usageRecord(day: "2026-12-03"),
+        ])
+        let preferences = Self.preferences(now: clock.now())
+        let store = StoreFactory.make(
+            transport: .fixtureService(),
+            credentials: credentials,
+            preferences: preferences,
+            history: history,
+            usageHistory: usageHistory,
+            clock: clock
+        )
+
+        await store.start()
+        await usageHistory.failDeletes()
+        await store.signOutAndDelete()
+
+        #expect(store.deletionFailure == .usageHistory)
+        #expect(store.deletionFailure?.message == "GoScope removed meter history but couldn’t remove usage history. Try again.")
+        #expect(credentials.storedKey == Self.key)
+        #expect(credentials.deleteCount == 0)
+        #expect(await history.snapshot().isEmpty)
+        #expect(await usageHistory.snapshot().isEmpty == false)
+        #expect(store.connection == .connected)
+        #expect(store.hasStoredKey)
+        #expect(store.currentReading != nil)
+        #expect(preferences.lastCheckAt != nil)
+
+        await usageHistory.clearDeleteFailure()
         await store.signOutAndDelete()
 
         #expect(store.deletionFailure == nil)
@@ -238,6 +285,7 @@ struct DeletionTests {
         await store.signOutAndDelete()
 
         #expect(store.deletionFailure == .keychain)
+        #expect(store.deletionFailure?.message == "GoScope removed local history but couldn’t remove the key. Try again.")
         #expect(credentials.storedKey == Self.key)
         #expect(credentials.deleteCount == 0)
         #expect(await history.snapshot().isEmpty)
@@ -258,6 +306,34 @@ struct DeletionTests {
         #expect(store.connection == .notConnected)
         #expect(!store.hasStoredKey)
         #expect(preferences.lastCheckAt == nil)
+    }
+
+    @Test("a Keychain read failure still offers the keyed deletion action")
+    func keyReadFailureOffersKeyedDeletion() async {
+        let clock = ManualClock(Builders.historyNow)
+        let credentials = FakeCredentialStore(storedKey: Self.key)
+        credentials.readError = HistoryFailure.save
+        let store = StoreFactory.make(
+            transport: .fixtureService(),
+            credentials: credentials,
+            clock: clock
+        )
+
+        await store.start()
+
+        #expect(store.connection == .notConnected)
+        #expect(store.hasStoredKey)
+        #expect(!store.isSignedIn)
+        #expect(!store.shouldRunMeterTimer)
+        #expect(store.keySuffix == nil)
+        #expect(DataDeletionPresentation(hasKey: store.hasStoredKey).actionTitle == "Sign Out and Delete…")
+
+        await store.signOutAndDelete()
+
+        #expect(store.deletionFailure == nil)
+        #expect(credentials.storedKey == nil)
+        #expect(store.connection == .notConnected)
+        #expect(!store.hasStoredKey)
     }
 
     @Test("the cadence timer runs only with a key and while awake")

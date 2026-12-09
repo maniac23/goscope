@@ -490,7 +490,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     /// to populate the Models page. Catalog work still respects its daily due
     /// check and the stored-key gate.
     private func refreshCatalogIfKeyAppeared() {
-        let hasKey = store.hasStoredKey
+        let hasKey = store.isSignedIn
         guard hasKey != observedHasStoredKey else { return }
         observedHasStoredKey = hasKey
         guard hasKey else { return }

@@ -62,9 +62,6 @@ public enum SettingsPresentation {
 public struct DataDeletionPresentation: Equatable, Sendable {
     public let hasKey: Bool
 
-    public static let failureMessage =
-        "GoScope couldn’t remove all local data. Try again."
-
     public init(hasKey: Bool) {
         self.hasKey = hasKey
     }
@@ -105,6 +102,13 @@ public enum DataDeletionFailure: Equatable, Sendable {
     case usageHistory
 
     public var message: String {
-        DataDeletionPresentation.failureMessage
+        switch self {
+        case .keychain:
+            "GoScope removed local history but couldn’t remove the key. Try again."
+        case .meterHistory:
+            "GoScope couldn’t remove local meter history. Try again."
+        case .usageHistory:
+            "GoScope removed meter history but couldn’t remove usage history. Try again."
+        }
     }
 }

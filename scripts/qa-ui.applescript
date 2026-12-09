@@ -26,6 +26,24 @@ using terms from application "System Events"
         end repeat
         return missing value
     end waitForIdentifier
+
+    on selectSettingsTab(root, identifier)
+        set tabElement to my waitForIdentifier(root, identifier, 30)
+        if tabElement is missing value then error "Settings tab " & identifier & " not found"
+        set rowElement to tabElement
+        repeat 6 times
+            try
+                set rowElement to value of attribute "AXParent" of rowElement
+                if (value of attribute "AXRole" of rowElement) is "AXRow" then exit repeat
+            end try
+        end repeat
+        try
+            set value of attribute "AXSelected" of rowElement to true
+        on error
+            click tabElement
+        end try
+        return tabElement
+    end selectSettingsTab
 end using terms from
 
 using terms from application "System Events"
@@ -216,20 +234,7 @@ tell application "System Events"
         -- The Data pane owns the one destructive action. Exercise the alert
         -- without confirming: Cancel is the default, so Return must dismiss it
         -- and leave the stored key in place.
-        set dataTab to my waitForIdentifier(settingsWindow, "settings-tab-data", 30)
-        if dataTab is missing value then error "Settings Data tab not found"
-        set dataRow to dataTab
-        repeat 6 times
-            try
-                set dataRow to value of attribute "AXParent" of dataRow
-                if (value of attribute "AXRole" of dataRow) is "AXRow" then exit repeat
-            end try
-        end repeat
-        try
-            set value of attribute "AXSelected" of dataRow to true
-        on error
-            click dataTab
-        end try
+        my selectSettingsTab(settingsWindow, "settings-tab-data")
 
         set deleteButton to my waitForIdentifier(settingsWindow, "delete-local-data", 30)
         if deleteButton is missing value then error "Settings delete button not found"
@@ -259,15 +264,13 @@ tell application "System Events"
             error "delete confirmation message is missing irreversibility: " & sheetText
         end if
 
+        set expectedDeletionAction to "Sign Out and Delete"
+        if sheetText contains "No API key is stored" then set expectedDeletionAction to "Delete All Local Data"
+
         set defaultButton to missing value
         try
             set defaultButton to value of attribute "AXDefaultButton" of deletionSheet
         end try
-        if defaultButton is missing value then
-            try
-                set defaultButton to value of attribute "AXDefaultButton" of settingsWindow
-            end try
-        end if
         if defaultButton is missing value then error "delete confirmation has no default button"
         set defaultButtonText to my accessibleText(defaultButton)
         if defaultButtonText is not "Cancel" then
@@ -277,8 +280,8 @@ tell application "System Events"
         if my findButton(deletionSheet, "Cancel") is missing value then
             error "delete confirmation Cancel button not found"
         end if
-        if my findButton(deletionSheet, "Sign Out and Delete") is missing value and my findButton(deletionSheet, "Delete All Local Data") is missing value then
-            error "delete confirmation action button not found"
+        if my findButton(deletionSheet, expectedDeletionAction) is missing value then
+            error "delete confirmation action button is not " & expectedDeletionAction
         end if
 
         keystroke return
@@ -291,20 +294,7 @@ tell application "System Events"
         end if
 
         set dataCheck to "Data delete confirmation exposes copy and dismisses with default Cancel"
-        set connectionTab to my waitForIdentifier(settingsWindow, "settings-tab-connection", 30)
-        if connectionTab is missing value then error "Settings Connection tab not found"
-        set connectionRow to connectionTab
-        repeat 6 times
-            try
-                set connectionRow to value of attribute "AXParent" of connectionRow
-                if (value of attribute "AXRole" of connectionRow) is "AXRow" then exit repeat
-            end try
-        end repeat
-        try
-            set value of attribute "AXSelected" of connectionRow to true
-        on error
-            click connectionTab
-        end try
+        my selectSettingsTab(settingsWindow, "settings-tab-connection")
         delay 0.5
 
         -- Wait for the connection state to expose key entry, or reuse it if it

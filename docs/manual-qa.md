@@ -120,8 +120,8 @@ human-only.
 
 Core tests cover deletion and preference retention, including the keyless action
 copy, in-flight refresh cancellation, relaunch, no network requests after
-deletion, and retryable storage failures. The alert’s default button and
-VoiceOver-visible text are human-only.
+deletion, and retryable storage failures. `qa-ui.sh` covers the alert copy and
+default Cancel button; an actual VoiceOver pass remains human-only.
 
 - [x] With a stored key, Data shows **Sign Out and Delete…** and the footer says
   it removes the key and all history.

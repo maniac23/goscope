@@ -46,6 +46,8 @@ public final class GoScopeStore {
     private var modelCatalogLastAttemptAt: Date?
     private var isRefreshAllInFlight = false
     private var stateGeneration = 0
+    private var isDeletingLocalData = false
+    private var keyReadFailed = false
 
     public init(
         api: any GoAPIClient,
@@ -203,7 +205,7 @@ public final class GoScopeStore {
     /// A cadence tick refreshes only with a key, while awake and unpaused, and only when the
     /// tick's tolerance makes it due. The tolerance absorbs response latency from the prior tick.
     public var shouldAutoRefresh: Bool {
-        canRefresh && !isRefreshing && !isAsleep && isMeterTickDue
+        canRefresh && !isDeletingLocalData && !isRefreshing && !isAsleep && isMeterTickDue
     }
 
     /// Wake refreshes only when the last success is older than the meter cadence.
@@ -219,7 +221,7 @@ public final class GoScopeStore {
     }
 
     public var shouldAutoRefreshExport: Bool {
-        canRefreshExport && !isRefreshingExport && !isAsleep && isExportTickDue
+        canRefreshExport && !isDeletingLocalData && !isRefreshingExport && !isAsleep && isExportTickDue
     }
 
     public var shouldRefreshExportOnWake: Bool {
@@ -237,7 +239,7 @@ public final class GoScopeStore {
     }
 
     public var shouldAutoRefreshModelCatalog: Bool {
-        sessionKey != nil && !isAsleep && !isRefreshingModelCatalog && isModelCatalogDue
+        isSignedIn && !isDeletingLocalData && !isAsleep && !isRefreshingModelCatalog && isModelCatalogDue
     }
 
     public var exportStatus: HistoryStatus {
@@ -414,16 +416,22 @@ public final class GoScopeStore {
         keySuffix.map { "Key ending \($0)" }
     }
 
-    /// Whether the store has a usable session key. This is the state Settings
-    /// uses to choose the destructive action; `keySuffix` is display copy only.
+    /// Whether a key may be stored. A Keychain read failure still offers the
+    /// keyed deletion action so the user can remove an item GoScope could not
+    /// read; only an explicit missing value means no key is stored.
     public var hasStoredKey: Bool {
+        sessionKey != nil || keyReadFailed
+    }
+
+    /// Whether the store has a usable session key for network work.
+    public var isSignedIn: Bool {
         sessionKey != nil
     }
 
     /// The app's cadence timer runs only while signed in and awake. The app
     /// delegates the decision so the timer policy stays testable in Core.
     public var shouldRunMeterTimer: Bool {
-        hasStoredKey && !isAsleep
+        isSignedIn && !isAsleep && !isDeletingLocalData
     }
 
     // MARK: Intents
@@ -455,12 +463,15 @@ public final class GoScopeStore {
         do {
             key = try credentials.readKey()?
                 .trimmingCharacters(in: .whitespacesAndNewlines)
+            keyReadFailed = false
         } catch {
+            keyReadFailed = true
             connection = .notConnected
             return
         }
 
         guard let key, !key.isEmpty else {
+            keyReadFailed = false
             connection = .notConnected
             return
         }
@@ -502,6 +513,7 @@ public final class GoScopeStore {
 
     /// Refreshes the meter. Concurrent calls join the in-flight request.
     public func refresh() async {
+        guard !isDeletingLocalData else { return }
         if let refreshTask {
             await refreshTask.value
             return
@@ -555,6 +567,7 @@ public final class GoScopeStore {
     /// Fetches the usage export. Concurrent calls join the in-flight request.
     /// A failed export never deletes or replaces stored records.
     public func refreshExport() async {
+        guard !isDeletingLocalData else { return }
         if let exportRefreshTask {
             await exportRefreshTask.value
             return
@@ -592,6 +605,7 @@ public final class GoScopeStore {
     /// Fetches the public model catalog while a key is stored. The result is
     /// kept in memory; a failure leaves any previous catalog in place.
     public func refreshModelCatalog() async {
+        guard !isDeletingLocalData else { return }
         if let catalogRefreshTask {
             await catalogRefreshTask.value
             return
@@ -718,13 +732,16 @@ public final class GoScopeStore {
     ///
     /// Histories are deleted before the key so a failed delete cannot strand
     /// local data behind a Keychain item that is already gone. Any failure
-    /// leaves the app usable and sets `deletionFailure` for Settings to retry.
+    /// leaves the signed-in state and retained data in place, sets
+    /// `deletionFailure` for Settings to retry, and keeps the app usable.
     public func signOutAndDelete() async {
         deletionFailure = nil
+        isDeletingLocalData = true
+        defer { isDeletingLocalData = false }
+
         refreshTask?.cancel()
         exportRefreshTask?.cancel()
         catalogRefreshTask?.cancel()
-        stateGeneration += 1
 
         do {
             try await history.deleteAll()
@@ -750,9 +767,11 @@ public final class GoScopeStore {
             return
         }
 
+        stateGeneration += 1
         refreshTask = nil
         exportRefreshTask = nil
         catalogRefreshTask = nil
+        keyReadFailed = false
         preferences.lastCheckAt = nil
         preferences.lastCheckOutcome = nil
         preferences.lastSuccessAt = nil
@@ -805,6 +824,7 @@ public final class GoScopeStore {
     private func markKeyStored(_ key: String) {
         sessionKey = key
         keySuffix = String(key.suffix(4))
+        keyReadFailed = false
         deletionFailure = nil
     }
 
@@ -884,10 +904,10 @@ public final class GoScopeStore {
 
         do {
             let payload = try await api.usage(key: key)
-            guard generation == stateGeneration else { return }
+            guard generation == stateGeneration, !isDeletingLocalData else { return }
             await applyConnected(payload: payload, at: clock.now())
         } catch let error as APIError {
-            guard generation == stateGeneration else { return }
+            guard generation == stateGeneration, !isDeletingLocalData else { return }
             logFailure(error)
             let now = clock.now()
 
@@ -913,7 +933,7 @@ public final class GoScopeStore {
                 }
             }
         } catch {
-            guard generation == stateGeneration else { return }
+            guard generation == stateGeneration, !isDeletingLocalData else { return }
             log.log(.error, source: "meter", message: "transport")
             refreshFailure = .unreachable
             let now = clock.now()
@@ -946,14 +966,14 @@ public final class GoScopeStore {
 
         do {
             let catalog = try await api.modelCatalog()
-            guard generation == stateGeneration else { return }
+            guard generation == stateGeneration, !isDeletingLocalData else { return }
             modelCatalog = catalog
             log.log(.info, source: "catalog", message: "200, \(catalog.entries.count) models")
         } catch let error as APIError {
-            guard generation == stateGeneration else { return }
+            guard generation == stateGeneration, !isDeletingLocalData else { return }
             log.log(.error, source: "catalog", message: Self.code(for: error))
         } catch {
-            guard generation == stateGeneration else { return }
+            guard generation == stateGeneration, !isDeletingLocalData else { return }
             log.log(.error, source: "catalog", message: "transport")
         }
     }
@@ -969,7 +989,7 @@ public final class GoScopeStore {
 
         do {
             let export = try await api.usageExport(key: key)
-            guard generation == stateGeneration else { return }
+            guard generation == stateGeneration, !isDeletingLocalData else { return }
 
             let now = clock.now()
             let range = UsageRetention.fetchedRange(now: now)
@@ -992,7 +1012,7 @@ public final class GoScopeStore {
                 return
             }
 
-            guard generation == stateGeneration else { return }
+            guard generation == stateGeneration, !isDeletingLocalData else { return }
             lastExportAt = now
             preferences.lastExportAt = now
             exportPausedUntil = nil
@@ -1004,7 +1024,7 @@ public final class GoScopeStore {
                     + "\(export.records.count) records, \(export.skippedRows) skipped"
             )
         } catch let error as APIError {
-            guard generation == stateGeneration else { return }
+            guard generation == stateGeneration, !isDeletingLocalData else { return }
             logExportFailure(error)
             let now = clock.now()
 
@@ -1024,7 +1044,7 @@ public final class GoScopeStore {
                 exportFailure = .unusableResponse
             }
         } catch {
-            guard generation == stateGeneration else { return }
+            guard generation == stateGeneration, !isDeletingLocalData else { return }
             log.log(.error, source: "export", message: "transport")
             exportFailure = .unreachable
         }
