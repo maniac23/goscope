@@ -123,6 +123,7 @@ typography:
     letterSpacing: -0.02em
     fontFeature: "tnum"
 rounded:
+  shell: 18px
   panel: 12px
   control: 7px
   icon-target: 5px
@@ -140,12 +141,12 @@ components:
   panel:
     material: "{materials.panel}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.panel}"
+    rounded: "{rounded.shell}"
     width: 360px
   panel-dark:
     material: "{materials.panel}"
     textColor: "{colors.ink-dark}"
-    rounded: "{rounded.panel}"
+    rounded: "{rounded.shell}"
     width: 360px
   meter-cell:
     backgroundColor: "{colors.cell-empty}"
@@ -271,7 +272,7 @@ Colors: primary: signal-amber #FF9500; secondary: meter-blue #0A84FF; tertiary: 
 Chart accents: requests meter-blue; tokens chart-teal #009E96; peak fresh-green; selection chart-violet #6B4FD8; models blue/teal/violet/grey
 Fonts: -apple-system (display, headline, title, body, label, micro, metric, metric-hero, meter-readout)
 Spacing: gap 2px, micro 4px, tight 7px, base 9px, inset 14px, frame 16px, section 22px
-Radius: panel 12px, control 7px, icon-target 5px, cell 1px, pill 999px
+Radius: shell 18px, panel 12px, control 7px, icon-target 5px, cell 1px, pill 999px
 Elevation:
 - Window shadow — system-provided, outside the content, for app windows. The popover takes none: over the glass it reads as a hard dark edge, so the glass rim defines its shape.
 - Hairline — 0.5 pt at 13 % ink; separates sections inside the panel, never the panel edge.
@@ -332,8 +333,9 @@ glass controls may sit on the popover plane.
 ## Popover
 
 The menu bar popover is one 360 pt Liquid Glass plane with no drawn border or
-window shadow, and `Spacing.frame` (16 pt) side padding. Its height follows content; it never
-scrolls and never nests a second glass surface. Anatomy, in order:
+window shadow, 18 pt continuous corners, and `Spacing.frame` (16 pt) side
+padding. Its height follows content; it never scrolls and never nests a second
+glass surface. Anatomy, in order:
 
 1. Header: "GoScope", the live status dot and word, and the 28 pt Refresh button.
 2. An optional notice above the cards: refresh failure, rejected key, no usage

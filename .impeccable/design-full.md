@@ -123,6 +123,7 @@ typography:
     letterSpacing: -0.02em
     fontFeature: "tnum"
 rounded:
+  shell: 18px
   panel: 12px
   control: 7px
   icon-target: 5px
@@ -140,12 +141,12 @@ components:
   panel:
     material: "{materials.panel}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.panel}"
+    rounded: "{rounded.shell}"
     width: 360px
   panel-dark:
     material: "{materials.panel}"
     textColor: "{colors.ink-dark}"
-    rounded: "{rounded.panel}"
+    rounded: "{rounded.shell}"
     width: 360px
   meter-cell:
     backgroundColor: "{colors.cell-empty}"
@@ -490,9 +491,10 @@ glass controls may sit on the popover plane.
 
 ## Shapes
 
-Rounded rectangles, with radius scaled to the thing being rounded: 12 pt for the
-panel, 7 pt for buttons, notices, and the help inset, 5 pt for icon hit areas, 1 pt
-for meter cells, and a full pill for prototype chrome only.
+Rounded rectangles, with radius scaled to the thing being rounded: 18 pt for the
+popover shell, 12 pt for cards, 7 pt for buttons, notices, and the help inset,
+5 pt for icon hit areas, 1 pt for meter cells, and a full pill for prototype
+chrome only.
 
 The cell track is the only repeated geometry and the only element that reads as a
 scale. Status dots are 6 pt circles; the refreshing spinner is 9 pt. Nothing else is
@@ -500,7 +502,7 @@ circular or bevelled.
 
 ## Components
 
-**Popover panel.** A 360 pt regular Liquid Glass surface, 12 pt continuous corners,
+**Popover panel.** A 360 pt regular Liquid Glass surface, 18 pt continuous corners,
 no drawn border or window shadow, content-sized height. Dark and light are equal citizens. Its
 order is header, optional notice above the cards, three equal meter cards, the
 monthly forecast strip, and the footer. It never scrolls and never nests glass; if

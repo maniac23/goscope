@@ -222,6 +222,9 @@ enum Spacing {
 }
 
 enum Radius {
+    /// The popover shell stands alone against the desktop, so it takes a
+    /// rounder corner than the cards that sit inside it.
+    static let shell: CGFloat = 18
     static let panel: CGFloat = 12
     static let control: CGFloat = 7
     static let cell: CGFloat = 1
@@ -360,7 +363,7 @@ private struct PanelSurface: ViewModifier {
     @Environment(\.colorSchemeContrast) private var contrast
 
     private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
+        RoundedRectangle(cornerRadius: Radius.shell, style: .continuous)
     }
 
     /// Dark Mode tints the glass so the light ink keeps its contrast over a
