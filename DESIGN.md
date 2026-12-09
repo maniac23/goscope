@@ -262,6 +262,7 @@ Elevation:
 - Hierarchy is ink and size, not elevation.
 Don't:
 - Don't put a percentage in the menu bar label.
+- Don't add a dot, badge, or percentage to the menu bar mark; the counter is its only coloured part.
 - Don't merge meter percentages with export dollars into one claimed number.
 - Don't show a time-to-limit date; show a range and a confidence word.
 - Don't add a status accent beyond Signal Amber and Fresh Green, an illustration, or a gradient outside the Overview allowance wash and cell sheen.
@@ -278,6 +279,7 @@ Do:
 - Do draw the forecast on the same 5 % scale as the value, as amber cells with a translucent fill and a 1 pt outline.
 - Do keep Signal Amber for attention and the monthly window only.
 - Do pair every colour with a word; no state is colour-only.
+- Do draw the menu bar mark as the OpenCode-family O (4:5, quarter-width stroke): its counter carries the warning tone, and its ink is the system label colour.
 - Do use system materials, system type, SF Symbols, and stock control shapes.
 - Do use `panelSurface()` for the single popover glass plane; let standard macOS 26 controls adopt Liquid Glass on their own.
 - Do use `PrimaryActionButton` for primary actions; it applies prominent system glass with the meter tint.

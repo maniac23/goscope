@@ -712,6 +712,7 @@ date.
 - Do draw the forecast on the same 5 % scale as the value, as amber cells with a translucent fill and a 1 pt outline.
 - Do keep Signal Amber for attention and the monthly window only.
 - Do pair every colour with a word; no state is colour-only.
+- Do draw the menu bar mark as the OpenCode-family O (4:5, quarter-width stroke): its counter carries the warning tone, and its ink is the system label colour.
 - Do use Liquid Glass for the popover shell, system type, SF Symbols, and stock control shapes.
 - Do keep meter tracks, notices, forecast insets, and Settings data cards on tonal fills.
 - Do keep every animation to transform and opacity, and honour Reduce Motion.
@@ -721,6 +722,7 @@ date.
 - Do keep the selected bar violet with an ink halo, and say "selected" in accessibility, so selection never depends on colour alone.
 - Don't apply custom glass to meter tracks, notices, forecast insets, Settings data cards, or nest custom glass surfaces.
 - Don't put a percentage in the menu bar label.
+- Don't add a dot, badge, or percentage to the menu bar mark; the counter is its only coloured part.
 - Don't merge meter percentages with export dollars into one claimed number.
 - Don't show a time-to-limit date; show a range and a confidence word.
 - Don't add a status accent beyond Signal Amber and Fresh Green, an illustration, or a gradient outside the Overview allowance wash and cell sheen.
