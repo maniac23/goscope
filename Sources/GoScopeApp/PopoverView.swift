@@ -253,36 +253,40 @@ struct PopoverView: View {
     /// The forecast strip under the cards: a hairline, the title and
     /// confidence, the headline, and the explanation when it adds detail.
     private func forecastView(_ forecast: MonthlyForecastDisplay) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.gap) {
+        VStack(alignment: .leading, spacing: Spacing.none) {
             Rectangle()
                 .fill(Palette.separator)
                 .frame(height: SurfaceMetrics.borderWidth)
                 .accessibilityHidden(true)
 
-            HStack(alignment: .firstTextBaseline, spacing: Spacing.base) {
-                Text(forecast.title)
-                    .font(.gsMicro)
-                    .foregroundStyle(Palette.inkSecondary)
-                    .lineLimit(1)
-                Spacer(minLength: 0)
-                if let annotation = forecast.annotation {
-                    Text(annotation)
-                        .font(.gsLabel)
+            VStack(alignment: .leading, spacing: Spacing.tight) {
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.base) {
+                    Text(forecast.title)
+                        .font(.gsMicro)
                         .foregroundStyle(Palette.inkSecondary)
                         .lineLimit(1)
+                    Spacer(minLength: 0)
+                    if let annotation = forecast.annotation {
+                        Text(annotation)
+                            .font(.gsLabel)
+                            .foregroundStyle(Palette.inkSecondary)
+                            .lineLimit(1)
+                    }
                 }
-            }
 
-            Text(forecast.headline)
-                .font(.gsBody)
-                .foregroundStyle(Palette.ink)
-                .fixedSize(horizontal: false, vertical: true)
+                Text(forecast.headline)
+                    .font(.gsBody)
+                    .foregroundStyle(Palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.top, Spacing.tight)
 
             if forecast.detail != forecast.annotation {
                 Text(forecast.detail)
                     .font(.gsLabel)
                     .foregroundStyle(Palette.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, Spacing.gap)
             }
         }
         .accessibilityElement(children: .combine)
