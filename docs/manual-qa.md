@@ -548,10 +548,13 @@ long-range, Reduce Motion, and VoiceOver checks remain human-only:
 - `./scripts/check.sh` passed: 257 Core tests, the design-token, design-doc,
   test-seam, and UI-token lints, the signed build, and the sandbox,
   network-client, `LSUIElement`, and macOS 26 assertions.
-- `./scripts/qa-ui.sh` exited 2 with **SKIP (environment)**: GoScope exposed
-  0 menu bars to System Events in this session, so the status item, popover,
-  and Settings path were not driven. No app failure was observed. The
-  human-only checks above still need an unlocked interactive desktop.
+- `./scripts/qa-ui.sh` initially exited 2 with **SKIP (environment)**: GoScope
+  exposed 0 menu bars to System Events in that session. On rerun it passed:
+  status item, popover width 360, forecast label state, Settings main window,
+  Edit menu, UIElement, key field focus, paste enabling Add, Cancel closing,
+  dashboard main window, regular activation round trip, sidebar destinations,
+  and sidebar collapse/restore. It did not submit a key. The human-only checks
+  above still need an unlocked interactive desktop.
 
 ## Findings from the #34 QA run
 
