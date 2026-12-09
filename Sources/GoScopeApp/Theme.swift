@@ -79,6 +79,17 @@ enum Palette {
         lightAlpha: 0.22,
         darkAlpha: 0.34
     )
+    /// The popover glass tint. Dark Mode needs a darker plane so the light ink
+    /// stays legible over a bright wallpaper behind the window; Light Mode
+    /// takes none. Increase Contrast deepens it further.
+    static let panelTint = adaptive(light: 0x000000, dark: 0x000000, lightAlpha: 0, darkAlpha: 0.45)
+    static let panelTintIncreased = adaptive(
+        light: 0x000000,
+        dark: 0x000000,
+        lightAlpha: 0,
+        darkAlpha: 0.68
+    )
+
     static let noticeAmberBackground = Color(nsColor: rgb(0xFF9500, 0.12))
     static let noticeAmberInk = Color(nsColor: rgb(0x8A5300))
     static let noticeRedBackground = Color(nsColor: rgb(0xFF3B30, 0.10))
@@ -346,14 +357,22 @@ enum ForecastMetrics {
 }
 
 private struct PanelSurface: ViewModifier {
+    @Environment(\.colorSchemeContrast) private var contrast
+
     private var shape: RoundedRectangle {
         RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
+    }
+
+    /// Dark Mode tints the glass so the light ink keeps its contrast over a
+    /// bright wallpaper, where plain glass would sample too much light.
+    private var glass: Glass {
+        .regular.tint(contrast == .increased ? Palette.panelTintIncreased : Palette.panelTint)
     }
 
     func body(content: Content) -> some View {
         content
             .clipShape(shape)
-            .glassEffect(.regular, in: shape)
+            .glassEffect(glass, in: shape)
     }
 }
 

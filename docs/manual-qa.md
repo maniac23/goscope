@@ -72,6 +72,7 @@ The popover shell is the single Liquid Glass plane. These checks need a human
 eye on a macOS 26 display.
 
 - [x] The popover shell samples the desktop and stays legible in light and dark appearance.
+- [ ] In Dark Mode over a light wallpaper, the popover glass reads dark enough that the title, labels, and values stay legible; Light Mode over the same wallpaper keeps the untinted glass.
 - [x] Meter tracks, notices, and the forecast inset stay tonal; no nested glass.
 - [x] Reduce Transparency leaves the popover readable and its glass edge visible without a drawn border.
 - [x] Increase Contrast strengthens text and borders without washing out the meter.

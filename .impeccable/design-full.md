@@ -52,8 +52,11 @@ colors:
   notice-amber-ink: "#8A5300"
   notice-red-bg: "rgba(255, 59, 48, 0.10)"
   notice-red-ink: "#B3261E"
+  panel-tint: "rgba(0, 0, 0, 0)"
+  panel-tint-dark: "rgba(0, 0, 0, 0.45)"
+  panel-tint-increased-dark: "rgba(0, 0, 0, 0.68)"
 materials:
-  panel: "regular Liquid Glass"
+  panel: "regular Liquid Glass, dark-tinted in Dark Mode"
   panel-border-width: 0.5px
 typography:
   display:
@@ -356,7 +359,8 @@ wrong.
 ### Neutral — Frosted Graphite
 
 The ground is a regular Liquid Glass plane: the desktop shows through with the
-system's blur, saturation, and edge treatment. Ink is `#1D1D1F` (dark `#F5F5F7`);
+system's blur, saturation, and edge treatment. In Dark Mode the glass carries a
+black tint so the light ink stays legible over a bright wallpaper. Ink is `#1D1D1F` (dark `#F5F5F7`);
 secondary ink is `#6E6E73` (dark 60 % white). Separators sit at 13 % ink, empty
 cells at 14 %, and inset fields at a 10 % neutral fill.
 
@@ -477,8 +481,10 @@ custom glass. Primary actions use `PrimaryActionButton`, which applies the
 prominent glass style with the meter fill as its tint. Meter cards, tracks,
 notices, and the forecast strip stay tonal on the plane.
 
-Glass must stay legible under Reduce Transparency, Increase Contrast, and both
-appearances. State is always carried by ink and words, never by translucency
+Dark Mode tints the shell glass (45 % black, deepened under Increase Contrast)
+so the light ink keeps its contrast over a bright wallpaper; Light Mode takes no
+tint. Glass must stay legible under Reduce Transparency, Increase Contrast, and
+both appearances. State is always carried by ink and words, never by translucency
 alone. Never nest custom glass surfaces or use glass to separate rows; system
 glass controls may sit on the popover plane.
 
