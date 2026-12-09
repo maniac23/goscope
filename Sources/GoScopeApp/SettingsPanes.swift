@@ -561,6 +561,9 @@ struct AboutSettingsPane: View {
                         Text("Version \(AppIdentity.version) (\(AppIdentity.build))")
                             .font(.gsLabel)
                             .foregroundStyle(Palette.inkSecondary)
+                        Text("by \(AppIdentity.author)")
+                            .font(.gsLabel)
+                            .foregroundStyle(Palette.inkSecondary)
                     }
                 }
                 .padding(.vertical, Spacing.micro)

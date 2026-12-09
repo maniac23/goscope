@@ -39,7 +39,7 @@ public protocol GoAPIClient: Sendable {
 /// The real OpenCode Go client. It sends only GET requests, over HTTPS, to
 /// `OpenCodeEndpoint`, and never accepts a caller-supplied base URL.
 public struct OpenCodeGoClient: GoAPIClient {
-    public static let userAgent = "GoScope/0.1.0"
+    public static let userAgent = "GoScope/1.0.0"
 
     private let transport: any HTTPTransport
     private let parser: MeterParser

@@ -68,7 +68,8 @@ clean-up steps.
 Bundle identifier `io.github.maniac23.goscope`; Keychain service
 `io.github.maniac23.goscope`, account `opencode-go-api-key`; SwiftData
 configuration `GoScope`, store `GoScope.store`. The build is sandboxed with the
-network-client entitlement and ad-hoc signed, per ADR 0003.
+network-client entitlement and ad-hoc signed, per ADR 0003. Author:
+Mikhail Tukai.
 
 ## License
 
