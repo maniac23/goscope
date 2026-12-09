@@ -622,10 +622,12 @@ long-range, Reduce Motion, and VoiceOver checks remain human-only:
 - `./scripts/check.sh` passed: 283 Core and Data tests, the design-token,
   design-doc, test-seam, and UI-token lints, the signed build, and the sandbox,
   network-client, `LSUIElement`, and macOS 26 assertions.
-- `./scripts/qa-ui.sh` exited 2 with **SKIP (environment)**: GoScope exposed
-  1 menu bar to System Events, so the status item was not reachable. This is not
-  a product failure; the status-item checks above still need an unlocked
-  interactive desktop.
+- `./scripts/qa-ui.sh` exited 2 with **SKIP (environment)** on the first run:
+  GoScope exposed 1 menu bar to System Events, so the status item was not
+  reachable. That is not a product failure. A rerun on an unlocked desktop
+  passed: status item, popover width 360, forecast label, Settings, Edit menu,
+  `UIElement`, delete confirmation, key-field focus, paste, Cancel, dashboard,
+  activation round trip, sidebar destinations, and collapse/restore.
 - The O mark was rendered through `StatusItemImageFactory` at 8× in Light and
   Dark for fine, amber, red, and grey, and inspected: the frame and lower
   two-thirds counter follow the spec, the fine state is ink-only with the faint
