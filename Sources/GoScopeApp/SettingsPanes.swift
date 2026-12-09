@@ -436,7 +436,17 @@ struct DataSettingsPane: View {
                 .accessibilityLabel(deleteButtonTitle)
                 .accessibilityIdentifier("delete-local-data")
             } footer: {
-                Text(deletion.footer)
+                VStack(alignment: .leading, spacing: Spacing.gap) {
+                    Text(deletion.footer)
+
+                    if let failure = store.deletionFailure {
+                        Text(failure.message)
+                            .font(.gsLabel)
+                            .foregroundStyle(Palette.red)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("delete-local-data-failure")
+                    }
+                }
             }
         }
         .formStyle(.grouped)

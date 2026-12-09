@@ -165,6 +165,101 @@ struct DeletionTests {
         #expect(!store.shouldAutoRefreshModelCatalog)
     }
 
+    @Test("a failed history delete surfaces a retry and keeps the key")
+    func failedHistoryDeleteKeepsKey() async {
+        let clock = ManualClock(Builders.historyNow)
+        let credentials = FakeCredentialStore(storedKey: Self.key)
+        let history = InMemoryMeterReadingStore([
+            Builders.reading(observedAt: clock.now().addingTimeInterval(-3_600)),
+        ])
+        let usageHistory = InMemoryUsageRecordStore([
+            Builders.usageRecord(day: "2026-12-03"),
+        ])
+        let preferences = Self.preferences(now: clock.now())
+        let store = StoreFactory.make(
+            transport: .fixtureService(),
+            credentials: credentials,
+            preferences: preferences,
+            history: history,
+            usageHistory: usageHistory,
+            clock: clock
+        )
+
+        await store.start()
+        await history.failDeletes()
+        await store.signOutAndDelete()
+
+        #expect(store.deletionFailure == .meterHistory)
+        #expect(store.deletionFailure?.message == DataDeletionPresentation.failureMessage)
+        #expect(credentials.storedKey == Self.key)
+        #expect(credentials.deleteCount == 0)
+        #expect(await history.snapshot().isEmpty == false)
+        #expect(await usageHistory.snapshot().isEmpty == false)
+        #expect(store.connection == .connected)
+        #expect(store.hasStoredKey)
+        #expect(store.currentReading != nil)
+        #expect(preferences.lastCheckAt != nil)
+        #expect(store.lastCheckAt != nil)
+
+        await history.clearDeleteFailure()
+        await store.signOutAndDelete()
+
+        #expect(store.deletionFailure == nil)
+        #expect(credentials.storedKey == nil)
+        #expect(credentials.deleteCount == 1)
+        #expect(await history.snapshot().isEmpty)
+        #expect(await usageHistory.snapshot().isEmpty)
+        #expect(store.connection == .notConnected)
+        #expect(preferences.lastCheckAt == nil)
+    }
+
+    @Test("a failed key delete surfaces a retry and keeps the signed-in state")
+    func failedKeyDeleteKeepsSignedInState() async {
+        let clock = ManualClock(Builders.historyNow)
+        let credentials = FakeCredentialStore(storedKey: Self.key)
+        let history = InMemoryMeterReadingStore([
+            Builders.reading(observedAt: clock.now().addingTimeInterval(-3_600)),
+        ])
+        let usageHistory = InMemoryUsageRecordStore([
+            Builders.usageRecord(day: "2026-12-03"),
+        ])
+        let preferences = Self.preferences(now: clock.now())
+        let store = StoreFactory.make(
+            transport: .fixtureService(),
+            credentials: credentials,
+            preferences: preferences,
+            history: history,
+            usageHistory: usageHistory,
+            clock: clock
+        )
+
+        await store.start()
+        credentials.deleteError = HistoryFailure.delete
+        await store.signOutAndDelete()
+
+        #expect(store.deletionFailure == .keychain)
+        #expect(credentials.storedKey == Self.key)
+        #expect(credentials.deleteCount == 0)
+        #expect(await history.snapshot().isEmpty)
+        #expect(await usageHistory.snapshot().isEmpty)
+        #expect(store.connection == .connected)
+        #expect(store.hasStoredKey)
+        #expect(store.shouldRunMeterTimer)
+        #expect(store.currentReading != nil)
+        #expect(preferences.lastCheckAt != nil)
+        #expect(store.lastCheckAt != nil)
+
+        credentials.deleteError = nil
+        await store.signOutAndDelete()
+
+        #expect(store.deletionFailure == nil)
+        #expect(credentials.storedKey == nil)
+        #expect(credentials.deleteCount == 1)
+        #expect(store.connection == .notConnected)
+        #expect(!store.hasStoredKey)
+        #expect(preferences.lastCheckAt == nil)
+    }
+
     @Test("the cadence timer runs only with a key and while awake")
     func meterTimerPolicy() async {
         let clock = ManualClock(Builders.historyNow)

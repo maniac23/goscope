@@ -36,6 +36,11 @@ using terms from application "System Events"
         end try
         if resultText is "" then
             try
+                set resultText to value of attribute "AXAttributedDescription" of element
+            end try
+        end if
+        if resultText is "" then
+            try
                 set resultText to value of attribute "AXValue" of element
             end try
         end if
@@ -46,6 +51,41 @@ using terms from application "System Events"
         end if
         return resultText
     end accessibleText
+
+    on findButton(root, buttonTitle)
+        try
+            if role of root is "AXButton" and my accessibleText(root) is buttonTitle then
+                return root
+            end if
+        end try
+
+        try
+            repeat with child in UI elements of root
+                set found to my findButton(child, buttonTitle)
+                if found is not missing value then return found
+            end repeat
+        end try
+
+        return missing value
+    end findButton
+
+    on collectText(root)
+        set resultText to ""
+        try
+            set resultText to my accessibleText(root)
+        end try
+
+        try
+            repeat with child in UI elements of root
+                set childText to my collectText(child)
+                if childText is not "" then
+                    set resultText to resultText & " " & childText
+                end if
+            end repeat
+        end try
+
+        return resultText
+    end collectText
 end using terms from
 
 on hasDigit(theText)
@@ -65,6 +105,7 @@ set trigger to missing value
 set offlineButton to missing value
 set dashboardWindow to missing value
 set forecastCheck to "no forecast displayed"
+set dataCheck to "no data deletion check"
 set oldClipboard to the clipboard
 
 tell application "System Events"
@@ -171,6 +212,100 @@ tell application "System Events"
 
         set appInfo to do shell script "lsappinfo info -app GoScope"
         if appInfo does not contain "type=\"UIElement\"" then error "GoScope is not UIElement while Settings is open"
+
+        -- The Data pane owns the one destructive action. Exercise the alert
+        -- without confirming: Cancel is the default, so Return must dismiss it
+        -- and leave the stored key in place.
+        set dataTab to my waitForIdentifier(settingsWindow, "settings-tab-data", 30)
+        if dataTab is missing value then error "Settings Data tab not found"
+        set dataRow to dataTab
+        repeat 6 times
+            try
+                set dataRow to value of attribute "AXParent" of dataRow
+                if (value of attribute "AXRole" of dataRow) is "AXRow" then exit repeat
+            end try
+        end repeat
+        try
+            set value of attribute "AXSelected" of dataRow to true
+        on error
+            click dataTab
+        end try
+
+        set deleteButton to my waitForIdentifier(settingsWindow, "delete-local-data", 30)
+        if deleteButton is missing value then error "Settings delete button not found"
+
+        click deleteButton
+
+        set deletionSheet to missing value
+        repeat 30 times
+            delay 0.2
+            try
+                if (count of sheets of settingsWindow) > 0 then
+                    set deletionSheet to sheet 1 of settingsWindow
+                    exit repeat
+                end if
+            end try
+        end repeat
+        if deletionSheet is missing value then error "delete confirmation sheet did not open"
+
+        set sheetText to my collectText(deletionSheet)
+        if sheetText does not contain "delete all local data" then
+            error "delete confirmation title missing: " & sheetText
+        end if
+        if sheetText does not contain "account and preferences are unchanged" then
+            error "delete confirmation message is missing the account/preferences note: " & sheetText
+        end if
+        if sheetText does not contain "undone" then
+            error "delete confirmation message is missing irreversibility: " & sheetText
+        end if
+
+        set defaultButton to missing value
+        try
+            set defaultButton to value of attribute "AXDefaultButton" of deletionSheet
+        end try
+        if defaultButton is missing value then
+            try
+                set defaultButton to value of attribute "AXDefaultButton" of settingsWindow
+            end try
+        end if
+        if defaultButton is missing value then error "delete confirmation has no default button"
+        set defaultButtonText to my accessibleText(defaultButton)
+        if defaultButtonText is not "Cancel" then
+            error "delete confirmation default button is " & defaultButtonText
+        end if
+
+        if my findButton(deletionSheet, "Cancel") is missing value then
+            error "delete confirmation Cancel button not found"
+        end if
+        if my findButton(deletionSheet, "Sign Out and Delete") is missing value and my findButton(deletionSheet, "Delete All Local Data") is missing value then
+            error "delete confirmation action button not found"
+        end if
+
+        keystroke return
+        repeat 30 times
+            delay 0.1
+            if (count of sheets of settingsWindow) is 0 then exit repeat
+        end repeat
+        if (count of sheets of settingsWindow) > 0 then
+            error "delete confirmation did not dismiss on Return"
+        end if
+
+        set dataCheck to "Data delete confirmation exposes copy and dismisses with default Cancel"
+        set connectionTab to my waitForIdentifier(settingsWindow, "settings-tab-connection", 30)
+        if connectionTab is missing value then error "Settings Connection tab not found"
+        set connectionRow to connectionTab
+        repeat 6 times
+            try
+                set connectionRow to value of attribute "AXParent" of connectionRow
+                if (value of attribute "AXRole" of connectionRow) is "AXRow" then exit repeat
+            end try
+        end repeat
+        try
+            set value of attribute "AXSelected" of connectionRow to true
+        on error
+            click connectionTab
+        end try
+        delay 0.5
 
         -- Wait for the connection state to expose key entry, or reuse it if it
         -- is already open from an earlier failed attempt.
@@ -361,6 +496,6 @@ tell application "System Events"
         end repeat
         if not statusStillThere then error "status item disappeared after closing the dashboard"
 
-        return "PASS status item, popover width 360, " & forecastCheck & ", Settings main window, Edit menu, UIElement, key field focus, paste enables Add, Cancel closes, dashboard main window, regular activation round trip, sidebar destinations, sidebar collapse and restore. No key submitted."
+        return "PASS status item, popover width 360, " & forecastCheck & ", Settings main window, Edit menu, UIElement, " & dataCheck & ", key field focus, paste enables Add, Cancel closes, dashboard main window, regular activation round trip, sidebar destinations, sidebar collapse and restore. No key submitted."
     end tell
 end tell

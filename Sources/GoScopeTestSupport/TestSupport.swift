@@ -73,6 +73,7 @@ public final class FakeCredentialStore: CredentialStore {
     public var saveCount = 0
     public var deleteCount = 0
     public var readError: Error?
+    public var deleteError: Error?
 
     public init(storedKey: String? = nil) {
         self.storedKey = storedKey
@@ -89,6 +90,7 @@ public final class FakeCredentialStore: CredentialStore {
     }
 
     public func deleteKey() throws {
+        if let deleteError { throw deleteError }
         storedKey = nil
         deleteCount += 1
     }
@@ -192,11 +194,13 @@ public final class RecordingLogSink: LogSink, @unchecked Sendable {
 
 public enum HistoryFailure: Error {
     case save
+    case delete
 }
 
 public actor InMemoryMeterReadingStore: MeterReadingStore {
     private var readings: [MeterReading] = []
     private var saveFailure: (any Error)?
+    private var deleteFailure: (any Error)?
     public private(set) var pruneCount = 0
 
     public init(_ readings: [MeterReading] = []) {
@@ -205,6 +209,14 @@ public actor InMemoryMeterReadingStore: MeterReadingStore {
 
     public func failSaves() {
         saveFailure = HistoryFailure.save
+    }
+
+    public func failDeletes() {
+        deleteFailure = HistoryFailure.delete
+    }
+
+    public func clearDeleteFailure() {
+        deleteFailure = nil
     }
 
     public func save(_ reading: MeterReading) async throws {
@@ -231,6 +243,7 @@ public actor InMemoryMeterReadingStore: MeterReadingStore {
     }
 
     public func deleteAll() async throws {
+        if let deleteFailure { throw deleteFailure }
         readings.removeAll()
     }
 
@@ -245,6 +258,7 @@ public actor InMemoryUsageRecordStore: UsageRecordStore {
     public private(set) var pruneCount = 0
     public private(set) var deleteCount = 0
     private var writeFailure: (any Error)?
+    private var deleteFailure: (any Error)?
 
     public init(_ records: [UsageRecord] = []) {
         stored = records
@@ -252,6 +266,14 @@ public actor InMemoryUsageRecordStore: UsageRecordStore {
 
     public func failWrites() {
         writeFailure = HistoryFailure.save
+    }
+
+    public func failDeletes() {
+        deleteFailure = HistoryFailure.delete
+    }
+
+    public func clearDeleteFailure() {
+        deleteFailure = nil
     }
 
     public func records(from start: Date, through end: Date) async throws -> [UsageRecord] {
@@ -277,6 +299,7 @@ public actor InMemoryUsageRecordStore: UsageRecordStore {
     }
 
     public func deleteAll() async throws {
+        if let deleteFailure { throw deleteFailure }
         deleteCount += 1
         stored.removeAll()
     }

@@ -13,6 +13,12 @@ human-only checks: real sleep/wake, real OpenCode Go responses, Keychain
 prompts, login-item registration and approval, privacy inspection, and the
 Liquid Glass appearance checks.
 
+Accessibility-tree inspection is not a VoiceOver pass. Leave VoiceOver boxes
+unchecked unless VoiceOver was actually enabled and driven. Launch manual runs
+with `open -n GoScope.app` or `./scripts/qa-ui.sh`; a directly spawned
+`GoScope.app/Contents/MacOS/GoScope` can come up without a CGS connection or a
+menu bar in an automation session.
+
 ## Staging limits and errors
 
 The live API returns whatever the account is doing, so a 403, a near-limit or
@@ -113,8 +119,9 @@ human-only.
 ## Delete local data (#41)
 
 Core tests cover deletion and preference retention, including the keyless action
-copy, in-flight refresh cancellation, relaunch, and no network requests after
-deletion. The alert’s default button and VoiceOver-visible text are human-only.
+copy, in-flight refresh cancellation, relaunch, no network requests after
+deletion, and retryable storage failures. The alert’s default button and
+VoiceOver-visible text are human-only.
 
 - [x] With a stored key, Data shows **Sign Out and Delete…** and the footer says
   it removes the key and all history.

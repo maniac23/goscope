@@ -62,6 +62,9 @@ public enum SettingsPresentation {
 public struct DataDeletionPresentation: Equatable, Sendable {
     public let hasKey: Bool
 
+    public static let failureMessage =
+        "GoScope couldn’t remove all local data. Try again."
+
     public init(hasKey: Bool) {
         self.hasKey = hasKey
     }
@@ -91,5 +94,17 @@ public struct DataDeletionPresentation: Equatable, Sendable {
         }
         return "All local history is removed from this Mac. No API key is stored. "
             + "Your OpenCode Go account and preferences are unchanged. This can’t be undone."
+    }
+}
+
+/// A local store that could not be cleared. The app stays usable so the user can
+/// retry instead of presenting a deleted state over data that is still there.
+public enum DataDeletionFailure: Equatable, Sendable {
+    case keychain
+    case meterHistory
+    case usageHistory
+
+    public var message: String {
+        DataDeletionPresentation.failureMessage
     }
 }

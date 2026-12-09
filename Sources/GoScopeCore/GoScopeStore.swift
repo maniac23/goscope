@@ -28,6 +28,7 @@ public final class GoScopeStore {
     /// back to export-only data rather than inventing metadata.
     public private(set) var modelCatalog: ModelCatalog?
     public private(set) var isRefreshingModelCatalog = false
+    public private(set) var deletionFailure: DataDeletionFailure?
 
     private let api: any GoAPIClient
     private let credentials: any CredentialStore
@@ -714,19 +715,44 @@ public final class GoScopeStore {
     /// refresh timestamps. Retained preferences (appearance, launch at login,
     /// window frame, and selected destination) live outside this method's scope
     /// and stay untouched.
+    ///
+    /// Histories are deleted before the key so a failed delete cannot strand
+    /// local data behind a Keychain item that is already gone. Any failure
+    /// leaves the app usable and sets `deletionFailure` for Settings to retry.
     public func signOutAndDelete() async {
+        deletionFailure = nil
         refreshTask?.cancel()
         exportRefreshTask?.cancel()
         catalogRefreshTask?.cancel()
+        stateGeneration += 1
+
+        do {
+            try await history.deleteAll()
+        } catch {
+            log.log(.error, source: "history", message: "delete failed")
+            deletionFailure = .meterHistory
+            return
+        }
+
+        do {
+            try await usageHistory.deleteAll()
+        } catch {
+            log.log(.error, source: "usage", message: "delete failed")
+            deletionFailure = .usageHistory
+            return
+        }
+
+        do {
+            try credentials.deleteKey()
+        } catch {
+            log.log(.error, source: "keychain", message: "delete failed")
+            deletionFailure = .keychain
+            return
+        }
+
         refreshTask = nil
         exportRefreshTask = nil
         catalogRefreshTask = nil
-        stateGeneration += 1
-
-        try? credentials.deleteKey()
-        try? await history.deleteAll()
-        try? await usageHistory.deleteAll()
-
         preferences.lastCheckAt = nil
         preferences.lastCheckOutcome = nil
         preferences.lastSuccessAt = nil
@@ -779,6 +805,7 @@ public final class GoScopeStore {
     private func markKeyStored(_ key: String) {
         sessionKey = key
         keySuffix = String(key.suffix(4))
+        deletionFailure = nil
     }
 
     private func applyConnected(payload: MeterPayload, at now: Date) async {

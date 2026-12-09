@@ -11,4 +11,15 @@ if [[ -n "$matches" ]]; then
   exit 1
 fi
 
-echo "lint-tests passed: tests use HTTPStub.response"
+# Endpoint routing belongs to GoScopeTestSupport too. A test-local transport
+# factory copied into a new suite drifts from the meter/export/catalog fixture.
+matches="$(grep -RInE \
+  'func[[:space:]]+[A-Za-z0-9_]+[[:space:]]*\([^)]*\)[^{]*->[[:space:]]*StubHTTPTransport' \
+  Tests --include='*.swift' || true)"
+if [[ -n "$matches" ]]; then
+  echo "lint-tests: use StubHTTPTransport.fixtureService() or a shared helper in GoScopeTestSupport instead of a test-local transport factory" >&2
+  echo "$matches" >&2
+  exit 1
+fi
+
+echo "lint-tests passed: tests use the shared HTTP response and transport seams"

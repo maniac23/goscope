@@ -48,6 +48,26 @@ Orientation before opening a large file. Paths are from the repo root.
 | Login-item status, install guard, and Startup copy | `Sources/GoScopeCore/LoginItem.swift` |
 | Observable store and refresh policy | `Sources/GoScopeCore/GoScopeStore.swift` |
 
+## Store lifecycle
+
+`GoScopeStore` is the one observable state owner. Jump by these seams instead of
+reading the whole file:
+
+- Intents: `start`, `handleTick`, `refresh`, `refreshExport`,
+  `refreshModelCatalogIfNeeded`, `refreshAll`, `systemWillSleep`,
+  `systemDidWake`, `signOutAndDelete`.
+- Refresh tasks: `refreshTask`, `exportRefreshTask`, and `catalogRefreshTask`
+  are single-flight; `stateGeneration` drops results from work cancelled by a
+  sign-out.
+- Policy: `shouldAutoRefresh`, `shouldAutoRefreshExport`,
+  `shouldAutoRefreshModelCatalog`, `shouldRunMeterTimer`, and
+  `isModelCatalogDue`. The catalog needs a stored key.
+- Deletion: `signOutAndDelete` deletes both histories before the Keychain item,
+  clears stored timestamps on success, and leaves `deletionFailure` for a
+  retryable failure.
+- The `MeterCadence` timer lives in `Sources/GoScopeApp/AppDelegate.swift`, not
+  the store. The app starts and stops it from `shouldRunMeterTimer`.
+
 ## Visual tokens
 
 Read `DESIGN.md` first; its frontmatter is normative. `Sources/GoScopeApp/Theme.swift`

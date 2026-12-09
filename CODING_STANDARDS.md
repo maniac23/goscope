@@ -69,6 +69,9 @@ local switches or `Date()` in the view.
   fixtures. Log status codes and state names only.
 - Thresholds, cadence, retention, and endpoint URLs have one source of truth in
   Core.
+- A failed local-data deletion surfaces a retryable error and does not reset the
+  app to the deleted state. Delete the Keychain item only after both histories
+  succeed, and cover the failure with a throwing fake.
 
 ## Review
 
