@@ -1,35 +1,48 @@
 import AppKit
 import GoScopeCore
 
-/// Draws the menu-bar icon. The warning dot is the only coloured part, and the
-/// label comes from `StatusItemPresentation`, so colour never carries a state
-/// on its own.
+/// Draws the menu-bar mark: the OpenCode O, whose counter carries the warning
+/// tone. The label comes from `StatusItemPresentation`, so colour never carries
+/// a state on its own.
 enum StatusItemImageFactory {
     static let size = NSSize(width: 20, height: 18)
-    static let dotRect = NSRect(x: 13, y: 1, width: 5, height: 5)
+
+    /// The O is 4:5 with a quarter-width stroke; the box is centred in 20 × 18.
+    private static let mark = NSRect(x: 3.44, y: 0.8, width: 13.12, height: 16.4)
+    private static let stroke: CGFloat = 3.28
+    private static let counter = NSRect(x: 6.72, y: 4.08, width: 6.56, height: 9.84)
+    /// The counter's lower two-thirds.
+    private static let shade = NSRect(
+        x: counter.minX,
+        y: counter.minY,
+        width: counter.width,
+        height: counter.height * 2 / 3
+    )
 
     static func make(tone: WarningTone?) -> NSImage {
         let image = NSImage(size: size, flipped: false) { _ in
-            let configuration = NSImage.SymbolConfiguration(pointSize: 14, weight: .regular)
-            let symbol = (NSImage(
-                systemSymbolName: "chart.bar.fill",
-                accessibilityDescription: nil
-            ) ?? NSImage(
-                systemSymbolName: "chart.bar",
-                accessibilityDescription: nil
-            ))?.withSymbolConfiguration(
-                configuration.applying(NSImage.SymbolConfiguration(paletteColors: [.labelColor]))
-            )
+            let ink = NSColor.labelColor
 
-            symbol?.draw(in: NSRect(x: 1, y: 1, width: 16, height: 16))
-
-            if let tone {
-                tone.nsColor.setFill()
-                NSBezierPath(ovalIn: dotRect).fill()
+            ink.setFill()
+            for rect in frameRects {
+                NSBezierPath(rect: rect).fill()
             }
+
+            (tone?.nsColor ?? ink.withAlphaComponent(0.24)).setFill()
+            NSBezierPath(rect: shade).fill()
             return true
         }
         image.isTemplate = tone == nil
         return image
+    }
+
+    /// Four rects, not a ring, so the counter stays open.
+    private static var frameRects: [NSRect] {
+        [
+            NSRect(x: mark.minX, y: mark.maxY - stroke, width: mark.width, height: stroke),
+            NSRect(x: mark.minX, y: mark.minY + stroke, width: stroke, height: mark.height - 2 * stroke),
+            NSRect(x: mark.maxX - stroke, y: mark.minY + stroke, width: stroke, height: mark.height - 2 * stroke),
+            NSRect(x: mark.minX, y: mark.minY, width: mark.width, height: stroke),
+        ]
     }
 }

@@ -65,7 +65,7 @@ eye on a macOS 26 display.
 - [x] Increase Contrast strengthens text and borders without washing out the meter.
 - [x] Primary actions (Add Key, Open Settings, Try Again, Settings Add Key) read as prominent glass with the meter-blue tint and stay legible in light and dark.
 - [x] Settings uses the sidebar and grouped system Form layout with tonal section surfaces and standard macOS 26 controls; its content cards are not custom glass.
-- [x] The status item stays a template symbol and does not pick up a glass treatment.
+- [x] The status item keeps its appearance-managed mark and does not pick up a glass treatment.
 
 ## Settings window
 
@@ -140,7 +140,8 @@ default Cancel button; an actual VoiceOver pass remains human-only.
 
 ## Status item and popover
 
-- [x] Launch `GoScope.app`; a template gauge appears in the menu bar with no percentage or number.
+- [x] Launch `GoScope.app`; the O mark appears in the menu bar with the faint counter and no percentage or number.
+- [ ] While running, switch System Settings → Appearance between Light and Dark: the O's ink and faint counter follow immediately, and the counter tone stays correct in both.
 - [x] Left-click opens a 360 pt popover under the item; clicking outside or pressing Escape closes it.
 - [x] With no key the popover says **No key**, explains the read-only key, and offers **Add Key**.
 - [x] **Add Key** opens Settings on the Connection tab.
@@ -180,7 +181,7 @@ Use a personal OpenCode Go Read only key.
 - [x] **Key rejected** keeps history and offers Replace Key.
 - [x] **Can’t read Go usage** is amber, not red, and links to the OpenCode Console.
 - [x] Sign Out and Delete removes the Keychain item and meter readings, keeps appearance, and makes no further network calls.
-- [x] The status item warning dot follows: red for rejected key or limit, amber for no access, stale, or near limit, grey for offline, absent otherwise.
+- [x] The status item's counter shade follows: red for rejected key or limit, amber for no access, stale, or near limit, grey for offline, absent (ink with the faint counter) otherwise.
 
 ## Three-window popover (#29)
 
@@ -199,7 +200,7 @@ the display states by eye.
 - [x] Newly filled cells rise for 180 ms with a 9 ms stagger after a refresh; Reduce Motion shows them immediately.
 - [x] Escape and click-outside close the popover; the status item toggles it.
 - [x] The panel sits under the status item, stays inside the screen, and focus returns sensibly after closing.
-- [x] The menu bar shows only the template gauge; no percentage or number is visible.
+- [x] The menu bar shows only the O mark; no percentage or number is visible.
 
 ## Freshness and refresh (#31)
 
@@ -207,7 +208,7 @@ Thresholds and copy are covered by deterministic tests in `FreshnessTests` and
 `StoreTests`; these checks confirm the live app and VoiceOver.
 
 - [x] For a reading from today the header reads **Updated just now**, **Updated N min ago**, or **Updated N hr ago**; for an older reading it reads the date, for example **Updated Dec 5, 23:59**.
-- [x] A reading just under fifteen minutes old keeps the green dot; once it reaches fifteen minutes the header reads **Stale · Updated …** with the amber dot, and the status item shows its amber stale dot.
+- [x] A reading just under fifteen minutes old keeps the green dot; once it reaches fifteen minutes the header reads **Stale · Updated …** with the amber dot, and the status item's counter turns amber.
 - [x] With the meter offline and the last reading under fifteen minutes old, the header reads **Offline · Updated …** in grey; after fifteen minutes **Stale · …** takes over while the offline notice keeps the explanation and the last reading’s date.
 - [x] Refresh Now from the button, the status menu, or Command-R shows the spinner and **Refreshing…**, keeps the rows visible, and a second trigger while in flight starts no second request (one `refresh started` log line).
 - [x] A failed manual check on a 5xx or a dropped connection keeps all three rows and shows **Couldn’t refresh** with the last reading’s date; **Try Again** retries and clears the notice on success.
@@ -240,13 +241,13 @@ VoiceOver, and both appearances.
 - [x] A rejected key shows a red **Key rejected** notice with `Key ending XXXX`, an **Open Settings** button, and an **Open Console** link; the popover keeps all three rows and the last observation time.
 - [x] A key with no usage access shows an amber **No usage access** notice with `Key ending XXXX`, an **Open Settings** button, and an **Open Console** link.
 - [x] From the rejected or no-access notice, **Open Settings** lands on Connection with Replace Key ready, and **Open Console** opens the OpenCode Console in the browser.
-- [x] Replacing a rejected key with a valid Read only key closes the key field, returns the popover to the three rows, and removes the status item warning dot without a relaunch.
-- [x] With the monthly window at 84%, the row and status item stay normal; at 85% and 99% the monthly row is amber with the words **Near limit** and the header reads **Near limit · Updated …**; at 100% the row is red with **At limit**, the header reads **At limit · Updated …**, and the item shows the red at-limit dot.
+- [x] Replacing a rejected key with a valid Read only key closes the key field, returns the popover to the three rows, and removes the status item's warning tone without a relaunch.
+- [x] With the monthly window at 84%, the row and status item stay normal; at 85% and 99% the monthly row is amber with the words **Near limit** and the header reads **Near limit · Updated …**; at 100% the row is red with **At limit**, the header reads **At limit · Updated …**, and the item's counter turns red.
 - [x] A rate-limited 5-hour or weekly window shows a red **At limit** notice naming that window, even when its percentage is below 100, and the monthly forecast is absent.
 - [x] An at-limit reading older than fifteen minutes qualifies the claim with **As of HH:mm** (or the date) in the notice, while the header still says **At limit · Updated …**.
 - [x] With more than one window at its limit, the notice names each blocking window (for example **5-hour and monthly**); with all three, it says **All three windows**.
-- [x] The status item shows no percentage in any state, and its warning dot follows 401, limit, 403, stale, offline, near limit, none in that order.
-- [x] VoiceOver on the status item reads **GoScope** plus the state word, including **key rejected**, **at limit**, **near limit**, **stale**, **offline**, **no usage access**, and **up to date**, then **Opens GoScope**; the tooltip uses the same sentence, and a state change is announced without relying on the dot colour. Launching silently seeds the label without announcing **not connected**.
+- [x] The status item shows no percentage in any state, and its counter tone follows 401, limit, 403, stale, offline, near limit, none in that order.
+- [x] VoiceOver on the status item reads **GoScope** plus the state word, including **key rejected**, **at limit**, **near limit**, **stale**, **offline**, **no usage access**, and **up to date**, then **Opens GoScope**; the tooltip uses the same sentence, and a state change is announced without relying on the counter colour. Launching silently seeds the label without announcing **not connected**.
 - [x] VoiceOver on each notice reads the title, key ending, and detail as one element; the Settings and Console controls remain separately reachable.
 - [x] Light and Dark appearance: the red rejected/at-limit notice, the amber no-access/near-limit notice, the alert ink, and the meter tones stay legible, and Increase Contrast does not wash them out.
 
@@ -462,11 +463,11 @@ Stage the states with `scripts/qa-mock-addon.py`; capture the live popover with
   same actions. Both fit the shortest supported display without clipping.
 - [ ] **Offline** shows the grey notice above the last reading with **Try Again**.
 - [ ] **Near limit** shows the monthly card at 92% with an amber number, track,
-  and **Near limit** word, the amber header and menu bar dot, and the forecast
+  and **Near limit** word, the amber header and menu bar counter, and the forecast
   strip. Rolling and weekly cards keep Meter Blue.
 - [ ] **At limit** shows the monthly card at 100% in red with **At limit**, the red
   notice above the cards naming the blocked window, the red header and menu bar
-  dot, and no forecast. The card and notice fit the shortest supported display.
+  counter, and no forecast. The card and notice fit the shortest supported display.
 - [ ] Light and Dark appearance both hold the card wash, notice tones, and footer
   links. Reduce Transparency keeps the cards readable on their tonal fill;
   Increase Contrast keeps the numbers, words, and borders distinct.
@@ -616,6 +617,20 @@ long-range, Reduce Motion, and VoiceOver checks remain human-only:
   with an **As of** time in an amber notice and never presents the last range as
   current.
 
+## Findings from the #47 QA run
+
+- `./scripts/check.sh` passed: 283 Core and Data tests, the design-token,
+  design-doc, test-seam, and UI-token lints, the signed build, and the sandbox,
+  network-client, `LSUIElement`, and macOS 26 assertions.
+- `./scripts/qa-ui.sh` exited 2 with **SKIP (environment)**: GoScope exposed
+  1 menu bar to System Events, so the status item was not reachable. This is not
+  a product failure; the status-item checks above still need an unlocked
+  interactive desktop.
+- The O mark was rendered through `StatusItemImageFactory` at 8× in Light and
+  Dark for fine, amber, red, and grey, and inspected: the frame and lower
+  two-thirds counter follow the spec, the fine state is ink-only with the faint
+  counter, and no dot or percentage remains.
+
 ## Findings from the #40 QA run
 
 - `./scripts/check.sh` passed: 257 Core tests, the design-token, design-doc,
@@ -666,7 +681,7 @@ long-range, Reduce Motion, and VoiceOver checks remain human-only:
   width.
 - Screen Recording is granted for OpenCode. Captured the popover in light and
   dark appearance, Reduce Transparency, and Increase Contrast, plus the Settings
-  window and template status item. The prominent primary-action states (no key,
+  window and status item. The prominent primary-action states (no key,
   rejected, offline) still need a visual check; the connected state does not
   show one.
 - Real 200/403 responses were verified with a personal key. `qa-ui.sh` never

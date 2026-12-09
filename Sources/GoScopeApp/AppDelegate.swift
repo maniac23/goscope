@@ -16,6 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var meterTimer: Timer?
     private var sleepObserver: NSObjectProtocol?
     private var wakeObserver: NSObjectProtocol?
+    private var appearanceObservation: NSKeyValueObservation?
     private var announcedStatusLabel: String?
     private var observedIsSignedIn: Bool?
     private var hasStarted = false
@@ -26,6 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         store = AppEnvironment.makeStore()
         buildStatusItem()
+        observeMenuBarAppearance()
         buildPanel()
         applyAppearance()
         observeStore()
@@ -48,6 +50,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         stopMeterTimer()
+        appearanceObservation?.invalidate()
         let center = NSWorkspace.shared.notificationCenter
         if let sleepObserver {
             center.removeObserver(sleepObserver)
@@ -77,6 +80,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         updateStatusItem()
     }
 
+    /// The non-template mark resolves `labelColor` when it draws, so a cached
+    /// image would keep the old appearance's ink. Rebuild whenever the menu
+    /// bar's effective appearance changes.
+    private func observeMenuBarAppearance() {
+        appearanceObservation = NSApp.observe(\.effectiveAppearance, options: [.new]) { [weak self] _, _ in
+            Task { @MainActor in
+                self?.updateStatusItem()
+            }
+        }
+    }
+
     private func updateStatusItem(announceChanges: Bool = false) {
         guard let button = statusItem?.button else { return }
         let presentation = store.statusItemPresentation
@@ -87,8 +101,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         button.toolTip = label
         button.setAccessibilityLabel(label)
 
-        // A state change is a spoken change, not only a dot changing colour.
-        // Launch seeds the label silently so it does not announce a stale state.
+        // A state change is a spoken change, not only the counter changing
+        // colour. Launch seeds the label silently so it does not announce a
+        // stale state.
         if announceChanges, let announcedStatusLabel, announcedStatusLabel != label,
            let app = NSApp {
             NSAccessibility.post(
