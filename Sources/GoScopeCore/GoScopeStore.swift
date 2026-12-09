@@ -36,6 +36,7 @@ public final class GoScopeStore {
     private let preferences: any PreferenceStore
     private let clock: any Clock
     private let log: any LogSink
+    private let loginItem: LoginItemController
 
     private var sessionKey: String?
     private var refreshTask: Task<Void, Never>?
@@ -52,6 +53,9 @@ public final class GoScopeStore {
         usageHistory: any UsageRecordStore,
         preferences: any PreferenceStore,
         clock: any Clock,
+        loginItem: any LoginItemService,
+        bundlePath: String,
+        homeDirectory: String,
         log: any LogSink = NoopLogSink()
     ) {
         self.api = api
@@ -61,9 +65,35 @@ public final class GoScopeStore {
         self.preferences = preferences
         self.clock = clock
         self.log = log
+        self.loginItem = LoginItemController(
+            service: loginItem,
+            bundlePath: bundlePath,
+            homeDirectory: homeDirectory,
+            log: log
+        )
         self.appearance = preferences.appearance
         self.lastExportAt = preferences.lastExportAt
         self.exportPausedUntil = preferences.exportPausedUntil
+    }
+
+    // MARK: Launch at login
+
+    /// The General Startup row. Views render this shape rather than reading
+    /// the login item or the install location themselves.
+    public var launchAtLogin: LoginItemSettingsPresentation {
+        loginItem.presentation
+    }
+
+    public func refreshLaunchAtLoginStatus() {
+        loginItem.refreshStatus()
+    }
+
+    public func setLaunchAtLogin(_ enabled: Bool) {
+        loginItem.setEnabled(enabled)
+    }
+
+    public func openLoginItemsSettings() {
+        loginItem.openSystemSettings()
     }
 
     // MARK: Derived state

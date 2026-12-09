@@ -82,8 +82,8 @@ Dark. The appearance was returned to System afterwards.
 
 ## Launch at login (#40)
 
-Core tests cover the install-path guard, status mapping, toggle state, and
-failure notes in `Tests/GoScopeCoreTests/LoginItemTests.swift`. Real
+Core tests cover the install-path guard, status mapping, toggle state, failure
+notes, and the store seam in `Tests/GoScopeCoreTests/LoginItemTests.swift`. Real
 registration, approval, login-launch behaviour, and moving the app are
 human-only.
 
@@ -545,7 +545,7 @@ long-range, Reduce Motion, and VoiceOver checks remain human-only:
 
 ## Findings from the #40 QA run
 
-- `./scripts/check.sh` passed: 254 Core tests, the design-token, design-doc,
+- `./scripts/check.sh` passed: 257 Core tests, the design-token, design-doc,
   test-seam, and UI-token lints, the signed build, and the sandbox,
   network-client, `LSUIElement`, and macOS 26 assertions.
 - `./scripts/qa-ui.sh` exited 2 with **SKIP (environment)**: GoScope exposed

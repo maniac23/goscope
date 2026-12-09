@@ -271,7 +271,6 @@ struct ConnectionSettingsPane: View {
 
 struct GeneralSettingsPane: View {
     let store: GoScopeStore
-    let loginItem: LoginItemController
 
     var body: some View {
         Form {
@@ -340,7 +339,7 @@ struct GeneralSettingsPane: View {
             }
 
             Section {
-                Toggle(isOn: loginItemBinding) {
+                Toggle(isOn: launchAtLoginBinding) {
                     VStack(alignment: .leading, spacing: Spacing.gap) {
                         Text(LoginItemPresentation.title)
                             .font(.gsBody)
@@ -350,15 +349,15 @@ struct GeneralSettingsPane: View {
                     }
                 }
                 .toggleStyle(.switch)
-                .disabled(!loginItem.presentation.isToggleEnabled)
+                .disabled(!store.launchAtLogin.isToggleEnabled)
                 .accessibilityIdentifier("settings-launch-at-login")
 
-                if let note = loginItem.presentation.note {
+                if let note = store.launchAtLogin.note {
                     HStack(alignment: .firstTextBaseline, spacing: Spacing.base) {
                         Text(note)
                             .font(.gsLabel)
                             .foregroundStyle(
-                                loginItem.presentation.showsOpenSystemSettings
+                                store.launchAtLogin.showsOpenSystemSettings
                                     ? Palette.amber
                                     : Palette.inkSecondary
                             )
@@ -366,9 +365,9 @@ struct GeneralSettingsPane: View {
 
                         Spacer(minLength: Spacing.base)
 
-                        if loginItem.presentation.showsOpenSystemSettings {
+                        if store.launchAtLogin.showsOpenSystemSettings {
                             Button("Open System Settings") {
-                                loginItem.openSystemSettings()
+                                store.openLoginItemsSettings()
                             }
                             .controlSize(.small)
                             .accessibilityIdentifier("settings-open-login-items")
@@ -383,19 +382,19 @@ struct GeneralSettingsPane: View {
         .scrollContentBackground(.hidden)
         .contentMargins(.top, 8, for: .scrollContent)
         .onAppear {
-            loginItem.refreshStatus()
+            store.refreshLaunchAtLoginStatus()
         }
         .onReceive(NotificationCenter.default.publisher(
             for: NSApplication.didBecomeActiveNotification
         )) { _ in
-            loginItem.refreshStatus()
+            store.refreshLaunchAtLoginStatus()
         }
     }
 
-    private var loginItemBinding: Binding<Bool> {
+    private var launchAtLoginBinding: Binding<Bool> {
         Binding(
-            get: { loginItem.presentation.isOn },
-            set: { loginItem.setEnabled($0) }
+            get: { store.launchAtLogin.isOn },
+            set: { store.setLaunchAtLogin($0) }
         )
     }
 }

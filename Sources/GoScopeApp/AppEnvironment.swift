@@ -31,16 +31,10 @@ enum AppEnvironment {
             usageHistory: usageHistory,
             preferences: UserDefaultsPreferenceStore(),
             clock: SystemClock(),
-            log: log
-        )
-    }
-
-    static func makeLoginItemController() -> LoginItemController {
-        LoginItemController(
-            service: SMAppServiceLoginItem(),
+            loginItem: SMAppServiceLoginItem(),
             bundlePath: Bundle.main.bundleURL.path,
             homeDirectory: homeDirectory,
-            log: OSLogSink()
+            log: log
         )
     }
 

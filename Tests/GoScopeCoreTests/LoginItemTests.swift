@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 import GoScopeTestSupport
 @testable import GoScopeCore
@@ -6,6 +7,19 @@ import GoScopeTestSupport
 @Suite("Launch at login")
 struct LoginItemTests {
     private let home = "/Users/maniac"
+
+    private func makeController(
+        service: FakeLoginItemService,
+        bundlePath: String = "/Applications/GoScope.app",
+        log: any LogSink = NoopLogSink()
+    ) -> LoginItemController {
+        LoginItemController(
+            service: service,
+            bundlePath: bundlePath,
+            homeDirectory: home,
+            log: log
+        )
+    }
 
     // MARK: Install path
 
@@ -159,11 +173,7 @@ struct LoginItemTests {
     @Test("registering and unregistering follow the OS status")
     func registerAndUnregister() {
         let service = FakeLoginItemService()
-        let controller = LoginItemController(
-            service: service,
-            bundlePath: "/Applications/GoScope.app",
-            homeDirectory: home
-        )
+        let controller = makeController(service: service)
 
         #expect(!controller.presentation.isOn)
 
@@ -184,11 +194,7 @@ struct LoginItemTests {
     @Test("registration that needs approval shows the approval note")
     func registrationRequiresApproval() {
         let service = FakeLoginItemService(statusAfterRegister: .requiresApproval)
-        let controller = LoginItemController(
-            service: service,
-            bundlePath: "/Applications/GoScope.app",
-            homeDirectory: home
-        )
+        let controller = makeController(service: service)
 
         controller.setEnabled(true)
 
@@ -203,12 +209,7 @@ struct LoginItemTests {
         let log = RecordingLogSink()
         let service = FakeLoginItemService()
         service.registerError = LoginItemFailure.registration
-        let controller = LoginItemController(
-            service: service,
-            bundlePath: "/Applications/GoScope.app",
-            homeDirectory: home,
-            log: log
-        )
+        let controller = makeController(service: service, log: log)
 
         controller.setEnabled(true)
 
@@ -224,11 +225,7 @@ struct LoginItemTests {
     func unregistrationFailure() {
         let service = FakeLoginItemService(status: .enabled)
         service.unregisterError = LoginItemFailure.removal
-        let controller = LoginItemController(
-            service: service,
-            bundlePath: "/Applications/GoScope.app",
-            homeDirectory: home
-        )
+        let controller = makeController(service: service)
 
         controller.setEnabled(false)
 
@@ -241,11 +238,7 @@ struct LoginItemTests {
     func refreshClearsResolvedFailure() {
         let service = FakeLoginItemService()
         service.registerError = LoginItemFailure.registration
-        let controller = LoginItemController(
-            service: service,
-            bundlePath: "/Applications/GoScope.app",
-            homeDirectory: home
-        )
+        let controller = makeController(service: service)
 
         controller.setEnabled(true)
         #expect(controller.hasFailed)
@@ -261,10 +254,9 @@ struct LoginItemTests {
     @Test("a build-folder copy cannot register")
     func buildFolderCannotRegister() {
         let service = FakeLoginItemService()
-        let controller = LoginItemController(
+        let controller = makeController(
             service: service,
-            bundlePath: "/Users/maniac/Developer/Projects/goscope/GoScope.app",
-            homeDirectory: home
+            bundlePath: "/Users/maniac/Developer/Projects/goscope/GoScope.app"
         )
 
         controller.setEnabled(true)
@@ -277,14 +269,65 @@ struct LoginItemTests {
     @Test("opening Login Items goes through the OS boundary")
     func openSystemSettings() {
         let service = FakeLoginItemService()
-        let controller = LoginItemController(
-            service: service,
-            bundlePath: "/Applications/GoScope.app",
-            homeDirectory: home
-        )
+        let controller = makeController(service: service)
 
         controller.openSystemSettings()
 
+        #expect(service.openSystemSettingsCount == 1)
+    }
+
+    @Test("a registration that does not take effect is an inline failure")
+    func registrationThatDoesNotTakeEffect() {
+        let service = FakeLoginItemService(statusAfterRegister: .notRegistered)
+        let controller = makeController(service: service)
+
+        controller.setEnabled(true)
+
+        #expect(controller.hasFailed)
+        #expect(!controller.presentation.isOn)
+        #expect(controller.presentation.note == LoginItemPresentation.failedNote)
+    }
+
+    @Test("a symlinked bundle outside Applications cannot register")
+    func symlinkedBundle() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("goscope-login-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let applications = root.appendingPathComponent("Applications", isDirectory: true)
+        let build = root.appendingPathComponent("Build", isDirectory: true)
+        let bundle = build.appendingPathComponent("GoScope.app", isDirectory: true)
+        try FileManager.default.createDirectory(
+            at: applications,
+            withIntermediateDirectories: true
+        )
+        try FileManager.default.createDirectory(at: bundle, withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(
+            at: applications.appendingPathComponent("GoScope.app"),
+            withDestinationURL: bundle
+        )
+
+        #expect(!LoginItemInstall.isInApplicationsFolder(
+            applications.appendingPathComponent("GoScope.app").path,
+            homeDirectory: root.path
+        ))
+    }
+
+    @Test("the store exposes the login item to views")
+    func storeDrivesLoginItem() {
+        let service = FakeLoginItemService()
+        let store = StoreFactory.make(
+            transport: StubHTTPTransport(status: 200, data: Data()),
+            loginItem: service
+        )
+
+        #expect(!store.launchAtLogin.isOn)
+
+        store.setLaunchAtLogin(true)
+        #expect(service.registerCount == 1)
+        #expect(store.launchAtLogin.isOn)
+
+        store.openLoginItemsSettings()
         #expect(service.openSystemSettingsCount == 1)
     }
 }

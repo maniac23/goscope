@@ -10,8 +10,6 @@ struct SystemClock: Clock {
 /// the toggle is available; this adapter only talks to ServiceManagement.
 @MainActor
 final class SMAppServiceLoginItem: LoginItemService {
-    init() {}
-
     var status: LoginItemStatus {
         switch SMAppService.mainApp.status {
         case .notRegistered: .notRegistered

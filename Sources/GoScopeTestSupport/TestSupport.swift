@@ -344,6 +344,9 @@ public enum StoreFactory {
         history: InMemoryMeterReadingStore = InMemoryMeterReadingStore(),
         usageHistory: InMemoryUsageRecordStore = InMemoryUsageRecordStore(),
         clock: ManualClock = ManualClock(),
+        loginItem: FakeLoginItemService? = nil,
+        bundlePath: String = "/Applications/GoScope.app",
+        homeDirectory: String = "/Users/example",
         lastExportAt: Date? = nil,
         exportDue: Bool = false,
         log: any LogSink = NoopLogSink()
@@ -363,6 +366,9 @@ public enum StoreFactory {
             usageHistory: usageHistory,
             preferences: preferences,
             clock: clock,
+            loginItem: loginItem ?? FakeLoginItemService(),
+            bundlePath: bundlePath,
+            homeDirectory: homeDirectory,
             log: log
         )
     }

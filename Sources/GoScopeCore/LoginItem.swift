@@ -34,9 +34,12 @@ public enum LoginItemInstall {
         _ bundlePath: String,
         homeDirectory: String
     ) -> Bool {
-        let path = URL(fileURLWithPath: bundlePath).standardizedFileURL.path
+        let path = URL(fileURLWithPath: bundlePath)
+            .resolvingSymlinksInPath()
+            .standardizedFileURL.path
         let userApplications = URL(fileURLWithPath: homeDirectory)
             .appendingPathComponent("Applications", isDirectory: true)
+            .resolvingSymlinksInPath()
             .standardizedFileURL.path
         return ["/Applications", userApplications].contains { folder in
             path.hasPrefix(folder + "/")
@@ -75,7 +78,7 @@ public enum LoginItemPresentation {
     public static let failedNote =
         "GoScope couldn’t change this setting. Check Login Items in System Settings."
     public static let notFoundNote =
-        "GoScope couldn’t find its login item. Try turning this on again."
+        "GoScope couldn’t find its login item. Check Login Items in System Settings."
 
     public static func presentation(
         status: LoginItemStatus,
@@ -145,10 +148,10 @@ public enum LoginItemPresentation {
 /// rather than a stored boolean.
 @MainActor
 @Observable
-public final class LoginItemController {
-    public private(set) var status: LoginItemStatus
-    public private(set) var hasFailed = false
-    public let isInApplicationsFolder: Bool
+final class LoginItemController {
+    private(set) var status: LoginItemStatus
+    private(set) var hasFailed = false
+    let isInApplicationsFolder: Bool
 
     private let service: any LoginItemService
     private let log: any LogSink
@@ -157,7 +160,7 @@ public final class LoginItemController {
     /// not.
     private var requestedOn: Bool?
 
-    public init(
+    init(
         service: any LoginItemService,
         bundlePath: String,
         homeDirectory: String,
@@ -172,7 +175,7 @@ public final class LoginItemController {
         self.status = service.status
     }
 
-    public var presentation: LoginItemSettingsPresentation {
+    var presentation: LoginItemSettingsPresentation {
         LoginItemPresentation.presentation(
             status: status,
             isInApplicationsFolder: isInApplicationsFolder,
@@ -182,7 +185,7 @@ public final class LoginItemController {
 
     /// Re-reads the OS state. Settings calls this when it appears or the app
     /// becomes active, so a change made in System Settings is reflected.
-    public func refreshStatus() {
+    func refreshStatus() {
         status = service.status
         if let requestedOn, status.isOn == requestedOn {
             self.requestedOn = nil
@@ -190,7 +193,7 @@ public final class LoginItemController {
         }
     }
 
-    public func setEnabled(_ enabled: Bool) {
+    func setEnabled(_ enabled: Bool) {
         guard isInApplicationsFolder else { return }
 
         requestedOn = enabled
@@ -210,9 +213,19 @@ public final class LoginItemController {
             )
         }
         refreshStatus()
+        if !hasFailed && status.isOn != enabled {
+            hasFailed = true
+            log.log(
+                .error,
+                source: "login item",
+                message: enabled
+                    ? "register had no effect"
+                    : "unregister had no effect"
+            )
+        }
     }
 
-    public func openSystemSettings() {
+    func openSystemSettings() {
         service.openSystemSettings()
     }
 }

@@ -36,7 +36,6 @@ final class SettingsNavigation {
 
 struct SettingsView: View {
     let store: GoScopeStore
-    let loginItem: LoginItemController
     @Bindable var navigation: SettingsNavigation
 
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
@@ -62,7 +61,7 @@ struct SettingsView: View {
                 .navigationSplitViewColumnWidth(min: 220, ideal: 220, max: 260)
                 .toolbar(removing: .sidebarToggle)
         } detail: {
-            SettingsDetailView(tab: navigation.tab, store: store, loginItem: loginItem)
+            SettingsDetailView(tab: navigation.tab, store: store)
         }
         .navigationTitle("Settings")
         .navigationSplitViewStyle(.balanced)
@@ -176,7 +175,6 @@ private struct SettingsSidebarFooter: View {
 private struct SettingsDetailView: View {
     let tab: SettingsTab
     let store: GoScopeStore
-    let loginItem: LoginItemController
 
     var body: some View {
         Group {
@@ -184,7 +182,7 @@ private struct SettingsDetailView: View {
             case .connection:
                 ConnectionSettingsPane(store: store)
             case .general:
-                GeneralSettingsPane(store: store, loginItem: loginItem)
+                GeneralSettingsPane(store: store)
             case .data:
                 DataSettingsPane(store: store)
             case .about:

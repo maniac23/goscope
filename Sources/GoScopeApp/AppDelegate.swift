@@ -6,7 +6,6 @@ import GoScopeCore
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var store: GoScopeStore!
-    private var loginItem: LoginItemController!
     private let navigation = SettingsNavigation()
     private let dashboardNavigation = DashboardNavigation()
     private var statusItem: NSStatusItem!
@@ -25,7 +24,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         buildMainMenu()
 
         store = AppEnvironment.makeStore()
-        loginItem = AppEnvironment.makeLoginItemController()
         buildStatusItem()
         buildPanel()
         applyAppearance()
@@ -345,7 +343,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if settingsController == nil {
             settingsController = SettingsWindowController(
                 store: store,
-                loginItem: loginItem,
                 navigation: navigation
             )
         }

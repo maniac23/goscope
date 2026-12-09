@@ -13,7 +13,6 @@ final class SettingsWindowController: NSWindowController {
 
     init(
         store: GoScopeStore,
-        loginItem: LoginItemController,
         navigation: SettingsNavigation
     ) {
         self.navigation = navigation
@@ -34,11 +33,7 @@ final class SettingsWindowController: NSWindowController {
         super.init(window: window)
 
         window.contentViewController = NSHostingController(
-            rootView: SettingsView(
-                store: store,
-                loginItem: loginItem,
-                navigation: navigation
-            )
+            rootView: SettingsView(store: store, navigation: navigation)
         )
         window.setContentSize(NSSize(width: 700, height: 540))
         configureWindow(window)
