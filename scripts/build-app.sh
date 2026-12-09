@@ -17,6 +17,8 @@ done
 
 APP="GoScope.app"
 EXECUTABLE="GoScope"
+TMP_DIR="$(mktemp -d)"
+trap 'rm -rf "$TMP_DIR"' EXIT
 
 swift build -c "$CONFIG" --product "$EXECUTABLE"
 BIN_DIR="$(swift build -c "$CONFIG" --show-bin-path)"
@@ -25,6 +27,20 @@ BIN="$BIN_DIR/$EXECUTABLE"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/$EXECUTABLE"
+
+xcrun actool Resources/AppIcon.icon \
+  --compile "$APP/Contents/Resources" \
+  --output-format human-readable-text --notices --warnings --errors \
+  --output-partial-info-plist "$TMP_DIR/icon-partial.plist" \
+  --app-icon AppIcon --include-all-app-icons \
+  --enable-on-demand-resources NO --development-region en \
+  --target-device mac --minimum-deployment-target 26.0 --platform macosx
+
+# actool can exit 0 without writing anything when the icon set is unassigned.
+[[ -f "$APP/Contents/Resources/Assets.car" ]] || {
+  echo "actool did not write Contents/Resources/Assets.car" >&2
+  exit 1
+}
 
 cat > "$APP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -37,6 +53,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
   <string>GoScope</string>
   <key>CFBundleIdentifier</key>
   <string>io.github.maniac23.goscope</string>
+  <key>CFBundleIconName</key>
+  <string>AppIcon</string>
   <key>CFBundleInfoDictionaryVersion</key>
   <string>6.0</string>
   <key>CFBundleName</key>

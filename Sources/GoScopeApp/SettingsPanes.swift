@@ -596,21 +596,11 @@ struct AboutSettingsPane: View {
     }
 
     private var appMark: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
-                .fill(Palette.inset)
-
-            Image(systemName: "chart.bar.fill")
-                .resizable()
-                .scaledToFit()
-                .foregroundStyle(Palette.meterFill)
-                .padding(Spacing.inset)
-        }
-        .frame(width: 72, height: 72)
-        .overlay {
-            RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
-                .strokeBorder(Palette.separator, lineWidth: SurfaceMetrics.borderWidth)
-        }
+        Image(nsImage: NSImage(named: NSImage.applicationIconName) ?? NSApplication.shared.applicationIconImage)
+            .resizable()
+            .interpolation(.high)
+            .frame(width: 72, height: 72)
+            .accessibilityLabel("GoScope app icon")
     }
 
     private func aboutRow(_ name: String, _ note: String) -> some View {

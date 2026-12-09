@@ -1,0 +1,59 @@
+{
+  "fill-specializations" : [
+    {
+      "value" : {
+        "linear-gradient" : [
+          "extended-srgb:0.98431,0.98431,0.99216,1.00000",
+          "extended-srgb:0.90196,0.90196,0.92549,1.00000"
+        ]
+      }
+    },
+    {
+      "appearance" : "dark",
+      "value" : {
+        "linear-gradient" : [
+          "extended-srgb:0.17647,0.17647,0.18824,1.00000",
+          "extended-srgb:0.07059,0.07059,0.07843,1.00000"
+        ]
+      }
+    }
+  ],
+  "groups" : [
+    {
+      "layers" : [
+        {
+          "fill-specializations" : [
+            { "value" : { "solid" : "extended-srgb:0.00000,0.40000,0.80000,1.00000" } },
+            { "appearance" : "dark", "value" : { "solid" : "extended-srgb:0.03922,0.51765,1.00000,1.00000" } }
+          ],
+          "glass" : false,
+          "image-name" : "accent.svg",
+          "name" : "Accent cells"
+        },
+        {
+          "fill-specializations" : [
+            { "value" : { "solid" : "extended-srgb:0.11373,0.11373,0.12157,0.16000" } },
+            { "appearance" : "dark", "value" : { "solid" : "extended-srgb:0.96078,0.96078,0.96863,0.20000" } }
+          ],
+          "glass" : false,
+          "image-name" : "empty.svg",
+          "name" : "Empty cells"
+        },
+        {
+          "fill-specializations" : [
+            { "value" : { "solid" : "extended-srgb:0.11373,0.11373,0.12157,0.62000" } },
+            { "appearance" : "dark", "value" : { "solid" : "extended-srgb:0.96078,0.96078,0.96863,0.62000" } }
+          ],
+          "glass" : false,
+          "image-name" : "labels.svg",
+          "name" : "Labels"
+        }
+      ],
+      "name" : "Rows",
+      "shadow" : { "kind" : "none", "opacity" : 0.5 },
+      "specular" : false,
+      "translucency" : { "enabled" : false, "value" : 0.5 }
+    }
+  ],
+  "supported-platforms" : { "squares" : ["macOS"] }
+}

@@ -1,4 +1,4 @@
-# Manual QA — walking skeleton (#28), three-window popover (#29), durable history (#30), freshness and refresh (#31), automatic cadence (#32), connection and limit states (#33), dashboard history (#35), Models A · Ledger (#36), Usage history A · Ledger (#43), Overview A · Meterboard (#44), popover C · Console (#46), launch at login (#40)
+# Manual QA — walking skeleton (#28), three-window popover (#29), durable history (#30), freshness and refresh (#31), automatic cadence (#32), connection and limit states (#33), dashboard history (#35), Models A · Ledger (#36), Usage history A · Ledger (#43), Overview A · Meterboard (#44), popover C · Console (#46), launch at login (#40), app icon (#48)
 
 Automated coverage lives in `swift test`, `./scripts/check.sh` (including the
 design-token, test-seam, and UI-token lints), and `./scripts/qa-ui.sh` (on an
@@ -53,6 +53,18 @@ pauses refreshes, so save a key again to recover and continue.
 - [x] `codesign -dvv GoScope.app` reports `Identifier=io.github.maniac23.goscope` and `flags=0x2(adhoc)`.
 - [x] `codesign -d --entitlements - GoScope.app` shows `com.apple.security.app-sandbox` and `com.apple.security.network.client`.
 - [x] `lsappinfo info -app GoScope` reports `type="UIElement"` with GoScope running (no Dock icon).
+
+## App icon
+
+- [x] `GoScope.app/Contents/Resources/Assets.car` exists, `CFBundleIconName` is `AppIcon`, and codesign verification still passes.
+- [x] Finder, the standard About panel, and the Settings About pane show the Two Windows mark.
+- [x] Switching the system appearance updates the icon in Finder and About without a relaunch: the light fill is `#FBFBFD → #E6E6EC`, the dark fill is `#2D2D30 → #121214`, and the cells and labels switch with it.
+- [x] 64 pt and above show crisp `5H` and `7D` labels; the labels are outlines, not live text.
+- [ ] 16 pt and 32 pt have no label smudge: **not met**. Icon Composer has no size-specific layer suppression on macOS, so the labels render as faint gray specks beside the rows. Accepted in #48 as a macOS limitation; the cell counts still carry the mark.
+- [x] No OpenCode mark appears in the app icon.
+- Notifications use the bundle icon. GoScope posts no notifications today, so there is no in-app surface to stage; Finder and About already prove the bundle resolves `AppIcon`.
+
+Finder caches an app icon after an in-place rebuild. If an old icon lingers, relaunch Finder or move the bundle out of and back into its folder; this is a Finder cache, not a missing asset.
 
 ## Liquid Glass
 
@@ -616,6 +628,31 @@ long-range, Reduce Motion, and VoiceOver checks remain human-only:
   only; a blocked meter pauses the page; a stale forecast reads **Last forecast**
   with an **As of** time in an amber notice and never presents the last range as
   current.
+
+## Findings from the #48 QA run
+
+- `./scripts/check.sh` passed: the test suite, the design-token,
+  design-doc, test-seam, and UI-token lints, the signed build, the sandbox,
+  network-client, `LSUIElement`, macOS 26, `Assets.car`, and `CFBundleIconName`
+  assertions.
+- The Two Windows icon is authored in `Resources/AppIcon.icon` and compiled by
+  `actool` in `scripts/build-app.sh`. `scripts/generate-app-icon.swift` redraws
+  the cell and label SVGs; the labels are CoreText outlines.
+- The icon was rendered through `NSWorkspace` at 16, 32, 64, 128, and 512 pt in
+  light and dark appearance. The dark fill, accent, empty cells, and labels
+  follow the spec. At 32 pt the labels read as faint specks; see the App icon
+  section.
+- The standard About panel opened off-screen in this automation session because
+  the restored dashboard frame was on a disconnected display. Moving the panel
+  on-screen confirmed the icon; this is a window-restoration quirk, not an icon
+  issue.
+- `./scripts/qa-ui.sh` reached the Connection key-entry step and failed there
+  with **Add button stayed disabled after paste**. A direct keyboard check in
+  the same session typed into the focused key field and enabled Add, while
+  `⌘V` did not reach GoScope because the LSUIElement app could not become the
+  frontmost application for the command-key event. This is the focus/paste
+  harness path, not the icon or About change; the run never reached About.
+  Rerunning with GoScope frontmost is the follow-up.
 
 ## Findings from the #47 QA run
 

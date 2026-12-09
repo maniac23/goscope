@@ -25,4 +25,8 @@ LSUIELEMENT="$(plutil -extract LSUIElement raw GoScope.app/Contents/Info.plist)"
 MINIMUM_SYSTEM="$(plutil -extract LSMinimumSystemVersion raw GoScope.app/Contents/Info.plist)"
 [[ "$MINIMUM_SYSTEM" == "26.0" ]]
 
-echo "check passed: tests, design tokens, test seams, UI tokens, build, ad-hoc signature, sandbox, network client, LSUIElement, macOS 26 minimum"
+[[ -f GoScope.app/Contents/Resources/Assets.car ]]
+ICON_NAME="$(plutil -extract CFBundleIconName raw GoScope.app/Contents/Info.plist)"
+[[ "$ICON_NAME" == "AppIcon" ]]
+
+echo "check passed: tests, design tokens, test seams, UI tokens, build, ad-hoc signature, sandbox, network client, LSUIElement, macOS 26 minimum, compiled app icon"
