@@ -11,6 +11,7 @@
 // Export sheets and 1024 px PNGs: ./build.sh --export
 
 import AppKit
+import CoreText
 
 // MARK: - Variants
 
@@ -40,7 +41,7 @@ enum Variant: Int, CaseIterable {
         case .split:
             "A diagonal channel cut through a solid tile, the channel in the opposite theme, its lower half filled with the meter. Figure and ground swap; the slash is the progress."
         case .windows:
-            "The two rolling windows as segmented pixel meters: a 5-hour row and a weekly row, each filled to its share of the cap. The product's two limits, no chart axis."
+            "The two rolling windows as a labelled pixel chart: a five-cell 5H row over a seven-cell 7D row, each filled to its share. The labels carry the windows; the lengths carry the durations."
         case .reticle:
             "A scope reticle framing GoScope's two windows: a 5-hour meter above a weekly meter. The name and the product in one mark."
         }
@@ -55,7 +56,7 @@ enum Variant: Int, CaseIterable {
         case .split:
             "The boldest silhouette in the Dock and a real inversion rather than a tint. A slash is abstract; it can read as \"broken\" before it reads as a scope."
         case .windows:
-            "The most literal GoScope mark and still legible at 16 pt. Two rows of small cells need the accent fills to stay distinct when the gaps close up."
+            "The most literal GoScope mark, and readable at 64 pt where the labels survive. At 16 pt the labels are gone and it is two bars of different lengths."
         case .reticle:
             "The most on-name and the most literal. Two meters inside the brackets are fragile at 16 pt; the brackets survive, the readout may not."
         }
@@ -503,19 +504,20 @@ private func drawSplit(_ context: CGContext, _ appearance: Appearance) {
     context.restoreGState()
 }
 
-// D — the two rolling windows on one time axis.
+// D — the two rolling windows, labelled on a shared start.
 private func drawWindows(_ context: CGContext, _ appearance: Appearance) {
-    let cell: CGFloat = 80
-    let gap: CGFloat = 22
-    let rightEdge: CGFloat = 854
-    let rows: [(y: CGFloat, cells: Int, filled: Int)] = [(396, 5, 3), (544, 7, 3)]
+    let cell: CGFloat = 76
+    let gap: CGFloat = 14
+    let leftEdge: CGFloat = 260
+    let rows: [(y: CGFloat, cells: Int, filled: Int, label: String)] = [
+        (410, 5, 3, "5H"),
+        (542, 7, 3, "7D"),
+    ]
 
     for row in rows {
-        let width = CGFloat(row.cells) * cell + CGFloat(row.cells - 1) * gap
-        let startX = rightEdge - width
         for index in 0..<row.cells {
             let rect = CGRect(
-                x: startX + CGFloat(index) * (cell + gap),
+                x: leftEdge + CGFloat(index) * (cell + gap),
                 y: row.y,
                 width: cell,
                 height: cell
@@ -524,6 +526,15 @@ private func drawWindows(_ context: CGContext, _ appearance: Appearance) {
             context.setFillColor(color.cgColor)
             context.fill(rect)
         }
+
+        drawIconLabel(
+            row.label,
+            rightEdge: 240,
+            baseline: row.y + cell / 2 + 20,
+            size: 58,
+            color: appearance.ink.withAlphaComponent(0.62),
+            context: context
+        )
     }
 }
 
@@ -576,6 +587,32 @@ private func drawReticle(_ context: CGContext, _ appearance: Appearance) {
 }
 
 // MARK: - Shape helpers
+
+private func drawIconLabel(
+    _ text: String,
+    rightEdge: CGFloat,
+    baseline: CGFloat,
+    size: CGFloat,
+    color: NSColor,
+    context: CGContext
+) {
+    let attributes: [NSAttributedString.Key: Any] = [
+        .font: NSFont.monospacedSystemFont(ofSize: size, weight: .bold),
+        .foregroundColor: color,
+        .kern: 2,
+    ]
+    let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: attributes))
+    var ascent: CGFloat = 0
+    var descent: CGFloat = 0
+    var leading: CGFloat = 0
+    let width = CGFloat(CTLineGetTypographicBounds(line, &ascent, &descent, &leading))
+
+    context.saveGState()
+    context.textMatrix = CGAffineTransform(scaleX: 1, y: -1)
+    context.textPosition = CGPoint(x: rightEdge - width, y: baseline)
+    CTLineDraw(line, context)
+    context.restoreGState()
+}
 
 private func strokeArc(
     _ context: CGContext,

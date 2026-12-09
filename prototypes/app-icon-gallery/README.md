@@ -30,6 +30,10 @@ does:
 - **Dial** gained an amber cap tick at the end of its sweep. **Split** is
   unchanged.
 
+**Revision 4** labels Two Windows: `5H` and `7D` sit in a left-hand axis column,
+and the two rows now share a left start instead of a right cap. The labels carry
+the window names; the five- and seven-cell lengths still carry their duration.
+
 All five avoid the OpenCode mark.
 
 ## Run
@@ -70,12 +74,12 @@ a scaled-down 1024 export.
 | A | Forecast | Amber cap line; dashed projection crossing it; latest reading dotted | Tile and grid invert; trace stays blue, cap stays amber |
 | B | Dial | 270° gauge with the cap ticked in amber | Tile flips; track flips with it; arc and cap stay |
 | C | Split | Diagonal channel cut through the tile, meter filling it | Deliberately inverted: ink tile in light, paper tile in dark |
-| D | Two Windows | Five-cell 5-hour row over a seven-cell weekly row, both ending at the cap | Tile flips; empty cells flip; fills stay blue |
+| D | Two Windows | Labelled five-cell `5H` row over a seven-cell `7D` row, sharing a left start | Tile flips; empty cells flip; fills stay blue |
 | E | Reticle | Scope brackets around a short 5-hour meter and a longer weekly meter | Tile flips; brackets and tracks flip; fills stay blue |
 
 **Forecast** is the only candidate that shows a limit and a future at the same
 time. **Two Windows** is the most literal: the two rolling windows are the
-product, and the cell counts (5 and 7) are the only label-free way to say it.
+product, and the labels plus the 5/7 cell counts say it without a legend.
 **Reticle** is the most on-name and puts the two windows inside the scope.
 **Split** remains the boldest object, and **Dial** remains the legibility
 control.
@@ -85,10 +89,10 @@ control.
 - **Forecast holds at 16 pt** as a blue trace under an orange rule. The arrowhead
   merges into the line end below 32 pt, so the "forecast" reading depends on the
   cap line there.
-- **Two Windows** is countable at 128 pt — three blue cells in a five-cell row
-  over three in a seven-cell row — and becomes two bars of different lengths at
-  16 pt. The shared right edge is what makes the two rows read as one cap rather
-  than two unrelated charts.
+- **Two Windows** now reads as a labelled chart: `5H` over `7D`, with three blue
+  cells in each row and the five/seven cell lengths showing the window sizes.
+  The labels are crisp at 128 and 64 pt, a smudge at 32, and gone at 16; the
+  cell counts are what survive at true size.
 - **Reticle** now shows two unequal meters at 32 pt and above. At 16 pt the
   brackets carry the mark and the readout becomes a single dash; it is the
   weakest of the five at true size.
@@ -128,9 +132,9 @@ not `NSApp.appearance`, which only reflects a forced app-level appearance.
 
 1. **Forecast:** does the amber line read as a cap, or as a highlight? Would an
    arrowhead at 16 pt make the forecast clearer, or is the trace enough?
-2. **Two Windows:** can you read "5-hour over weekly" from the cell counts
-   without a label? If not, the mark is just two bars and loses its advantage
-   over Forecast.
+2. **Two Windows:** do the `5H` / `7D` labels read in the Dock at 56 pt, or do
+   they look like dirt on the left edge? If they read, the icon explains itself;
+   if not, the cell counts have to do all the work.
 3. **Reticle at 16 pt**, in the ladder and the Dock. If the two meters disappear,
    drop it rather than defend it.
 4. **The dark Dock.** Flip the system appearance with `Adopt in the Dock` on.
